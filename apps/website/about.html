@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关于我们 - 趣领智言</title>
+    <link rel="stylesheet" href="styles/fonts.css">
+    <link rel="stylesheet" href="styles/common.css">
+    <link rel="stylesheet" href="styles/about.css">
+    <!-- 引入Vue3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        /* 确保弹窗在Vue初始化前不可见，但在Vue初始化后可以显示 */
+        [v-cloak] {
+            display: none;
+        }
+
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+        }
+
+        .modal.show {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <!-- 导航栏 -->
+        <header class="header">
+            <div class="container">
+                <div class="display-flex align-items-center">
+
+                    <div class="logo">
+                        <img src="./image/logo.png" alt="">趣领智言
+                    </div>
+                    <div class="menu-toggle" @click="toggleMenu">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <nav class="nav" :class="{active: menuActive}">
+                        <ul>
+                            <li><a href="home.html">首页</a></li>
+                            <li>
+                                <a href="javascript:void(0)" class="dropdown-toggle" @click="toggleDropdown">产品<span
+                                        class="arrow">▼</span></a>
+                                <div class="dropdown-menu" :class="{show: dropdownActive}">
+                                    <div class="dropdown-menu-container">
+                                        <div class="dropdown-menu-column">
+                                            <h3>增长</h3>
+                                            <ul>
+                                                <li><a href="javascript:void(0)">游戏发行</a></li>
+                                                <li><a href="javascript:void(0)">应用发行</a></li>
+                                                <li><a href="javascript:void(0)">智能投放</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="dropdown-menu-column">
+                                            <h3>变现</h3>
+                                            <ul>
+                                                <li><a href="javascript:void(0)">基础变现</a></li>
+                                                <li><a href="javascript:void(0)">聚合变现</a></li>
+                                                <li><a href="javascript:void(0)">品牌变现</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="dropdown-menu-column">
+                                            <h3>内容营销</h3>
+                                            <ul>
+                                                <li><a href="javascript:void(0)">IP打造</a></li>
+                                                <li><a href="javascript:void(0)">公域</a></li>
+                                                <li><a href="javascript:void(0)">私域</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="dropdown-menu-column">
+                                            <h3>解决方案</h3>
+                                            <ul>
+                                                <li><a href="javascript:void(0)">休闲游戏</a></li>
+                                                <li><a href="javascript:void(0)">重度游戏</a></li>
+                                                <li><a href="javascript:void(0)">工具应用</a></li>
+                                                <li><a href="javascript:void(0)">娱乐影音</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                            <li><a href="about.html" class="active">关于</a></li>
+                        </ul>
+                    </nav>
+                </div>
+                <div class="contact-btn" @click="showContactModal">联系我们</div>
+            </div>
+        </header>
+
+        <!-- 主要内容 -->
+        <main>
+            <!-- 公司介绍 -->
+            <section class="company-intro">
+                <div class="container">
+                    <h1>全球一流的应用及游戏发行平台</h1>
+                    <div class="intro-content">
+                        <p>趣领智言科技有限公司（以下简称"趣领智言"）成立于2025年，专注于精品应用以及游戏的全球发行和运营，是一家数据驱动以及AI驱动的创新公司。</p>
+                        <p>公司团队拥有丰富的商业资源和扎实的技术沉淀，在游戏海外发行、应用展媒增长方面拥有着广泛的实操经验。团队成员均来自于字节跳动、阿里巴巴、腾讯、汇量科技等广广告厂，服务过多家亿级以上日活的独立应用和千万级日活的游戏，未来希望连接更多的开发者，助力实现全球增长。
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 合作伙伴 -->
+            <section class="partners">
+                <div class="container">
+                    <div class="section-header">
+                        <h2>合作伙伴</h2>
+                        <p class="section-description">携手共创未来，共同成长</p>
+                    </div>
+                    <div class="partner-categories">
+                        <div class="category">游戏</div>
+                        <div class="category">大零售</div>
+                        <div class="category">金融</div>
+                        <div class="category">酒旅航空</div>
+                        <div class="category">电商</div>
+                        <div class="category">内容社交</div>
+                        <div class="category">教育</div>
+                        <div class="category">服务</div>
+                    </div>
+                    <div class="partner-logos">
+                        <div class="logo-container">
+                            <div v-for="(item, index) in partnerLogos[activePartnerCategory]" :key="item.name"
+                                class="logo-item">
+                                <div class="logo-inner">
+                                    <img :src="item.url" :alt="item.name" class="partner-logo">
+                                    <div class="logo-name">{{item.name}}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 加入我们 -->
+            <section class="join-us">
+                <div class="container">
+                    <h2>现在加入我们 助力全球增长</h2>
+                    <button class="btn primary" @click="showContactModal">联系我们</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- 页脚 -->
+        <footer class="footer">
+            <div class="container">
+                <div class="copyright">© 2025 趣领智言. All rights reserved. <a href="privacy.html">隐私政策</a></div>
+                <div class="business-info">
+                    <div>营业执照：趣领智言</div>
+                    <div>京公网安备123456789号 ICP备123456789号</div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- 联系我们弹窗 -->
+        <div class="modal" :class="{show: contactModalVisible}" v-if="contactModalVisible">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>联系我们</h2>
+                    <span class="close-btn" @click="hideContactModal">&times;</span>
+                </div>
+
+                <div class="modal-body">
+                    <form @submit.prevent="submitContactForm">
+                        <!-- 表单内容 -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="name">姓名<span class="required">*</span></label>
+                                <input type="text" id="name" v-model="contactForm.name" placeholder="请填写您的全名" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="company">公司<span class="required">*</span></label>
+                                <input type="text" id="company" v-model="contactForm.company" placeholder="请填写公司名称"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="companyType">公司类型<span class="required">*</span></label>
+                                <select id="companyType" v-model="contactForm.companyType" required>
+                                    <option value="" disabled selected>请选择公司类型</option>
+                                    <option value="game">游戏</option>
+                                    <option value="retail">零售</option>
+                                    <option value="finance">金融</option>
+                                    <option value="travel">旅游航空</option>
+                                    <option value="ecommerce">电商</option>
+                                    <option value="social">社交媒体</option>
+                                    <option value="education">教育</option>
+                                    <option value="service">服务业</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="position">职位<span class="required">*</span></label>
+                                <input type="text" id="position" v-model="contactForm.position" placeholder="请填写您的职位"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="phone">电话<span class="required">*</span></label>
+                                <input type="tel" id="phone" v-model="contactForm.phone" placeholder="请填写您的电话" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="email">邮箱<span class="required">*</span></label>
+                                <input type="email" id="email" v-model="contactForm.email" placeholder="请填写您的邮箱"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>我想了解<span class="required">*</span></label>
+                            <div class="checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="创意制作">
+                                    创意制作
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="用户增长">
+                                    用户增长
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="商业变现">
+                                    商业变现
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="渠道投放">
+                                    渠道投放
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="媒体垂询">
+                                    媒体垂询
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="其他">
+                                    其他
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="message">留言</label>
+                            <textarea id="message" v-model="contactForm.message" placeholder="请输入您的留言"></textarea>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label class="checkbox-label privacy-policy">
+                                <input type="checkbox" v-model="contactForm.agreePolicy" required>
+                                我已阅读、理解并同意接受趋领智言 <a href="privacy.html">隐私政策</a>，并同意接受相关营销信息。
+                            </label>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn primary submit-btn" @click="submitContactForm">立即提交</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script src="js/about.js"></script>
+</body>
+
+</html>

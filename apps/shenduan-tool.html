@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>神锻工具</title>
+  <meta name="description" content="神锻工具 - 帮助您进行游戏数据统计、颜色管理、伤害计算和效率优化。">
+  <meta name="keywords" content="神锻, 工具, 游戏, 数据, 颜色, 伤害计算, 效率, 优化">
+  <link rel="icon" href="https://game.leiting.com/static/upload/game/gumballs_icon.png" type="image/png">
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: auto;
+      min-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-attachment: fixed;
+      background-size: cover;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+
+    .body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: auto;
+      min-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-attachment: fixed;
+      background-size: cover;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+
+    #background,
+    #background_title,
+    #background2 {
+      display: flex;
+      flex-wrap: wrap;
+      width: 362px;
+    }
+
+    .color {
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      border-radius: 30px;
+      margin: 5px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .color_text {
+      width: 30px;
+      margin: 5px;
+      text-align: center;
+    }
+
+    .kezi {
+      border-radius: 5px;
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      background-color: #dddddd;
+      margin: 3px 3px 18px 3px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+
+    .a {
+      width: 30px;
+      height: 30px;
+    }
+
+    .b {
+      width: 1px;
+      height: 36px;
+      background-color: black;
+    }
+
+    .background_div {
+      width: 362px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .background_div>button {
+      height: 24px;
+    }
+
+    .rednewgezi {
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      background-color: rgb(140, 127, 255);
+      margin: 3px;
+      text-align: center;
+      margin: 0px 10px 10px 10px;
+    }
+
+    .select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      width: 30px;
+      text-align: center;
+      border: 0px;
+      font-family: cursive;
+      font-weight: 900;
+      border: 1px solid;
+    }
+
+    .jiaoben_select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 22px;
+      text-align: center;
+    }
+
+    .newcolor_select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 22px;
+      text-align: center;
+    }
+
+    .select_none {
+      display: none;
+    }
+
+    .daoru,
+    .daoru2,
+    .jiaoben_daoru_weizi,
+    .jiaoben_daoru_xingjie,
+    .jiaoben_daoru_shuju,
+    .input_value_ri,
+    .input_value_lou {
+      width: 30px;
+      height: 18px;
+    }
+
+    .Low {
+      font-weight: 900;
+      width: 360px;
+      text-align: end;
+    }
+
+    .Low>div {
+      height: 20px;
+    }
+
+    .Low>div,
+    .Low>input {
+      margin-top: 10px;
+    }
+
+    .low_x {
+      display: inline-block;
+    }
+
+    .low_number {
+      width: 80px;
+      display: inline-block;
+      text-align: left;
+    }
+
+
+
+    .dropdown-content {
+      width: 300px;
+      box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
+      padding: 5px 5px;
+    }
+
+    .dropdown-content>button {
+      width: 30px;
+      margin: 8px;
+      font-family: cursive;
+      font-weight: 900;
+    }
+
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+
+    .bg2title {
+      width: 362px;
+      margin-bottom: 20px;
+      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+
+    }
+
+    #background_old {
+      display: none;
+      width: 366px;
+      flex-wrap: wrap;
+    }
+
+    .old_tj_a {
+      width: 62px;
+      height: 62px;
+      display: flex;
+      flex-wrap: wrap;
+      text-align: center;
+      font-weight: 900;
+      margin: 2px;
+      border: 3px solid #ff000000;
+      font-size: 0;
+
+    }
+
+    .old_tj_a1 {
+      width: 31px;
+      height: 31px;
+      line-height: 31px;
+      background-color: rgb(254, 255, 183);
+      font-size: 16px;
+    }
+
+    .old_tj_a2 {
+      width: 31px;
+      height: 31px;
+      line-height: 31px;
+      background-color: rgb(154, 208, 255);
+      font-size: 16px;
+    }
+
+    .old_tj_a3 {
+      width: 31px;
+      height: 20px;
+      line-height: 20px;
+      background-color: rgb(245, 179, 255);
+      font-size: 16px;
+    }
+
+    .old_tj_a4 {
+      width: 31px;
+      height: 20px;
+      line-height: 20px;
+      background-color: rgb(233, 255, 125);
+      font-size: 16px;
+    }
+
+    .old_tj_a5 {
+      width: 62px;
+      height: 10px;
+      line-height: 10px;
+      background-color: rgb(165, 255, 199);
+      font-size: 16px;
+    }
+
+    .background_div>button,
+    .background_div>div {
+      margin: 4px 5px 10px 15px;
+    }
+
+    .sxzy {
+      width: 40px;
+      height: 40px;
+      margin: 5px;
+    }
+
+    .all_copy {
+      height: 75px;
+      width: 360px;
+      overflow: hidden;
+      overflow-y: auto;
+      border: 1px solid;
+
+    }
+
+    .all_copy>button {
+      margin: 4px;
+      width: 50px;
+    }
+
+    #videobgchange,
+    #bgchange {
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+    }
+
+    #hd_opacity {
+      width: 100%;
+      text-align: center;
+    }
+
+    input[type=range] {
+      width: 90%;
+      margin: 20px 0;
+    }
+
+    .gezi_text_size_div {
+      display: flex;
+    }
+
+    .gezi_text_size_div>button {
+      width: 40px;
+      height: 24px;
+      text-align: center;
+    }
+
+    #gezi_text_size_jia {
+      font-size: 16px;
+      margin-right: 5px;
+    }
+
+    #gezi_text_size_jian {
+      font-size: 14px;
+      margin-right: 5px;
+    }
+
+    .bg_video {
+      position: fixed;
+      top: 0;
+      transform-origin: center center;
+      min-width: 100%;
+      min-height: 100%;
+      z-index: -1;
+    }
+
+    .gezi_bottom {
+      width: 30px;
+      opacity: 0;
+
+    }
+
+    .gezi_bottom_opacity_0 {
+      opacity: 0;
+    }
+
+    .gezi_bottom_opacity_1 {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <video class="bg_video" :src="videoBgSrc" autoplay loop muted></video>
+    <div class="body" :style="{ opacity: bodyOpacity }">
+      <div id="background_title">
+        <div id="hd_opacity" :style="{ display: showOpacitySlider ? '' : 'none' }">
+          <input type="range" id="opacitySlider" min="0" max="100" step="1" v-model="opacityValue">
+        </div>
+
+        <div class="background_div">
+          <button @click="clearcolor">重置</button>
+
+          <button id="bgchange" @click="changeBgBtn_click" :style="{ backgroundColor: bgUrls[bg_h - 1] ? 'lightgray' : 'white' }"></button>
+          <button id="videobgchange" @click="changevideoBgBtn_click" :style="{ backgroundColor: videoBgSrc ? 'lightgray' : 'white' }"></button>
+
+          <button @click="copycopy">复制</button>
+          <div>
+            <button id="zdkclick" @click="zdkclick">开</button>
+            <button id="zdgclick" @click="zdgclick">关！</button>
+          </div>
+          <button @click="tongji">统计</button>
+          <div class="all_copy">
+            <button v-for="(item, index) in copiedItems" :key="index" :data-button-id="item.id" @click="copy_sessionStorage(item.id)" :title="item.data">
+              {{ item.time }}复制
+            </button>
+          </div>
+          <div>
+            <input type="text" class="daoru" id="input_value" v-model="inputValue">
+            <button @click="gezi_copyint">导入</button>
+          </div>
+          <div>
+            <input type="text" class="jiaoben_daoru_weizi" v-model="jiaobenWeizi" placeholder="位置">
+            <select class="jiaoben_select" v-model="jiaobenXingjie">
+              <option value="一">一</option>
+              <option value="二">二</option>
+              <option value="三">三</option>
+              <option value="四">四</option>
+              <option value="五">五</option>
+              <option value="六">六</option>
+            </select>
+            <input type="text" class="jiaoben_daoru_shuju" v-model="jiaobenShuju" placeholder="数据">
+            <button @click="gezi_jiaobenint">脚本导入</button>
+          </div>
+
+          <div>
+            <select class="tiaozhengfangan_select" v-model="tiaozhengfanganSelect" style="width: 40px;">
+              <option value="日">日</option>
+              <option value="日+星">日+星</option>
+              <option value="日+信">日+信</option>
+              <option value="日+星+信">日+星+信</option>
+              <option value="日星信去星信六星">日星信去星信六星</option>
+              <option value="日星信去星信五星六星">日星信去星信五星六星</option>
+              <option value="去一星">去一星</option>
+              <option value="去一二星">去一二星</option>
+            </select>
+            <button @click="tiaozhengfangan">调整当前数据方案</button>
+          </div>
+
+          <div class="gezi_text_size_div">
+            <button id="gezi_text_size_jia" @click="gezi_text_size_change('jia')">A+</button>
+            <button id="gezi_text_size_jian" @click="gezi_text_size_change('jian')">a-</button>
+            <button id="gezi_text_size_family" @click="gezi_text_size_change('family')">font</button>
+          </div>
+
+          <div>
+            <input type="text" class="input_value_ri" id="input_value_ri" v-model="inputValueRi" placeholder="位置">
+            <input type="text" class="input_value_lou" id="input_value_lou" v-model="inputValueLou" placeholder="楼层">
+            <button @click="gezi_gg">更改</button>
+            <button @click="gezi_zy">增一</button>
+          </div>
+
+          <div>
+            <button id="newcolor_state_id" @click="newcolor_state_change">{{ newcolorStateText }}</button>
+          </div>
+
+          <div>
+            <select class="newcolor_select" v-model="selectedNewColorIndex">
+              <option value="一">一</option>
+              <option value="二">二</option>
+              <option value="三">三</option>
+              <option value="四">四</option>
+              <option value="五">五</option>
+              <option value="六">六</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div style="display: flex;align-items: center;width: 361px;justify-content: space-between;">
+            <div class="color_text"></div>
+            <div class="color_text"></div>
+            <div class="color_text"></div>
+            <div class="color_text"></div>
+            <div class="color_text"></div>
+            <div class="color_text"></div>
+          </div>
+          <div style="display: flex;align-items: center;width: 361px;justify-content: space-between;">
+            <div class="color" @click="newcolor1('rgb(249, 250, 172)')" :style="{ border: activeColor === 'rgb(249, 250, 172)' ? '3px solid rgb(55,11,255)' : '3px solid rgb(249, 250, 172)', backgroundColor: 'rgb(249, 250, 172)' }">日</div>
+            <div class="color" @click="newcolor1('rgb(64, 240, 165)')" :style="{ border: activeColor === 'rgb(64, 240, 165)' ? '3px solid rgb(55,11,255)' : '0px solid', backgroundColor: 'rgb(64, 240, 165)' }">星</div>
+            <div class="color" @click="newcolor1('rgb(22, 224, 238)')" :style="{ border: activeColor === 'rgb(22, 224, 238)' ? '3px solid rgb(55,11,255)' : '0px solid', backgroundColor: 'rgb(22, 224, 238)' }">月</div>
+            <div class="color" @click="newcolor1('rgb(255, 173, 122)')" :style="{ border: activeColor === 'rgb(255, 173, 122)' ? '3px solid rgb(55,11,255)' : '0px solid', backgroundColor: 'rgb(255, 173, 122)' }">骑</div>
+            <div class="color" @click="newcolor1('rgb(201, 247, 149)')" :style="{ border: activeColor === 'rgb(201, 247, 149)' ? '3px solid rgb(55,11,255)' : '0px solid', backgroundColor: 'rgb(201, 247, 149)' }">猎</div>
+            <div class="color" @click="newcolor1('rgb(223, 82, 36)')" :style="{ border: activeColor === 'rgb(223, 82, 36)' ? '3px solid rgb(55,11,255)' : '0px solid', backgroundColor: 'rgb(223, 82, 36)' }">信</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="background">
+        <template v-for="(item, index) in gridItems" :key="index">
+          <div class="b" v-if="index > 0 && index % 5 === 0 && index % 10 !== 0"></div>
+          <div class="kezi" :style="{ backgroundColor: item.backgroundColor }">
+            <div class="a" @click="newcolor(index)" :style="{ fontSize: item.fontSize, fontFamily: item.fontFamily }">{{ item.id }}</div>
+            <select class="select" :class="{ 'select_none': !item.hasColor, 'selectselect': item.hasColor }" v-model="item.selectValue" :style="{ backgroundColor: item.backgroundColor }" :disabled="!newcolorState">
+              <option value="一">一</option>
+              <option value="二">二</option>
+              <option value="三">三</option>
+              <option value="四">四</option>
+              <option value="五">五</option>
+              <option value="六">六</option>
+            </select>
+            <div class="gezi_bottom" :class="{ 'gezi_bottom_opacity_1': item.hasColor, 'gezi_bottom_opacity_0': !item.hasColor }"></div>
+          </div>
+        </template>
+      </div>
+
+      <div id="background_old_button">
+        <div class="sxzy_div">
+          <button class="sxzy" @click="enableKeyDownListener">开</button>
+          <button class="sxzy" @click="disableKeyDownListener">关</button>
+          <button class="sxzy" @click="sxyzs">↑</button>
+          <button class="sxzy" @click="sxyzy">↓</button>
+          <button class="sxzy" @click="sxyzx">←</button>
+          <button class="sxzy" @click="sxyzy">→</button>
+        </div>
+        <button @click="toggleOldBackground" style="margin: 5px;">展开/收起</button>
+      </div>
+      <div id="background_old" :style="{ display: showOldBackground ? 'flex' : 'none' }">
+        <div v-for="(item, index) in oldTjItems" :key="index" class="old_tj_a" :style="{ border: item.active ? '3px solid red' : '3px solid #ff000000' }" @click="redborder(index)">
+          <div class="old_tj_a1">{{ item.id }}</div>
+          <div class="old_tj_a2">{{ item.colorName }}</div>
+          <div class="old_tj_a3" :style="{ backgroundColor: item.diffBgColor }">{{ item.diff }}</div>
+          <div class="old_tj_a4">{{ item.nextSelectValue }}</div>
+          <div class="old_tj_a5">→</div>
+        </div>
+      </div>
+
+
+      <div id="background2" style="height: 300px;">
+        <div class="Low">
+          <div class="bg2title">
+            <div class="low_x" id="low_button_title_number">{{ lowButtonTitleNumber }}</div>
+            <div id="wufajisuan">{{ wufajisuanText }}</div>
+
+            <input type="text" class="daoru2" id="low_copy_input" v-model="lowCopyInput">
+            <button @click="low_cpoyint">导入</button>
+
+            <div id="syxlbfb">{{ syxlbfbText }}</div>
+            <div id="low_hurt">{{ lowHurtText }}</div>
+          </div>
+          <div>血量:
+            <input type="text" class="low_input low_blood" v-model="lowInputs[0]" placeholder="无护盾满血值">
+            <div class="low_x" id="">⚔</div>
+            <div class="low_number">⚔</div>
+            <div>伤害:
+              <input type="text" class="low_input" v-model="lowInputs[1]" placeholder="怪物反击或远程伤害">
+              <div class="low_x">⚔</div>
+              <div class="low_number">⚔</div>
+            </div>
+            <div>无+无:
+              <input type="text" class="low_input" v-model="lowInputs[2]" placeholder="无日光、星光刻印的护盾量">
+              <div class="low_x">※</div>
+              <div class="low_number ">{{ lowWuwu }}</div>
+            </div>
+            <div>星+无:
+              <input type="text" class="low_input" v-model="lowInputs[3]" placeholder="星光刻印的护盾量">
+              <div class="low_x">※</div>
+              <div class="low_number ">{{ lowXingwu }}</div>
+            </div>
+            <div>日+无:
+              <input type="text" class="low_input" v-model="lowInputs[4]" placeholder="日光刻印的护盾量">
+              <div class="low_x">※</div>
+              <div class="low_number">{{ lowRiwu }}</div>
+            </div>
+            <div>日+星:
+              <input type="text" class="low_input" v-model="lowInputs[5]" placeholder="日光+星光刻印的护盾量">
+              <div class="low_x">※</div>
+              <div class="low_number">{{ lowRixing }}</div>
+            </div>
+            <div class="dropdown" style="text-align: left;">
+              <span id="low_button_title">计算</span>
+              <div class="dropdown-content">
+                <button v-for="n in [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]" :key="n" @click="low_count(n)">{{ n }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <a href="https://www.123684.com/s/AoGojv-gpMb" target="_blank">脚本下载</a>
+        <a href="https://docs.qq.com/slide/DZktPSHBpTEJqZWFi" target="_blank">工具使用教程</a>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    const { createApp, ref, computed, onMounted, onUnmounted, nextTick } = Vue;
+
+    createApp({
+      setup() {
+        const gridItems = ref([]);
+        const color = ["rgb(249, 250, 172)", "rgb(64, 240, 165)", "rgb(22, 224, 238)", "rgb(255, 173, 122)", "rgb(201, 247, 149)", "rgb(223, 82, 36)"];
+        const ColorName = ["日", "星", "月", "骑", "猎", "信"];
+        const zb_xing = ["一", "二", "三", "四", "五", "六"];
+        const activeColor = ref(color[0]);
+        const newcolorState = ref(true); // 1 = enabled, 0 = disabled
+        const newcolorStateText = computed(() => newcolorState.value ? '已启用' : '已禁用');
+        const copiedItems = ref([]);
+        let nextButtonId = 0;
+        let intervalId = null;
+        const inputValue = ref('');
+        const jiaobenWeizi = ref('');
+        const jiaobenXingjie = ref('一');
+        const jiaobenShuju = ref('');
+        const tiaozhengfanganSelect = ref('日');
+        const inputValueRi = ref('');
+        const inputValueLou = ref('');
+        const selectedNewColorIndex = ref('一'); // for newcolor_select
+
+        const lowInputs = ref([null, null, null, null, null, null]);
+        const lowButtonTitleNumber = ref('');
+        const wufajisuanText = ref('');
+        const lowWuwu = ref('?');
+        const lowXingwu = ref('?');
+        const lowRiwu = ref('?');
+        const lowRixing = ref('?');
+        const lowHurtText = ref('?');
+        const syxlbfbText = ref('?');
+        const lowCopyInput = ref('');
+        const showOldBackground = ref(false);
+        const oldTjItems = ref([]);
+
+        const opacityValue = ref(100);
+        const bodyOpacity = computed(() => opacityValue.value / 100);
+        const showOpacitySlider = ref(false);
+
+        const bgUrls = ref([]);
+        const video_bg_url = ref([
+          "https://api.hn/video.php"
+        ]);
+        const bg_h = ref(0);
+        const video_bg_url_h = ref(1);
+        const videoBgSrc = ref('');
+
+
+        const creategezi = () => {
+          gridItems.value = [];
+          for (let i = 0; i < 101; i++) {
+            gridItems.value.push({
+              id: i + 1,
+              backgroundColor: '',
+              selectValue: '一',
+              hasColor: false,
+              fontSize: '16px', // default font size
+              fontFamily: 'cursive' // default font family
+            });
+          }
+          oldTjItems.value = [];
+        };
+
+        const newcolor1 = (eventColor) => {
+          activeColor.value = eventColor;
+        };
+
+        const newcolor = (someIndex) => {
+          if (!newcolorState.value) {
+            alert("已开启防误触!");
+            return;
+          }
+          const item = gridItems.value[someIndex];
+          if (item.backgroundColor === '') {
+            item.backgroundColor = activeColor.value;
+            item.selectValue = selectedNewColorIndex.value;
+            item.hasColor = true;
+          } else {
+            item.backgroundColor = '';
+            item.hasColor = false;
+          }
+        };
+
+        const newcolor_state_change = () => {
+          newcolorState.value = !newcolorState.value;
+        };
+
+        const clearcolor = () => {
+          creategezi();
+        };
+
+        const copyToClipboard = (text) => {
+          const tempInput = document.createElement('input');
+          tempInput.value = text;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempInput);
+        };
+
+        const copycopy = () => {
+          const result = [];
+          gridItems.value.forEach((item) => {
+            if (color.includes(item.backgroundColor)) {
+              const xiabiao = color.indexOf(item.backgroundColor);
+              const color_name_val = ColorName[xiabiao];
+              result.push(item.id);
+              result.push(item.selectValue);
+              result.push(color_name_val);
+            }
+          });
+
+          if (result.length > 0) {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const formattedTime = `${hours}:${minutes}`;
+
+            copyToClipboard(result.join(','));
+
+            copiedItems.value.push({
+              id: nextButtonId,
+              time: formattedTime,
+              data: result.join(',')
+            });
+            sessionStorage.setItem('copy' + nextButtonId, result.join(','));
+            nextButtonId++;
+          }
+        };
+
+        const copy_sessionStorage = (num) => {
+          const copy_value = sessionStorage.getItem('copy' + num);
+          if (copy_value) {
+            gezi_copyint_Child(copy_value);
+          }
+        };
+
+        const gezi_copyint = () => {
+          gezi_copyint_Child(inputValue.value);
+        };
+
+        const gezi_copyint_Child = (input_value) => {
+          clearcolor();
+
+          const result1 = []; //序号
+          const result2 = []; //装备
+          const result3 = []; //刻印(颜色)
+
+          const items = input_value.split(',');
+
+          const yly = Array.from({ length: 101 }, (_, i) => String(i + 1)); // 1-101
+
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            if (yly.includes(item)) {
+              result1.push(item);
+            } else if (zb_xing.includes(item)) {
+              result2.push(item);
+            } else if (ColorName.includes(item)) {
+              result3.push(item);
+            }
+          }
+
+          // Apply colors and select values to grid items
+          result1.forEach((idStr, index) => {
+            const id = parseInt(idStr) - 1;
+            if (id >= 0 && id < gridItems.value.length) {
+              const item = gridItems.value[id];
+              const colorIndex = ColorName.indexOf(result3[index]);
+              if (colorIndex !== -1) {
+                item.backgroundColor = color[colorIndex];
+                item.selectValue = result2[index];
+                item.hasColor = true;
+              }
+            }
+          });
+
+          // Update oldTjItems for the statistical display
+          oldTjItems.value = [];
+          for (let i = 0; i < result2.length; i++) {
+            const currentId = parseInt(result1[i]);
+            const nextId = (i === result2.length - 1) ? parseInt(result1[0]) : parseInt(result1[i + 1]);
+            const diff = (i === result2.length - 1) ? (101 - currentId + nextId - 1) : (nextId - currentId - 1);
+            const diffBgColor = diff >= 7 ? "rgb(255 0 0)" : "rgb(245, 179, 255)"; // Original logic for color
+
+            oldTjItems.value.push({
+              id: currentId,
+              colorName: result3[i],
+              diff: diff,
+              nextSelectValue: (i === result2.length - 1) ? result2[0] : result2[i + 1],
+              active: false,
+              diffBgColor: diffBgColor
+            });
+          }
+        };
+
+        const zdkclick = () => {
+          if (intervalId === null) {
+            intervalId = setInterval(copycopy, 60000);
+            alert("自动复制已开启！");
+          } else {
+            alert("自动复制已经开启！");
+          }
+        };
+
+        const zdgclick = () => {
+          if (intervalId !== null) {
+            clearInterval(intervalId);
+            intervalId = null;
+            alert("自动复制已关闭！");
+          } else {
+            alert("自动复制已经关闭！");
+          }
+        };
+
+        const tongji = () => {
+          const counts = { "日": 0, "星": 0, "月": 0, "骑": 0, "猎": 0, "信": 0 };
+          gridItems.value.forEach(item => {
+            if (color.includes(item.backgroundColor)) {
+              const colorIndex = color.indexOf(item.backgroundColor);
+              const name = ColorName[colorIndex];
+              if (counts.hasOwnProperty(name)) {
+                counts[name]++;
+              }
+            }
+          });
+          const tjDivs = document.querySelectorAll("#background_title .color_text");
+          tjDivs[0].textContent = counts["日"];
+          tjDivs[1].textContent = counts["星"];
+          tjDivs[2].textContent = counts["月"];
+          tjDivs[3].textContent = counts["骑"];
+          tjDivs[4].textContent = counts["猎"];
+          tjDivs[5].textContent = counts["信"];
+        };
+
+        const low_count = (eventCount) => {
+          lowButtonTitleNumber.value = `${eventCount}🥵`;
+
+          const values = lowInputs.value.map(val => {
+            if (typeof val === 'string' && val.includes('+')) {
+              return val.split('+').reduce((sum, num) => sum + parseInt(num), 0);
+            }
+            return parseInt(val);
+          });
+
+          const ifnull = values.some(isNaN);
+          if (ifnull) {
+            alert("请检查输入的值!");
+            return;
+          }
+
+          let minDifference = Infinity;
+          let bestN = 0, bestM = 0, bestQ = 0, bestW = 0;
+
+          for (let n = 0; n <= eventCount; n++) {
+            for (let m = 0; m <= eventCount; m++) {
+              for (let q = 0; q <= eventCount; q++) {
+                for (let w = 0; w <= eventCount; w++) {
+                  let count = values[0] + n * values[2] + m * values[3] + q * values[4] + w * values[5];
+                  let difference = count - values[1];
+                  if (count > values[1] && difference < minDifference) {
+                    minDifference = difference;
+                    bestN = n;
+                    bestM = m;
+                    bestQ = q;
+                    bestW = w;
+                  }
+                }
+              }
+            }
+          }
+
+          if (bestN > eventCount || bestM > eventCount || bestQ > eventCount || bestW > eventCount || (values[0] + bestN * values[2] + bestM * values[3] + bestQ * values[4] + bestW * values[5]) < values[1]) {
+            wufajisuanText.value = "无法压到10%↓";
+            lowWuwu.value = "?";
+            lowXingwu.value = "?";
+            lowRiwu.value = "?";
+            lowRixing.value = "?";
+            lowHurtText.value = "?";
+            syxlbfbText.value = "?";
+          } else {
+            wufajisuanText.value = values[0] + bestN * values[2] + bestM * values[3] + bestQ * values[4] + bestW * values[5];
+            lowWuwu.value = bestN;
+            lowXingwu.value = bestM;
+            lowRiwu.value = bestQ;
+            lowRixing.value = bestW;
+            const syxl = values[0] + bestN * values[2] + bestM * values[3] + bestQ * values[4] + bestW * values[5] - values[1];
+            lowHurtText.value = syxl;
+            syxlbfbText.value = (syxl / values[0] * 100).toFixed(2) + "%，";
+          }
+          copyToClipboard(values.join(','));
+        };
+
+        const low_cpoyint = () => {
+          if (lowCopyInput.value === "") {
+            alert("!@#^&&^*()");
+            return;
+          }
+          const low_copy_input_value = lowCopyInput.value.split(',');
+          lowInputs.value = low_copy_input_value.map(Number);
+          lowWuwu.value = "?";
+          lowXingwu.value = "?";
+          lowRiwu.value = "?";
+          lowRixing.value = "?";
+        };
+
+
+        const gezi_gg = () => {
+          const riValue = parseInt(inputValueRi.value);
+          const louValue = parseInt(inputValueLou.value);
+
+          if (isNaN(riValue) || isNaN(louValue) || riValue < 1 || riValue > 101) {
+            alert("请输入有效的位置和楼层！");
+            return;
+          }
+
+          const a_array = Array.from({ length: 101 }, (_, i) => i + 1);
+          const h = a_array.indexOf(riValue);
+
+          const part1 = a_array.slice(h);
+          const part2 = a_array.slice(0, h).map(value => value + 101);
+          const new_a_array = part1.concat(part2);
+
+          gridItems.value.forEach((item, i) => {
+            let newTextContent;
+            if (i >= h) {
+              newTextContent = new_a_array[i - h] + louValue - riValue;
+            } else {
+              newTextContent = new_a_array[i] + louValue - h + 101 - riValue;
+            }
+            item.id = newTextContent; // Update the ID for display
+          });
+        };
+
+        const gezi_zy = () => {
+          gridItems.value.forEach(item => {
+            item.id = parseInt(item.id) - 1;
+          });
+        };
+
+        const toggleOldBackground = () => {
+          showOldBackground.value = !showOldBackground.value;
+        };
+
+        const redborder = (eventIndex) => {
+          oldTjItems.value.forEach((item, i) => {
+            item.active = (i === eventIndex);
+          });
+          // Also set border for corresponding grid item (kezi) if necessary, based on original logic.
+          // This part would need more explicit mapping if it's not already tied to `item.hasColor` logic.
+          // For now, only the old_tj_a border is handled.
+        };
+
+        let keydownListener = null;
+        const handleKeyDown = (event) => {
+          const key = event.key;
+          let num = -1;
+          for (let i = 0; i < oldTjItems.value.length; i++) {
+            if (oldTjItems.value[i].active) {
+              num = i;
+              break;
+            }
+          }
+
+          switch (key) {
+            case 'ArrowRight':
+              if (num === -1 || num + 1 >= oldTjItems.value.length) {
+                redborder(0);
+              } else {
+                redborder(num + 1);
+              }
+              break;
+            case 'ArrowLeft':
+              if (num === -1 || num === 0) {
+                redborder(oldTjItems.value.length - 1);
+              } else {
+                redborder(num - 1);
+              }
+              break;
+            case 'ArrowDown':
+              event.preventDefault();
+              if (num === -1 || num + 5 >= oldTjItems.value.length) {
+                redborder(0);
+              } else {
+                redborder(num + 5);
+              }
+              break;
+            case 'ArrowUp':
+              event.preventDefault();
+              if (num === -1 || num - 5 < 0) {
+                redborder(oldTjItems.value.length - 1);
+              } else {
+                redborder(num - 5);
+              }
+              break;
+            case '+':
+              gezi_zy();
+              break;
+            case '1': newcolor1('rgb(249, 250, 172)'); break;
+            case '2': newcolor1('rgb(64, 240, 165)'); break;
+            case '3': newcolor1('rgb(22, 224, 238)'); break;
+            case '4': newcolor1('rgb(255, 173, 122)'); break;
+            case '5': newcolor1('rgb(201, 247, 149)'); break;
+            case '6': newcolor1('rgb(223, 82, 36)'); break;
+          }
+        };
+
+        const enableKeyDownListener = () => {
+          if (!keydownListener) {
+            keydownListener = handleKeyDown;
+            document.addEventListener('keydown', keydownListener);
+          }
+        };
+
+        const disableKeyDownListener = () => {
+          if (keydownListener) {
+            document.removeEventListener('keydown', keydownListener);
+            keydownListener = null;
+          }
+        };
+
+
+        const gezi_jiaobenint = () => {
+          try {
+            const shujuArray = JSON.parse(jiaobenShuju.value);
+            const weizi = parseInt(jiaobenWeizi.value);
+
+            if (isNaN(weizi) || weizi < 1 || weizi > 101) {
+              alert("位置输入错误！");
+              return;
+            }
+
+            for (let i = 0; i < shujuArray.length; i++) {
+              const targetIndex = weizi - 1 + i;
+              if (targetIndex >= gridItems.value.length) break; // Avoid out of bounds
+
+              const item = gridItems.value[targetIndex];
+              const value = shujuArray[i];
+
+              if (value !== "空") {
+                const colorIndex = ColorName.indexOf(value);
+                if (colorIndex !== -1) {
+                  item.backgroundColor = color[colorIndex];
+                  item.selectValue = jiaobenXingjie.value;
+                  item.hasColor = true;
+                } else {
+                  // If color name not found, clear or handle as needed
+                  item.backgroundColor = '';
+                  item.hasColor = false;
+                }
+              } else {
+                item.backgroundColor = '';
+                item.hasColor = false;
+              }
+            }
+          } catch (e) {
+            alert("数据格式错误或位置有误！");
+            console.error(e);
+          }
+        };
+
+
+        const tiaozhengfangan = () => {
+          const selectedScheme = tiaozhengfanganSelect.value;
+          gridItems.value.forEach(item => {
+            let shouldClear = false;
+            switch (selectedScheme) {
+              case "日":
+                shouldClear = item.backgroundColor !== color[0];
+                break;
+              case "日+星":
+                shouldClear = item.backgroundColor !== color[0] && item.backgroundColor !== color[1];
+                break;
+              case "日+信":
+                shouldClear = item.backgroundColor !== color[0] && item.backgroundColor !== color[5];
+                break;
+              case "日+星+信":
+                shouldClear = item.backgroundColor !== color[0] && item.backgroundColor !== color[1] && item.backgroundColor !== color[5];
+                break;
+              case "日星信去星信六星":
+                shouldClear = (item.backgroundColor !== color[0] && item.backgroundColor !== color[1] && item.backgroundColor !== color[5]) ||
+                              (item.selectValue === "六" && item.backgroundColor !== color[0]);
+                break;
+              case "日星信去星信五星六星":
+                shouldClear = (item.backgroundColor !== color[0] && item.backgroundColor !== color[1] && item.backgroundColor !== color[5]) ||
+                              (item.backgroundColor !== color[0] && (item.selectValue === "六" || item.selectValue === "五"));
+                break;
+              case "去一星":
+                shouldClear = item.selectValue === "一";
+                break;
+              case "去一二星":
+                shouldClear = item.selectValue === "一" || item.selectValue === "二";
+                break;
+            }
+            if (shouldClear) {
+              item.backgroundColor = '';
+              item.hasColor = false;
+            }
+          });
+        };
+
+        const family_array = ["fantasy", "math", "auto"];
+        const family_array_h = ref(0);
+        const gezi_text_size_change = (event) => {
+          if (event === "jia") {
+            gridItems.value.forEach(item => {
+              const currentSize = parseFloat(item.fontSize);
+              item.fontSize = (currentSize + 1) + 'px';
+            });
+          } else if (event === "jian") {
+            gridItems.value.forEach(item => {
+              const currentSize = parseFloat(item.fontSize);
+              item.fontSize = (currentSize - 1) + 'px';
+            });
+          } else if (event === "family") {
+            gridItems.value.forEach(item => {
+              item.fontFamily = family_array[family_array_h.value];
+            });
+            family_array_h.value = (family_array_h.value + 1) % family_array.length;
+          }
+        };
+
+        const detectDevice = () => {
+          const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+          const mobileAgents = [
+            "Android", "iPhone", "iPad", "iPod", "BlackBerry", "Windows Phone",
+            "IEMobile", "Opera Mini", "Mobile", "mobile", "Tablet", "touch"
+          ];
+
+          let isMobile = false;
+          for (let i = 0; i < mobileAgents.length; i++) {
+            if (userAgent.indexOf(mobileAgents[i]) > -1) {
+              isMobile = true;
+              break;
+            }
+          }
+
+          if (isMobile) {
+            bgUrls.value = [
+              "https://bing.img.run/rand_m.php",
+              "https://api.dujin.org/bing/m.php",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15758392699818304",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/23e97527ceeabd3cd6b37a66b07aa969",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/02b623602964690fd3aaacaf1301eadb",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/16038140456127872",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15285328838167872",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15098779251936576",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15636526408831296",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15053501456354624",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15285291353935168",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15798793943814464",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/08c9542211baacf7160b3f8f134bcafd",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15565917479997760",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15053451401268544",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/16015532751768960",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/b8093f8c7d709ef34af089043d95922c",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15942016005688704",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15798797486625088",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15874484647792960",
+              "https://haowallpaper.com/link/common/file/getCroppingImg/15758392877027648",
+              ""
+            ];
+          } else {
+            bgUrls.value = [
+              "https://api.mmp.cc/api/pcwallpaper?category=cartoon&type=jpg",
+              "https://bing.img.run/rand.php",
+              "https://bing.img.run/1920x1080.php",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=0",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=1",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=2",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=3",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=4",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=5",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=6",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=7",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=9",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=10",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=11",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=12",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=13",
+              "https://www.yumus.cn/api/?target=img&brand=360&type=14",
+              "https://haowallpaper.com/link/common/file/previewFileImg/15424390782292288",
+              "",
+            ];
+          }
+        };
+
+        const changeBgBtn_click = () => {
+          showOpacitySlider.value = true;
+          videoBgSrc.value = '';
+          bg_h.value = (bg_h.value + 1) % bgUrls.value.length;
+          document.body.style.backgroundImage = `url(${bgUrls.value[bg_h.value]})`;
+        };
+
+        const changevideoBgBtn_click = () => {
+          document.body.style.backgroundImage = "none";
+          showOpacitySlider.value = true;
+          video_bg_url_h.value = (video_bg_url_h.value % video_bg_url.value.length) + 1;
+          videoBgSrc.value = video_bg_url.value[video_bg_url_h.value - 1];
+        };
+
+        onMounted(() => {
+          window.addEventListener('beforeunload', function(event) {
+            var message = '你确定要离开这个页面吗？所有未保存的更改将会丢失。';
+            event.returnValue = message;
+            return message;
+          });
+          creategezi();
+          detectDevice();
+          document.querySelector(".body").style.opacity = opacityValue.value / 100;
+
+          // Re-populate copiedItems from sessionStorage on mount
+          for (let i = 0; i < sessionStorage.length; i++) {
+            const key = sessionStorage.key(i);
+            if (key.startsWith('copy')) {
+              const id = parseInt(key.replace('copy', ''));
+              const data = sessionStorage.getItem(key);
+              const time = new Date(parseInt(key.replace('copy', ''))).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); // Placeholder time, actual time not stored in key
+              copiedItems.value.push({ id, time: '之前复制', data }); // Cannot retrieve original time, use a placeholder
+              if (id >= nextButtonId) {
+                nextButtonId = id + 1;
+              }
+            }
+          }
+          copiedItems.value.sort((a,b) => a.id - b.id); // Sort by id for consistent display
+        });
+
+        onUnmounted(() => {
+          if (keydownListener) {
+            document.removeEventListener('keydown', keydownListener);
+          }
+          if (intervalId) {
+            clearInterval(intervalId);
+          }
+        });
+
+        return {
+          gridItems,
+          color,
+          ColorName,
+          activeColor,
+          newcolorState,
+          newcolorStateText,
+          copiedItems,
+          inputValue,
+          jiaobenWeizi,
+          jiaobenXingjie,
+          jiaobenShuju,
+          tiaozhengfanganSelect,
+          inputValueRi,
+          inputValueLou,
+          selectedNewColorIndex,
+          lowInputs,
+          lowButtonTitleNumber,
+          wufajisuanText,
+          lowWuwu,
+          lowXingwu,
+          lowRiwu,
+          lowRixing,
+          lowHurtText,
+          syxlbfbText,
+          lowCopyInput,
+          showOldBackground,
+          oldTjItems,
+          opacityValue,
+          bodyOpacity,
+          showOpacitySlider,
+          videoBgSrc,
+          bgUrls,
+          bg_h,
+          video_bg_url_h,
+
+          creategezi,
+          newcolor1,
+          newcolor,
+          newcolor_state_change,
+          clearcolor,
+          copycopy,
+          copy_sessionStorage,
+          gezi_copyint,
+          gezi_copyint_Child,
+          zdkclick,
+          zdgclick,
+          tongji,
+          low_count,
+          low_cpoyint,
+          gezi_gg,
+          gezi_zy,
+          toggleOldBackground,
+          redborder,
+          enableKeyDownListener,
+          disableKeyDownListener,
+          gezi_jiaobenint,
+          tiaozhengfangan,
+          gezi_text_size_change,
+          changeBgBtn_click,
+          changevideoBgBtn_click
+        };
+      }
+    }).mount('#app');
+
+    
+  </script>
+</body>
+
+</html> 

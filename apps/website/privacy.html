@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>隐私政策 - 趣领智言</title>
+    <link rel="stylesheet" href="styles/fonts.css">
+    <link rel="stylesheet" href="styles/common.css">
+    <link rel="stylesheet" href="styles/privacy.css">
+    <!-- 引入Vue3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        /* 确保弹窗在Vue初始化前不可见，但在Vue初始化后可以显示 */
+        [v-cloak] {
+            display: none;
+        }
+
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+        }
+
+        .modal.show {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" v-cloak>
+        <!-- 导航栏 -->
+        <header class="header">
+            <div class="container">
+                <div class="logo">
+                    <img src="./image/logo.png" alt="">趣领智言
+                </div>
+                <div class="menu-toggle" @click="toggleMenu">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <nav class="nav" :class="{active: menuActive}">
+                    <ul>
+                        <li><a href="home.html">首页</a></li>
+                        <li>
+                            <a href="javascript:void(0)" class="dropdown-toggle" @click="toggleDropdown">产品<span class="arrow">▼</span></a>
+                            <div class="dropdown-menu" :class="{show: dropdownActive}">
+                                <div class="dropdown-menu-container">
+                                    <div class="dropdown-menu-column">
+                                        <h3>增长</h3>
+                                        <ul>
+                                            <li><a href="javascript:void(0)">游戏发行</a></li>
+                                            <li><a href="javascript:void(0)">应用发行</a></li>
+                                            <li><a href="javascript:void(0)">智能投放</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="dropdown-menu-column">
+                                        <h3>变现</h3>
+                                        <ul>
+                                            <li><a href="javascript:void(0)">基础变现</a></li>
+                                            <li><a href="javascript:void(0)">聚合变现</a></li>
+                                            <li><a href="javascript:void(0)">品牌变现</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="dropdown-menu-column">
+                                        <h3>内容营销</h3>
+                                        <ul>
+                                            <li><a href="javascript:void(0)">IP打造</a></li>
+                                            <li><a href="javascript:void(0)">公域</a></li>
+                                            <li><a href="javascript:void(0)">私域</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="dropdown-menu-column">
+                                        <h3>解决方案</h3>
+                                        <ul>
+                                            <li><a href="javascript:void(0)">休闲游戏</a></li>
+                                            <li><a href="javascript:void(0)">重度游戏</a></li>
+                                            <li><a href="javascript:void(0)">工具应用</a></li>
+                                            <li><a href="javascript:void(0)">娱乐影音</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        <li><a href="about.html">关于</a></li>
+                    </ul>
+                </nav>
+                <div class="contact-btn" @click="showContactModal">联系我们</div>
+            </div>
+        </header>
+
+        <!-- 主要内容 -->
+        <main>
+            <div class="privacy-container">
+                <!-- 左侧导航 -->
+                <div class="policy-nav">
+                    <!-- 隐私政策导航项 -->
+                    <div class="policy-item">
+                        <div class="policy-header" :class="{active: activePolicies.privacy}" @click="togglePolicy('privacy')">
+                            <span>隐私政策</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 服务条款导航项 -->
+                    <div class="policy-item">
+                        <div class="policy-header" :class="{active: activePolicies.service}" @click="togglePolicy('service')">
+                            <span>服务条款</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 开发者数据合规规范导航项 -->
+                    <div class="policy-item">
+                        <div class="policy-header" :class="{active: activePolicies.dataCompliance}" @click="togglePolicy('dataCompliance')">
+                            <span>开发者数据合规规范</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 开发者数据安全合规指引导航项 -->
+                    <div class="policy-item">
+                        <div class="policy-header" :class="{active: activePolicies.dataSecurity}" @click="togglePolicy('dataSecurity')">
+                            <span>开发者数据安全合规指引</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧内容区域 -->
+                <div class="policy-content-container">
+                    <!-- 隐私政策内容 - 默认显示 -->
+                    <div class="policy-content" v-show="activePolicies.privacy">
+                        <h1>隐私政策</h1>
+                        <p class="last-updated">最后更新日期：2025年1月1日</p>
+                        
+                        <div class="section">
+                            <p>趣领智言科技有限公司（以下简称"我们"或"趣领智言"）非常重视您的隐私保护。本隐私政策旨在向您说明我们如何收集、使用、存储和共享您的个人信息，以及您享有的相关权利。请您在使用我们的服务前仔细阅读本隐私政策。</p>
+                        </div>
+
+                        <div class="section">
+                            <h2>1. 我们收集的信息</h2>
+                            <p>我们可能会收集以下类型的信息：</p>
+                            <ul>
+                                <li><strong>您提供的信息</strong>：当您注册账户、填写表单、参与调查或与我们沟通时提供的信息，包括姓名、电子邮件地址、电话号码、公司名称、职位等。</li>
+                                <li><strong>自动收集的信息</strong>：当您访问或使用我们的网站和服务时，我们可能会自动收集某些信息，如IP地址、浏览器类型、访问时间、访问的页面、点击的链接等。</li>
+                                <li><strong>来自第三方的信息</strong>：我们可能从合作伙伴、服务提供商和公开可用的来源获取关于您的补充信息。</li>
+                            </ul>
+                        </div>
+
+                        <div class="section">
+                            <h2>2. 信息使用</h2>
+                            <p>我们使用收集的信息用于以下目的：</p>
+                            <ul>
+                                <li>提供、维护和改进我们的产品和服务</li>
+                                <li>处理您的请求和回应您的咨询</li>
+                                <li>发送服务通知、更新和营销信息</li>
+                                <li>分析使用模式以优化用户体验</li>
+                                <li>防止欺诈和确保网站安全</li>
+                                <li>遵守法律法规要求</li>
+                            </ul>
+                        </div>
+
+                        <div class="section">
+                            <h2>3. 信息共享</h2>
+                            <p>我们可能在以下情况下共享您的个人信息：</p>
+                            <ul>
+                                <li><strong>服务提供商</strong>：我们可能与帮助我们提供服务的第三方服务提供商共享信息，如云服务提供商、支付处理商等。</li>
+                                <li><strong>业务合作伙伴</strong>：在您同意的情况下，我们可能与我们的业务合作伙伴共享信息，以提供您可能感兴趣的产品或服务。</li>
+                                <li><strong>法律要求</strong>：如果法律要求或为了保护我们的权利、财产或安全，我们可能会披露您的信息。</li>
+                                <li><strong>业务转让</strong>：如果我们参与合并、收购或资产出售，您的信息可能作为交易的一部分被转让。</li>
+                            </ul>
+                            <p>我们不会出售您的个人信息。</p>
+                        </div>
+
+                        <div class="section">
+                            <h2>4. 数据安全</h2>
+                            <p>我们采取合理的技术和组织措施来保护您的个人信息不被未经授权的访问、使用或披露。然而，没有任何互联网传输或电子存储方法是100%安全的，我们不能保证绝对的安全性。</p>
+                        </div>
+
+                        <div class="section">
+                            <h2>5. 您的权利</h2>
+                            <p>根据适用的数据保护法律，您可能拥有以下权利：</p>
+                            <ul>
+                                <li>访问您的个人信息</li>
+                                <li>更正不准确的个人信息</li>
+                                <li>删除您的个人信息</li>
+                                <li>限制或反对处理您的个人信息</li>
+                                <li>数据可携带性</li>
+                                <li>撤回同意</li>
+                            </ul>
+                            <p>如果您想行使这些权利，请通过以下联系方式与我们联系。</p>
+                        </div>
+
+                        <div class="section">
+                            <h2>6. Cookie和类似技术</h2>
+                            <p>我们使用Cookie和类似技术来收集和存储信息，以提供更好的用户体验、了解用户行为和优化我们的服务。您可以通过浏览器设置控制Cookie的使用，但这可能会影响某些功能的可用性。</p>
+                        </div>
+
+                        <div class="section">
+                            <h2>7. 儿童隐私</h2>
+                            <p>我们的服务不面向16岁以下的儿童。我们不会故意收集16岁以下儿童的个人信息。如果您发现我们可能收集了儿童的个人信息，请立即联系我们，我们将采取措施删除相关信息。</p>
+                        </div>
+
+                        <div class="section">
+                            <h2>8. 国际数据传输</h2>
+                            <p>我们可能将您的个人信息传输并存储在中国境外的服务器上。我们将确保这些传输符合适用的数据保护法律，并采取适当的安全措施保护您的信息。</p>
+                        </div>
+
+                        <div class="section">
+                            <h2>9. 隐私政策的变更</h2>
+                            <p>我们可能会不时更新本隐私政策。当我们进行重大更改时，我们将在网站上发布更新的版本，并在适当的情况下通知您。我们建议您定期查看本隐私政策，以了解我们如何保护您的信息。</p>
+                        </div>
+
+                        <div class="section">
+                            <h2>10. 联系我们</h2>
+                            <p>如果您对本隐私政策有任何疑问、意见或请求，请通过以下方式联系我们：</p>
+                            <p>电子邮件：privacy@qulz.com</p>
+                            <p>地址：北京市朝阳区建国路88号趣领智言科技有限公司</p>
+                            <p>电话：010-12345678</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 服务条款内容 -->
+                    <div class="policy-content" v-show="activePolicies.service">
+                        <h1>服务条款</h1>
+                        <p class="last-updated">最后更新日期：2025年1月1日</p>
+                        <div class="section">
+                            <p>穿山甲平台用户服务协议内容将显示在这里...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 开发者数据合规规范内容 -->
+                    <div class="policy-content" v-show="activePolicies.dataCompliance">
+                        <h1>穿山甲平台开发者数据合规规范</h1>
+                        <p class="last-updated">最后更新日期：2025年1月1日</p>
+                        <div class="section">
+                            <p>穿山甲平台开发者数据合规规范内容将显示在这里...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 开发者数据安全合规指引内容 -->
+                    <div class="policy-content" v-show="activePolicies.dataSecurity">
+                        <h1>穿山甲平台开发者数据安全合规指引</h1>
+                        <p class="last-updated">最后更新日期：2025年1月1日</p>
+                        <div class="section">
+                            <p>穿山甲平台开发者数据安全合规指引内容将显示在这里...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 页脚 -->
+        <footer class="footer">
+            <div class="container">
+                <div class="copyright">© 2025 趣领智言. All rights reserved. <a href="privacy.html">隐私政策</a></div>
+                <div class="business-info">
+                    <div>营业执照：趣领智言</div>
+                    <div>京公网安备123456789号 ICP备123456789号</div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- 联系我们弹窗 -->
+        <div class="modal" :class="{show: contactModalVisible}" v-if="contactModalVisible">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>联系我们</h2>
+                    <span class="close-btn" @click="hideContactModal">&times;</span>
+                </div>
+                
+                <div class="modal-body">
+                    <form @submit.prevent="submitContactForm">
+                        <!-- 表单内容 -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="name">姓名<span class="required">*</span></label>
+                                <input type="text" id="name" v-model="contactForm.name" placeholder="请填写您的全名" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="company">公司<span class="required">*</span></label>
+                                <input type="text" id="company" v-model="contactForm.company" placeholder="请填写公司名称" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="companyType">公司类型<span class="required">*</span></label>
+                                <select id="companyType" v-model="contactForm.companyType" required>
+                                    <option value="" disabled selected>请选择公司类型</option>
+                                    <option value="game">游戏</option>
+                                    <option value="retail">零售</option>
+                                    <option value="finance">金融</option>
+                                    <option value="travel">旅游航空</option>
+                                    <option value="ecommerce">电商</option>
+                                    <option value="social">社交媒体</option>
+                                    <option value="education">教育</option>
+                                    <option value="service">服务业</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="position">职位<span class="required">*</span></label>
+                                <input type="text" id="position" v-model="contactForm.position" placeholder="请填写您的职位" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="phone">电话<span class="required">*</span></label>
+                                <input type="tel" id="phone" v-model="contactForm.phone" placeholder="请填写您的电话" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="email">邮箱<span class="required">*</span></label>
+                                <input type="email" id="email" v-model="contactForm.email" placeholder="请填写您的邮箱" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label>我想了解<span class="required">*</span></label>
+                            <div class="checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="创意制作">
+                                    创意制作
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="用户增长">
+                                    用户增长
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="商业变现">
+                                    商业变现
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="渠道投放">
+                                    渠道投放
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="媒体垂询">
+                                    媒体垂询
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" v-model="contactForm.interests" value="其他">
+                                    其他
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label for="message">留言</label>
+                            <textarea id="message" v-model="contactForm.message" placeholder="请输入您的留言"></textarea>
+                        </div>
+                        
+                        <div class="form-group full-width">
+                            <label class="checkbox-label privacy-policy">
+                                <input type="checkbox" v-model="contactForm.agreePolicy" required>
+                                我已阅读、理解并同意接受趋领智言 <a href="privacy.html">隐私政策</a>，并同意接受相关营销信息。
+                            </label>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="submit" class="btn primary submit-btn" @click="submitContactForm">立即提交</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    contactModalVisible: false,
+                    contactForm: {
+                        name: '',
+                        company: '',
+                        companyType: '',
+                        position: '',
+                        phone: '',
+                        email: '',
+                        interests: [],
+                        message: '',
+                        agreePolicy: false
+                    },
+                    // 各政策菜单项的展开/折叠状态
+                    activePolicies: {
+                        privacy: true, // 隐私政策默认展开
+                        service: false,
+                        dataCompliance: false,
+                        dataSecurity: false
+                    }
+                }
+            },
+            methods: {
+                // 切换政策菜单项的展开/折叠状态
+                togglePolicy(policyKey) {
+                    // 如果当前项已经激活，检查是否有其他激活项
+                    if (this.activePolicies[policyKey]) {
+                        // 计算当前激活的政策数量
+                        const activeCount = Object.values(this.activePolicies).filter(value => value).length;
+                        // 如果只有一项激活，则不允许取消
+                        if (activeCount <= 1) {
+                            return; // 不执行取消操作
+                        }
+                    }
+                    
+                    // 先将所有政策设为非激活状态
+                    for (const key in this.activePolicies) {
+                        this.activePolicies[key] = false;
+                    }
+                    
+                    // 然后将当前点击的政策设为激活状态
+                    this.activePolicies[policyKey] = true;
+                },
+                showContactModal() {
+                    this.contactModalVisible = true;
+                    document.body.style.overflow = 'hidden'; // 防止背景滚动
+                },
+                hideContactModal() {
+                    this.contactModalVisible = false;
+                    document.body.style.overflow = ''; // 恢复背景滚动
+                },
+                submitContactForm() {
+                    // 表单验证
+                    if (!this.contactForm.name || !this.contactForm.company || !this.contactForm.companyType ||
+                        !this.contactForm.position || !this.contactForm.phone || !this.contactForm.email ||
+                        this.contactForm.interests.length === 0 || !this.contactForm.agreePolicy) {
+                        alert('请填写所有必填字段');
+                        return;
+                    }
+                    
+                    // 这里可以添加表单提交逻辑，例如发送到后端API
+                    console.log('提交表单数据:', this.contactForm);
+                    
+                    // 模拟提交成功
+                    alert('表单提交成功！我们将尽快与您联系。');
+                    
+                    // 重置表单并关闭弹窗
+                    this.contactForm = {
+                        name: '',
+                        company: '',
+                        companyType: '',
+                        position: '',
+                        phone: '',
+                        email: '',
+                        interests: [],
+                        message: '',
+                        agreePolicy: false
+                    };
+                    this.hideContactModal();
+                }
+            }
+        });
+
+        app.mount('#app');
+    </script>
+</body>
+
+</html>
