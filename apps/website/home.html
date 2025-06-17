@@ -32,63 +32,63 @@
         <!-- 导航栏 -->
         <header class="header">
             <div class="container">
-               <div class="display-flex align-items-center">
-                <div class="logo">
-                    <img src="./image/logo.png" alt="">趣领智言
-                </div>
-                <div class="menu-toggle" @click="toggleMenu">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
-                <nav class="nav" :class="{active: menuActive}">
-                    <ul>
-                        <li><a href="home.html" class="active">首页</a></li>
-                        <li>
-                            <a href="javascript:void(0)" class="dropdown-toggle" @click="toggleDropdown">产品<span
-                                    class="arrow">▼</span></a>
-                            <div class="dropdown-menu" :class="{show: dropdownActive}">
-                                <div class="dropdown-menu-container">
-                                    <div class="dropdown-menu-column">
-                                        <h3>增长</h3>
-                                        <ul>
-                                            <li><a href="javascript:void(0)">游戏发行</a></li>
-                                            <li><a href="javascript:void(0)">应用发行</a></li>
-                                            <li><a href="javascript:void(0)">智能投放</a></li>
-                                        </ul>
-                                    </div>
-                                    <div class="dropdown-menu-column">
-                                        <h3>变现</h3>
-                                        <ul>
-                                            <li><a href="javascript:void(0)">基础变现</a></li>
-                                            <li><a href="javascript:void(0)">聚合变现</a></li>
-                                            <li><a href="javascript:void(0)">品牌变现</a></li>
-                                        </ul>
-                                    </div>
-                                    <div class="dropdown-menu-column">
-                                        <h3>内容营销</h3>
-                                        <ul>
-                                            <li><a href="javascript:void(0)">IP打造</a></li>
-                                            <li><a href="javascript:void(0)">公域</a></li>
-                                            <li><a href="javascript:void(0)">私域</a></li>
-                                        </ul>
-                                    </div>
-                                    <div class="dropdown-menu-column">
-                                        <h3>解决方案</h3>
-                                        <ul>
-                                            <li><a href="javascript:void(0)">休闲游戏</a></li>
-                                            <li><a href="javascript:void(0)">重度游戏</a></li>
-                                            <li><a href="javascript:void(0)">工具应用</a></li>
-                                            <li><a href="javascript:void(0)">娱乐影音</a></li>
-                                        </ul>
+                <div class="display-flex align-items-center">
+                    <div class="logo">
+                        <img src="./image/logo.png" alt="">趣领智言
+                    </div>
+                    <div class="menu-toggle" @click="toggleMenu">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <nav class="nav" :class="{active: menuActive}">
+                        <ul>
+                            <li><a href="home.html" class="active">首页</a></li>
+                            <li>
+                                <a href="javascript:void(0)" class="dropdown-toggle" @click="toggleDropdown">产品<span
+                                        class="arrow">▼</span></a>
+                                <div class="dropdown-menu" :class="{show: dropdownActive}">
+                                    <div class="dropdown-menu-container">
+                                        <div class="dropdown-menu-column">
+                                            <h3>增长</h3>
+                                            <ul>
+                                                <li><a href="javascript:void(0)">游戏发行</a></li>
+                                                <li><a href="javascript:void(0)">应用发行</a></li>
+                                                <li><a href="javascript:void(0)">智能投放</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="dropdown-menu-column">
+                                            <h3>变现</h3>
+                                            <ul>
+                                                <li><a href="javascript:void(0)">基础变现</a></li>
+                                                <li><a href="javascript:void(0)">聚合变现</a></li>
+                                                <li><a href="javascript:void(0)">品牌变现</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="dropdown-menu-column">
+                                            <h3>内容营销</h3>
+                                            <ul>
+                                                <li><a href="javascript:void(0)">IP打造</a></li>
+                                                <li><a href="javascript:void(0)">公域</a></li>
+                                                <li><a href="javascript:void(0)">私域</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="dropdown-menu-column">
+                                            <h3>解决方案</h3>
+                                            <ul>
+                                                <li><a href="javascript:void(0)">休闲游戏</a></li>
+                                                <li><a href="javascript:void(0)">重度游戏</a></li>
+                                                <li><a href="javascript:void(0)">工具应用</a></li>
+                                                <li><a href="javascript:void(0)">娱乐影音</a></li>
+                                            </ul>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </li>
-                        <li><a href="about.html">关于</a></li>
-                    </ul>
-                </nav>
-               </div>
+                            </li>
+                            <li><a href="about.html">关于</a></li>
+                        </ul>
+                    </nav>
+                </div>
                 <div class="btn primary" @click="showContactModal">联系我们</div>
             </div>
         </header>
@@ -100,11 +100,11 @@
                 <div class="container">
                     <div class="hero-content">
                         <h1>开发者的选择平台</h1>
-                    <h2>连接全球，激发无穷潜能</h2>
-                    <div class="hero-buttons">
-                        <button class="btn primary">了解更多</button>
-                        <button class="btn secondary" @click="showContactModal">联系我们</button>
-                    </div>
+                        <h2>连接全球，激发无穷潜能</h2>
+                        <div class="hero-buttons">
+                            <button class="btn primary">了解更多</button>
+                            <button class="btn secondary" @click="showContactModal">联系我们</button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -234,10 +234,14 @@
                     <h2>全球视野 本地智慧</h2>
                     <div class="vision-tabs">
                         <div class="tab-nav">
-                            <div class="tab-item" :class="{active: activeVisionTab === 'qqfg'}" @click="switchVisionTab('qqfg')">全球覆盖</div>
-                            <div class="tab-item" :class="{active: activeVisionTab === 'qysj'}" @click="switchVisionTab('qysj')">全域数据</div>
-                            <div class="tab-item" :class="{active: activeVisionTab === 'zntf'}" @click="switchVisionTab('zntf')">智能投放</div>
-                            <div class="tab-item" :class="{active: activeVisionTab === 'clty'}" @click="switchVisionTab('clty')">策略调优</div>
+                            <div class="tab-item" :class="{active: activeVisionTab === 'qqfg'}"
+                                @click="switchVisionTab('qqfg')">全球覆盖</div>
+                            <div class="tab-item" :class="{active: activeVisionTab === 'qysj'}"
+                                @click="switchVisionTab('qysj')">全域数据</div>
+                            <div class="tab-item" :class="{active: activeVisionTab === 'zntf'}"
+                                @click="switchVisionTab('zntf')">智能投放</div>
+                            <div class="tab-item" :class="{active: activeVisionTab === 'clty'}"
+                                @click="switchVisionTab('clty')">策略调优</div>
                         </div>
                         <div class="tab-content">
                             <div class="tab-pane" v-show="activeVisionTab === 'qqfg'">
@@ -274,12 +278,16 @@
                                     <div>
                                         <h3>全域数据</h3>
                                         <div>背靠海量应用和游戏数据，精准分析用户行为，提供ROI粒度的深入洞察，为增长和变现提供可能。</div>
-                                        <ul>
-                                            <li>广告归因数据</li>
-                                            <li>广告投放数据</li>
-                                            <li>用户行为数据</li>
-                                            <li>变现收益数据</li>
-                                        </ul>
+                                        <div class="display-flex">
+                                            <ul>
+                                                <li>广告归因数据</li>
+                                                <li>广告投放数据</li>
+                                            </ul>
+                                            <ul class="m-l-24">
+                                                <li>用户行为数据</li>
+                                                <li>变现收益数据</li>
+                                            </ul>
+                                        </div>
                                     </div>
                                     <div class="category-image">
                                         <img src="./image/qysj.png" alt="">
@@ -293,12 +301,16 @@
                                         <div>
                                             全媒体全流程的自动化智能投放和商业化变现系统，节省人力成本，高效运营提升ROI。
                                         </div>
-                                        <ul>
-                                            <li>投前应用分析</li>
-                                            <li>智能盯盘诊断</li>
-                                            <li>投后效果回收</li>
-                                            <li>变现增益调优</li>
-                                        </ul>
+                                        <div class="display-flex">
+                                            <ul>
+                                                <li>投前应用分析</li>
+                                                <li>智能盯盘诊断</li>
+                                            </ul>
+                                            <ul class="m-l-24">
+                                                <li>投后效果回收</li>
+                                                <li>变现增益调优</li>
+                                            </ul>
+                                        </div>
                                     </div>
                                     <div class="category-image">
                                         <img src="./image/zntf.png" alt="">
@@ -314,12 +326,14 @@
                                             <ul>
                                                 <li>ROI提升</li>
                                                 <li>留存提升</li>
-                                                <li>ARPU提升</li>
                                             </ul>
                                             <ul class="m-l-24">
                                                 <li>成本降低</li>
-                                            <li>问题定位</li>
-                                            <li>风险预警</li>
+                                                <li>问题定位</li>
+                                            </ul>
+                                            <ul class="m-l-24">
+                                                <li>ARPU提升</li>
+                                                <li>风险预警</li>
                                             </ul>
                                         </div>
                                     </div>
@@ -410,8 +424,7 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="companyType">公司类型<span class="required">*</span></label>
-                                <select id="companyType" v-model="contactForm.companyType" required>
-                                    <option value="" disabled selected style="color: #ddd;">请选择公司类型</option>
+                                <select id="companyType" v-model="contactForm.companyType" required placeholder="请选择公司类型">
                                     <option value="game">游戏</option>
                                     <option value="app">APP</option>
                                     <option value="dpa">电商</option>

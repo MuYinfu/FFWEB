@@ -112,8 +112,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     ],
                     'ds': [
                         {
-                            name: 'DROR',
-                            url: './image/partner/ds-drio.png'
+                            name: 'DIOR',
+                            url: './image/partner/ds-dior.png'
                         },
                         {
                             name: 'GUCCI',
@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             url: './image/partner/jy-hwky.png'
                         },
                         {
-                            name: 'kid',
+                            name: 'VIP KID',
                             url: './image/partner/jy-vip-kid.png'
                         },
                         {
@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     ],
                     'fw': [{
-                        name: 'bayer',
+                        name: 'BAYER',
                         url: './image/partner/fw-bayer.png'
                     },
                     {
@@ -211,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         url: './image/partner/fw-zgyd.png'
                     },
                     {
-                        name: '自如',
+                        name: '自如网',
                         url: './image/partner/fw-zr.png'
                     }
                     ]

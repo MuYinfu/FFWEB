@@ -9,7 +9,7 @@
     transition: all 0.5s ease;
 }
 
-.hero .content {
+.hero-content {
     text-align: left;
     padding-left: 150px;
     box-sizing: border-box;
@@ -512,9 +512,9 @@
 }
 
 .category h3 {
-    margin-bottom: 15px;
+    margin-bottom: 18px;
     color: #333;
-    font-size: 18px;
+    font-size: 24px;
     position: relative;
     transition: all 0.3s ease;
 }
@@ -526,10 +526,11 @@
 }
 
 .category li {
-    margin-bottom: 12px;
+    margin-bottom: 18px;
     position: relative;
     padding-left: 20px;
     transition: all 0.3s ease;
+    font-weight: bold;
 }
 
 .category li:before {
@@ -797,7 +798,7 @@
 /* 响应式设计 */
 @media (max-width: 992px) {
 
-    .content {
+    .hero-content {
         padding-left: 100px !important;
     }
 
@@ -832,7 +833,7 @@
 
 @media (max-width: 768px) {
 
-    .content {
+    .hero-content {
         padding-left: 70px !important;
     }
 
@@ -858,7 +859,8 @@
         width: 100%;
         margin-bottom: 20px;
     }
-.drive-content,
+
+    .drive-content,
     .growth-content,
     .monetization-content {
         flex-direction: column;
@@ -897,7 +899,7 @@
 
 @media (max-width: 576px) {
 
-    .content {
+    .hero-content {
         padding-left: 50px !important;
     }
 
@@ -942,7 +944,7 @@
 
 @media (max-width: 480px) {
 
-    .content {
+    .hero-content {
         padding-left: 30px !important;
     }
 
