@@ -10,7 +10,8 @@
     <!-- 引入Vue3 CDN -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <!-- 引入图片压缩库 -->
-    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.0/dist/browser-image-compression.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.0/dist/browser-image-compression.js"></script>
     <!-- 备用图片压缩库CDN，防止主CDN加载失败 -->
     <script>
         // 检查主CDN是否加载成功
@@ -446,11 +447,9 @@
                 </div>
 
                 <!-- 上传区域 -->
-                <div class="upload-area" 
-                     :class="{active: isDragging || images.length > 0, dragging: isDragging}"
-                     @dragover.prevent="isDragging = true"
-                     @dragleave.prevent="isDragging = false"
-                     @drop.prevent="handleDrop">
+                <div class="upload-area" :class="{active: isDragging || images.length > 0, dragging: isDragging}"
+                    @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false"
+                    @drop.prevent="handleDrop">
                     <p v-if="images.length === 0">拖放图片到这里，或</p>
                     <label class="upload-btn">
                         <span v-if="images.length === 0">选择图片</span>
@@ -529,10 +528,12 @@
                             <button class="action-btn preview-btn" @click="previewImage(image)" v-if="image.compressed">
                                 对比
                             </button>
-                            <button class="action-btn download-btn" @click="downloadImage(image)" v-if="image.compressed">
+                            <button class="action-btn download-btn" @click="downloadImage(image)"
+                                v-if="image.compressed">
                                 下载
                             </button>
-                            <button class="action-btn remove-btn" @click="removeImage(index)" :disabled="image.processing">
+                            <button class="action-btn remove-btn" @click="removeImage(index)"
+                                :disabled="image.processing">
                                 删除
                             </button>
                         </div>
@@ -552,8 +553,12 @@
             <div class="container">
                 <div class="copyright">© 2025 趣领智言. All rights reserved. <a href="privacy.html">隐私政策</a></div>
                 <div class="business-info">
-                    <div>营业执照：趣领智言</div>
-                    <div>京公网安备123456789号 ICP备123456789号</div>
+                    <div @click="jump('3')">营业执照：趣领智言科技（苏州）有限公司北京分公司</div>
+                    <div class="display-flex justify-content-center align-items-center">
+                        <span @click="jump('2')" class="yyzz"><img src="./image/guohui.png"
+                                alt="">京公网安备123456789号</span>
+                        <span @click="jump('1')">ICP备123456789号</span>
+                    </div>
                 </div>
             </div>
         </footer>
@@ -584,15 +589,14 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="companyType">公司类型<span class="required">*</span></label>
-                                <select id="companyType" v-model="contactForm.companyType" required placeholder="请选择公司类型">
+                                <select id="companyType" v-model="contactForm.companyType" required
+                                    placeholder="请选择公司类型">
+                                    <option value="" disabled selected>请选择公司类型</option>
                                     <option value="game">游戏</option>
-                                    <option value="retail">零售</option>
-                                    <option value="finance">金融</option>
-                                    <option value="travel">旅游航空</option>
-                                    <option value="ecommerce">电商</option>
-                                    <option value="social">社交媒体</option>
-                                    <option value="education">教育</option>
-                                    <option value="service">服务业</option>
+                                    <option value="app">APP</option>
+                                    <option value="dpa">电商</option>
+                                    <option value="media">新闻媒体</option>
+                                    <option value="agent">代理</option>
                                     <option value="other">其他</option>
                                 </select>
                             </div>

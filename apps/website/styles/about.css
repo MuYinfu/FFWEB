@@ -1,34 +1,24 @@
 /* 公司介绍 */
 .company-intro {
     padding: 80px 0;
-    background-color: #f0f7ff;
-    background-image: linear-gradient(135deg, #f0f7ff 0%, #e6f0ff 100%);
     text-align: center;
     position: relative;
     overflow: hidden;
     transition: all 0.5s ease;
 }
 
-.company-intro:before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%);
-    animation: rotate 25s linear infinite;
-    z-index: 1;
-    pointer-events: none;
-}
-
 @keyframes rotate {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
 }
 
 .company-intro h1 {
-    font-size: 32px;
+    font-size: 35x;
     margin-bottom: 30px;
     color: #333;
     position: relative;
@@ -103,7 +93,7 @@
 .partners h2 {
     text-align: center;
     margin-bottom: 15px;
-    font-size: 28px;
+    font-size: 35px;
     position: relative;
     transition: all 0.3s ease;
 }
@@ -156,7 +146,7 @@
     left: -100%;
     width: 100%;
     height: 100%;
-    background: linear-gradient(90deg, rgba(255,255,255,0.3), transparent);
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.3), transparent);
     transition: all 0.6s ease;
 }
 
@@ -275,6 +265,7 @@
     overflow: hidden;
     transition: all 0.3s ease;
 }
+
 /* 
 .join-us:before {
     content: '';
@@ -291,10 +282,11 @@
 
 .join-us h2 {
     margin-bottom: 30px;
-    font-size: 28px;
+    font-size: 40px;
     position: relative;
     z-index: 2;
     transition: all 0.3s ease;
+    color: #6441ff;
 }
 
 @media (max-width: 992px) {

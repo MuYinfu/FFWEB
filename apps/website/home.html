@@ -99,38 +99,40 @@
             <section class="hero">
                 <div class="container">
                     <div class="hero-content">
-                        <h1>开发者的选择平台</h1>
-                        <h2>连接全球，激发无穷潜能</h2>
+                        <h2>开发者共享平台</h2>
+                        <h1>连接全球，激发无穷潜能</h1>
                         <div class="hero-buttons">
-                            <button class="btn primary">了解更多</button>
+                            <button class="btn primary" @click="jumpAbout">了解更多</button>
                             <button class="btn secondary" @click="showContactModal">联系我们</button>
                         </div>
                     </div>
                 </div>
-            </section>
-
-            <!-- 数据统计 -->
-            <section class="stats">
-                <div class="container">
-                    <div class="stat-item">
-                        <div class="stat-number">2万+</div>
-                        <div class="stat-desc">合作应用</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-number">1万+</div>
-                        <div class="stat-desc">合作游戏</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-number">5万+</div>
-                        <div class="stat-desc">优质广告主</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-number">2亿+</div>
-                        <div class="stat-desc">活跃用户</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-number">83亿+</div>
-                        <div class="stat-desc">广告请求</div>
+                <div class="video">
+                    <!-- 1504 640 -->
+                    <video src="./image/banner.mp4" loop autoplay playsinline muted></video>
+                </div>
+                <div class="stats">
+                    <div class="container">
+                        <div class="stat-item">
+                            <div class="stat-number">2万+</div>
+                            <div class="stat-desc">合作应用</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">1万+</div>
+                            <div class="stat-desc">合作游戏</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">5万+</div>
+                            <div class="stat-desc">优质广告主</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">2亿+</div>
+                            <div class="stat-desc">活跃用户</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">83亿+</div>
+                            <div class="stat-desc">广告请求</div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -186,7 +188,7 @@
                     <div class="drive-content">
                         <div class="drive-desc">
                             <h2>增长商业双驱动</h2>
-                            <p>精准的广告投放瞄准目标人群，优质的广告创意提升人群转化，高效的变现路径带来商业价值，三种模式协同闭环，提升应用分发效率的同时满足高ROI回报</p>
+                            <p>精准的广告投放瞄准目标人群，优质的广告创意提升人群转化，高效的变现路径带来商业价值，三种模式协同闭环，提升应用分发效率的同时满足高ROI回报。</p>
                         </div>
                         <div class="drive-graph">
                             <img src="./image/zzsysqd.png" alt="">
@@ -205,7 +207,7 @@
                         </div>
                         <div class="growth-desc">
                             <h2>用户增长</h2>
-                            <p>趣领智言创新、独立开发的智能广告投放系统，为游戏以及应用类产品提供专属的增长营销工具。通过AI互动创意、DMP人群管理、RTA流量过滤、smart自动化投放、A/B测试等功能，借助生态完善的数据分析能力，助力应用稳定增长。
+                            <p>趣领智言创新、独立开发的智能广告投放系统，为游戏以及应用类产品提供专属的增长营销工具。通过AI互动创意、DMP人群管理、RTA流量过滤、SMART自动化投放、A/B测试等功能，借助生态完善的数据分析能力，助力应用稳定增长。
                             </p>
                         </div>
                     </div>
@@ -231,7 +233,7 @@
             <!-- 全球视野 -->
             <section class="global-vision">
                 <div class="container">
-                    <h2>全球视野 本地智慧</h2>
+                    <h2>全球视野，助力应用成功</h2>
                     <div class="vision-tabs">
                         <div class="tab-nav">
                             <div class="tab-item" :class="{active: activeVisionTab === 'qqfg'}"
@@ -249,21 +251,26 @@
                                     <div>
                                         <h3>全球覆盖</h3>
                                         <div>对接全球主流媒体渠道，针对性投放管理以及优化，实现一站式营销中台。</div>
-                                        <div class="display-flex">
-                                            <ul>
-                                                <li>巨量引擎</li>
-                                                <li>腾讯广告</li>
-                                                <li>快手广告</li>
+                                        <div class="display-flex flex-wrap">
+                                            <ul class="m-r-24">
+                                                <li>App Store</li>
                                                 <li>百度广告</li>
-                                            </ul>
-                                            <ul class="m-l-24">
-                                                <li>Google</li>
                                                 <li>华为商店</li>
+
+                                            </ul>
+                                            <ul class="m-r-24">
+                                                <li>Google</li>
+                                                <li>快手广告</li>
                                                 <li>小米商店</li>
                                             </ul>
-                                            <ul class="m-l-24">
-                                                <li>App Store</li>
-                                                <li>VIVO商店</li>
+                                            <ul class="m-r-24">
+                                                <li>巨量引擎</li>
+                                                <li>小红书</li>
+                                                <li>vivo商店</li>
+                                            </ul>
+                                            <ul>
+                                                <li>腾讯广告</li>
+                                                <li>Bilibili</li>
                                                 <li>OPPO商店</li>
                                             </ul>
                                         </div>
@@ -278,12 +285,12 @@
                                     <div>
                                         <h3>全域数据</h3>
                                         <div>背靠海量应用和游戏数据，精准分析用户行为，提供ROI粒度的深入洞察，为增长和变现提供可能。</div>
-                                        <div class="display-flex">
-                                            <ul>
+                                        <div class="display-flex flex-wrap">
+                                            <ul class="m-r-24">
                                                 <li>广告归因数据</li>
                                                 <li>广告投放数据</li>
                                             </ul>
-                                            <ul class="m-l-24">
+                                            <ul>
                                                 <li>用户行为数据</li>
                                                 <li>变现收益数据</li>
                                             </ul>
@@ -301,12 +308,12 @@
                                         <div>
                                             全媒体全流程的自动化智能投放和商业化变现系统，节省人力成本，高效运营提升ROI。
                                         </div>
-                                        <div class="display-flex">
-                                            <ul>
+                                        <div class="display-flex flex-wrap">
+                                            <ul class="m-r-24">
                                                 <li>投前应用分析</li>
                                                 <li>智能盯盘诊断</li>
                                             </ul>
-                                            <ul class="m-l-24">
+                                            <ul>
                                                 <li>投后效果回收</li>
                                                 <li>变现增益调优</li>
                                             </ul>
@@ -322,17 +329,17 @@
                                     <div>
                                         <h3>策略调优</h3>
                                         <div>基于海量数据沉淀，以及工程算法模型助力，全面提供增长和商业化策略，突破瓶颈。</div>
-                                        <div class="display-flex">
-                                            <ul>
+                                        <div class="display-flex flex-wrap">
+                                            <ul class="m-r-24">
                                                 <li>ROI提升</li>
                                                 <li>留存提升</li>
                                             </ul>
-                                            <ul class="m-l-24">
+                                            <ul class="m-r-24">
                                                 <li>成本降低</li>
-                                                <li>问题定位</li>
-                                            </ul>
-                                            <ul class="m-l-24">
                                                 <li>ARPU提升</li>
+                                            </ul>
+                                            <ul>
+                                                <li>问题定位</li>
                                                 <li>风险预警</li>
                                             </ul>
                                         </div>
@@ -352,7 +359,7 @@
                 <div class="container">
                     <div class="section-header">
                         <h2>合作伙伴</h2>
-                        <p class="section-description">携手共创未来，共同成长</p>
+                        <!-- <p class="section-description">携手共创未来，共同成长</p> -->
                     </div>
                     <div class="partner-categories">
                         <div class="category">游戏</div>
@@ -392,8 +399,12 @@
             <div class="container">
                 <div class="copyright">© 2025 趣领智言. All rights reserved. <a href="privacy.html">隐私政策</a></div>
                 <div class="business-info">
-                    <div>营业执照：趣领智言</div>
-                    <div>京公网安备123456789号 ICP备123456789号</div>
+                    <div @click="jump('3')">营业执照：趣领智言科技（苏州）有限公司北京分公司</div>
+                    <div class="display-flex justify-content-center align-items-center">
+                        <span @click="jump('2')" class="yyzz"><img src="./image/guohui.png"
+                                alt="">京公网安备123456789号</span>
+                        <span @click="jump('1')">ICP备123456789号</span>
+                    </div>
                 </div>
             </div>
         </footer>
@@ -424,7 +435,8 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="companyType">公司类型<span class="required">*</span></label>
-                                <select id="companyType" v-model="contactForm.companyType" required placeholder="请选择公司类型">
+                                <select id="companyType" v-model="contactForm.companyType" required>
+                                    <option value="" disabled selected>请选择公司类型</option>
                                     <option value="game">游戏</option>
                                     <option value="app">APP</option>
                                     <option value="dpa">电商</option>

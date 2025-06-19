@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
             switchVisionTab(tabId) {
                 this.activeVisionTab = tabId;
             },
-            
+
             // 切换合作伙伴类别
             switchPartnerCategory(category) {
                 // 类别名称映射
@@ -238,7 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     '教育': 'jy',
                     '服务': 'fw'
                 };
-                
+
                 // 设置当前活动类别
                 this.activePartnerCategory = categoryMap[category] || 'yx';
             },
@@ -249,6 +249,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (section) {
                     section.scrollIntoView({ behavior: 'smooth' });
                 }
+            },
+            jumpAbout() {
+                window.location.href = './about.html'
             }
         },
         mounted() {

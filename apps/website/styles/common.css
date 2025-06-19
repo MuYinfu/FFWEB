@@ -14,7 +14,7 @@ body {
     /* 移除字体设置，由fonts.css提供 */
     line-height: 1.6;
     color: #333;
-    background-color: #f8f8f8;
+    background-color: #f1f3fb;
 }
 
 a {
@@ -62,7 +62,8 @@ ul {
 }
 
 .btn.secondary:hover {
-    background-color: #d0d0d0;
+    background-color: #0d8aee;
+    color: white;
 }
 
 /* 头部导航 */
@@ -286,7 +287,7 @@ ul {
 
 /* 页脚 */
 .footer {
-    background-color: whiteF;
+    /* background-color: whiteF; */
     padding: 20px 0;
     margin-top: 50px;
 }
@@ -307,6 +308,18 @@ ul {
     color: #999;
     font-size: 12px;
     text-align: center;
+    cursor: pointer;
+}
+
+.business-info .yyzz {
+    display: flex;
+    align-items: center;
+    margin-right: 8px;
+}
+
+.yyzz img {
+    width: 14px;
+    margin-right: 2px;
 }
 
 /* 弹窗样式 */
@@ -328,7 +341,7 @@ ul {
     border-radius: 8px;
     width: 90%;
     max-width: 700px;
-    max-height: 90vh;
+    max-height: 800px;
     display: flex;
     flex-direction: column;
     position: relative;
@@ -425,6 +438,36 @@ textarea {
     font-size: 16px;
 }
 
+/* 设置placeholder颜色 */
+::placeholder {
+    color: #999;
+    opacity: 1;
+}
+
+/* 设置select默认选项颜色 */
+select option[disabled] {
+    color: #999 !important;
+}
+
+select option {
+    color: #333;
+}
+
+/* 确保select元素中的文本颜色正确 */
+select {
+    color: #333;
+}
+
+/* 确保默认选项在选中状态下也显示为灰色 */
+select option[disabled][selected] {
+    color: #999 !important;
+}
+
+/* 使用属性选择器来设置select元素在未选择有效选项时的颜色 */
+select[required]:invalid {
+    color: #999;
+}
+
 select {
     appearance: none;
     background-image: url('data:image/svg+xml;utf8,<svg fill="%23333" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>');
@@ -474,6 +517,12 @@ textarea {
 }
 
 /* 响应式设计 */
+@media (max-width: 992px) {
+    .modal-content {
+        max-height: 600px;
+    }
+}
+
 @media (max-width: 768px) {
     .header .container {
         flex-direction: row;
@@ -693,7 +742,10 @@ textarea {
 }
 
 @media (max-width: 480px) {
-    .modal-header, .modal-body, .modal-footer {
+
+    .modal-header,
+    .modal-body,
+    .modal-footer {
         padding: 12px;
     }
 
@@ -739,10 +791,34 @@ textarea {
     display: flex;
 }
 
+.justify-content-center {
+    justify-content: center;
+}
+
+.justify-content-between {
+    justify-content: space-between;
+}
+
+.flex-wrap {
+    flex-wrap: wrap;
+}
+
 .align-items-center {
     align-items: center;
 }
 
+.m-l-12 {
+    margin-left: 12px;
+}
+
+.m-r-12 {
+    margin-right: 12px;
+}
+
 .m-l-24 {
     margin-left: 24px;
+}
+
+.m-r-24 {
+    margin-right: 24px;
 }

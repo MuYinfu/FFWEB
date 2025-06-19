@@ -1,21 +1,40 @@
 /* 英雄区域 */
 .hero {
-    background-color: #f0f7ff;
-    background-image: linear-gradient(135deg, #f0f7ff 0%, #e6f0ff 100%);
-    padding: 80px 0;
+    /* padding: 80px 0 120px 0; */
     text-align: center;
     position: relative;
     overflow: hidden;
     transition: all 0.5s ease;
+    /* 根据视频原始宽高比(1504:540 ≈ 2.785:1)动态计算高度 */
+    height: calc(100vw / 2.785);
+    min-height: 300px;
+    /* 设置最小高度，确保在小屏幕上内容不会太挤 */
+    max-height: 540px;
+    /* 设置最大高度，与原视频高度一致 */
+}
+
+.hero video {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* 确保视频覆盖整个区域，可能会裁剪部分内容 */
 }
 
 .hero-content {
     text-align: left;
-    padding-left: 150px;
+    padding-left: 10%;
+    padding-top: 10%;
     box-sizing: border-box;
+    position: relative;
+    z-index: 2;
+    /* 确保内容在视频上方 */
+    max-width: 80%;
 }
 
-.hero:before {
+/* .hero:before {
     content: '';
     position: absolute;
     top: -50%;
@@ -26,7 +45,7 @@
     animation: rotate 25s linear infinite;
     z-index: 1;
     pointer-events: none;
-}
+} */
 
 @keyframes rotate {
     0% {
@@ -39,9 +58,9 @@
 }
 
 .hero h1 {
-    font-size: 36px;
-    margin-bottom: 15px;
-    color: #86f5ff;
+    font-size: 65px;
+    margin-bottom: 30px;
+    color: #11172d;
     position: relative;
     z-index: 2;
     transform: translateY(20px);
@@ -59,8 +78,8 @@
 .hero h2 {
     font-size: 24px;
     font-weight: normal;
-    margin-bottom: 30px;
-    color: #86f5ff;
+    margin-bottom: 15px;
+    color: white;
     position: relative;
     z-index: 2;
     transform: translateY(20px);
@@ -80,10 +99,12 @@
 
 /* 数据统计 */
 .stats {
-    background-color: white;
-    padding: 40px 0;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    position: relative;
+    background: hsla(0, 0%, 100%, .5);
+    backdrop-filter: blur(20px);
+    position: absolute;
+    width: 100%;
+    left: 0;
+    bottom: 0;
     z-index: 3;
     transition: all 0.3s ease;
 }
@@ -110,7 +131,7 @@
 .stat-number {
     font-size: 24px;
     font-weight: bold;
-    color: #14c8d9;
+    color: #11172d;
     margin-bottom: 5px;
     transition: all 0.3s ease;
     position: relative;
@@ -118,14 +139,14 @@
 
 .stat-desc {
     font-size: 14px;
-    color: #b5dee7;
+    color: #11172d;
     transition: all 0.3s ease;
 }
 
 /* AI驱动平台 */
 .ai-platform {
     padding: 60px 0;
-    background-color: #f8f8f8;
+    /* background-color: #f8f8f8; */
     position: relative;
     overflow: hidden;
     transition: all 0.3s ease;
@@ -146,7 +167,7 @@
 .ai-platform h2 {
     text-align: center;
     margin-bottom: 40px;
-    font-size: 28px;
+    font-size: 35px;
     position: relative;
     transition: all 0.3s ease;
 }
@@ -231,7 +252,7 @@
 .business-drive h2 {
     text-align: center;
     margin-bottom: 40px;
-    font-size: 28px;
+    font-size: 35px;
     position: relative;
     transition: all 0.3s ease;
 }
@@ -342,7 +363,7 @@
 }
 
 .user-growth {
-    background-color: #f8f8f8;
+    /* background-color: #f8f8f8; */
 }
 
 .business-monetization {
@@ -353,7 +374,7 @@
 .business-monetization h2 {
     text-align: left;
     margin-bottom: 40px;
-    font-size: 28px;
+    font-size: 35px;
     position: relative;
     transition: all 0.3s ease;
 }
@@ -415,7 +436,7 @@
 /* 全球视野 */
 .global-vision {
     padding: 60px 0;
-    background-color: #f8f8f8;
+    /* background-color: #f8f8f8; */
     position: relative;
     transition: all 0.3s ease;
 }
@@ -423,7 +444,7 @@
 .global-vision h2 {
     text-align: center;
     margin-bottom: 40px;
-    font-size: 28px;
+    font-size: 35px;
     position: relative;
     transition: all 0.3s ease;
 }
@@ -599,7 +620,7 @@
 .partners h2 {
     text-align: center;
     margin-bottom: 20px;
-    font-size: 32px;
+    font-size: 35px;
     font-weight: 600;
     position: relative;
     transition: all 0.4s ease;
@@ -788,7 +809,7 @@
 
 .join-us h2 {
     margin-bottom: 30px;
-    font-size: 28px;
+    font-size: 40px;
     position: relative;
     z-index: 2;
     transition: all 0.3s ease;
@@ -797,9 +818,14 @@
 
 /* 响应式设计 */
 @media (max-width: 992px) {
+    .hero {
+        height: calc(100vw / 2.5);
+        /* 在中等屏幕上稍微增加高度比例 */
+    }
 
     .hero-content {
-        padding-left: 100px !important;
+        padding-left: 8% !important;
+        padding-top: 8% !important;
     }
 
     .logo-container {
@@ -832,14 +858,16 @@
 }
 
 @media (max-width: 768px) {
-
-    .hero-content {
-        padding-left: 70px !important;
+    .hero {
+        height: calc(100vw / 2.2);
+        /* 在小屏幕上进一步增加高度比例 */
+        min-height: 250px;
     }
 
-
-    .hero {
-        padding: 60px 0;
+    .hero-content {
+        padding-left: 6% !important;
+        padding-top: 6% !important;
+        max-width: 90%;
     }
 
     .hero h1 {
@@ -848,6 +876,10 @@
 
     .hero h2 {
         font-size: 20px;
+    }
+
+    .stats {
+        display: none;
     }
 
     .stats .container {
@@ -898,9 +930,16 @@
 }
 
 @media (max-width: 576px) {
+    .hero {
+        height: calc(100vw / 1.8);
+        /* 在超小屏幕上使用更大的高度比例 */
+        min-height: 200px;
+    }
 
     .hero-content {
-        padding-left: 50px !important;
+        padding-left: 5% !important;
+        padding-top: 5% !important;
+        max-width: 95%;
     }
 
     .logo-container {
@@ -943,9 +982,16 @@
 }
 
 @media (max-width: 480px) {
+    .hero {
+        height: calc(100vw / 1.5);
+        /* 在最小屏幕上使用最大的高度比例 */
+        min-height: 180px;
+    }
 
     .hero-content {
-        padding-left: 30px !important;
+        padding-left: 4% !important;
+        padding-top: 4% !important;
+        max-width: 100%;
     }
 
     .hero-buttons {
