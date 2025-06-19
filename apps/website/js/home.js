@@ -4,6 +4,10 @@ document.addEventListener('DOMContentLoaded', () => {
         data() {
             return {
                 // 首页特定的数据
+                activeSlide: 0, // 轮播当前激活的幻灯片索引
+                carouselInterval: null, // 轮播定时器
+                touchStartX: null, // 触摸开始的X坐标
+                touchStartY: null, // 触摸开始的Y坐标
                 activeVisionTab: 'qqfg', // 默认选中全球覆盖tab
                 activePartnerCategory: 'yx',
                 partnerLogos: {
@@ -220,6 +224,151 @@ document.addEventListener('DOMContentLoaded', () => {
             };
         },
         methods: {
+            // 轮播相关方法
+            // 下一张幻灯片
+            nextSlide() {
+                this.activeSlide = (this.activeSlide + 1) % 2; // 目前只有2张幻灯片
+                this.resetCarouselTimer(); // 重置定时器
+            },
+            
+            // 上一张幻灯片
+            prevSlide() {
+                this.activeSlide = (this.activeSlide - 1 + 2) % 2; // 目前只有2张幻灯片
+                this.resetCarouselTimer(); // 重置定时器
+            },
+            
+            // 设置当前幻灯片
+            setActiveSlide(index) {
+                this.activeSlide = index;
+                this.resetCarouselTimer(); // 重置定时器
+            },
+            
+            // 重置轮播定时器
+            resetCarouselTimer() {
+                if (this.carouselInterval) {
+                    clearInterval(this.carouselInterval);
+                }
+                this.startCarouselTimer();
+            },
+            
+            // 开始轮播定时器
+            startCarouselTimer() {
+                this.carouselInterval = setInterval(() => {
+                    this.nextSlide();
+                }, 5000); // 5秒切换一次
+            },
+            
+            // 处理触摸开始事件
+            handleTouchStart(event) {
+                this.touchStartX = event.touches[0].clientX;
+                this.touchStartY = event.touches[0].clientY;
+                // 添加拖动中的视觉反馈
+                event.currentTarget.classList.add('dragging');
+            },
+            
+            // 处理触摸移动事件
+            handleTouchMove(event) {
+                if (!this.touchStartX || !this.touchStartY) {
+                    return;
+                }
+                
+                const touchEndX = event.touches[0].clientX;
+                const touchEndY = event.touches[0].clientY;
+                
+                const diffX = this.touchStartX - touchEndX;
+                const diffY = this.touchStartY - touchEndY;
+                
+                // 确保水平滑动距离大于垂直滑动距离，避免与页面上下滚动冲突
+                if (Math.abs(diffX) > Math.abs(diffY)) {
+                    // 防止触发多次滑动
+                    if (Math.abs(diffX) > 50) { // 滑动距离阈值
+                        if (diffX > 0) {
+                            // 向左滑动，显示下一张
+                            this.nextSlide();
+                        } else {
+                            // 向右滑动，显示上一张
+                            this.prevSlide();
+                        }
+                        
+                        // 重置触摸起始点，防止连续触发
+                        this.touchStartX = null;
+                        this.touchStartY = null;
+                    }
+                }
+            },
+            
+            // 处理触摸结束事件
+            handleTouchEnd(event) {
+                // 重置触摸起始点
+                this.touchStartX = null;
+                this.touchStartY = null;
+                
+                // 移除拖动中的视觉反馈
+                event.currentTarget.classList.remove('dragging');
+            },
+            
+            // 处理鼠标按下事件
+            handleMouseDown(event) {
+                this.touchStartX = event.clientX;
+                this.touchStartY = event.clientY;
+                // 添加鼠标移动和松开事件监听器
+                document.addEventListener('mousemove', this.handleMouseMove);
+                document.addEventListener('mouseup', this.handleMouseUp);
+                // 添加拖动中的视觉反馈
+                event.currentTarget.classList.add('dragging');
+            },
+            
+            // 处理鼠标移动事件
+            handleMouseMove(event) {
+                if (!this.touchStartX || !this.touchStartY) {
+                    return;
+                }
+                
+                const mouseEndX = event.clientX;
+                const mouseEndY = event.clientY;
+                
+                const diffX = this.touchStartX - mouseEndX;
+                const diffY = this.touchStartY - mouseEndY;
+                
+                // 确保水平滑动距离大于垂直滑动距离，避免与页面上下滚动冲突
+                if (Math.abs(diffX) > Math.abs(diffY)) {
+                    // 防止触发多次滑动
+                    if (Math.abs(diffX) > 50) { // 滑动距离阈值
+                        if (diffX > 0) {
+                            // 向左滑动，显示下一张
+                            this.nextSlide();
+                        } else {
+                            // 向右滑动，显示上一张
+                            this.prevSlide();
+                        }
+                        
+                        // 重置触摸起始点，防止连续触发
+                        this.touchStartX = null;
+                        this.touchStartY = null;
+                        
+                        // 移除鼠标事件监听器
+                        this.handleMouseUp();
+                    }
+                }
+            },
+            
+            // 处理鼠标松开事件
+            handleMouseUp() {
+                // 重置触摸起始点
+                this.touchStartX = null;
+                this.touchStartY = null;
+                
+                // 移除鼠标移动和松开事件监听器
+                document.removeEventListener('mousemove', this.handleMouseMove);
+                document.removeEventListener('mouseup', this.handleMouseUp);
+                
+                // 移除拖动中的视觉反馈
+                const carousel = document.querySelector('.carousel');
+                if (carousel) {
+                    carousel.classList.remove('dragging');
+                }
+            },
+            
             // 切换全球视野tab
             switchVisionTab(tabId) {
                 this.activeVisionTab = tabId;
@@ -255,6 +404,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
         mounted() {
+            // 初始化轮播
+            this.startCarouselTimer();
+            
             // 为合作伙伴类别添加点击事件
             const categoryElements = document.querySelectorAll('.partner-categories .category');
             categoryElements.forEach(element => {
@@ -290,9 +442,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
             window.addEventListener('scroll', animateOnScroll);
             animateOnScroll(); // 初始化时调用一次
+            
+            // 保存animateOnScroll函数引用，以便在unmounted中移除事件监听器
+            this.animateOnScroll = animateOnScroll;
         },
         unmounted() {
-            window.removeEventListener('scroll', animateOnScroll);
+            // 清除轮播定时器
+            if (this.carouselInterval) {
+                clearInterval(this.carouselInterval);
+            }
+            
+            // 移除滚动事件监听器
+            if (this.animateOnScroll) {
+                window.removeEventListener('scroll', this.animateOnScroll);
+            }
         }
     });
 

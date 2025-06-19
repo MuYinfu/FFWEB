@@ -98,21 +98,50 @@
             <!-- 英雄区域 -->
             <section class="hero">
                 <div class="container w-100p h-100p">
-                    <div class="hero-content r w-100p h-100p">
-                        <h2>开发者共享平台</h2>
-                        <h1>连接全球，激发无穷潜能</h1>
-                        <div class="hero-buttons">
-                            <button class="btn primary" @click="jumpAbout">了解更多</button>
-                            <button class="btn secondary" @click="showContactModal">联系我们</button>
+                    <div class="carousel" 
+                        @touchstart="handleTouchStart" 
+                        @touchmove="handleTouchMove" 
+                        @touchend="handleTouchEnd"
+                        @mousedown="handleMouseDown">
+                        <div class="carousel-inner">
+                            <div class="carousel-item" :class="{active: activeSlide === 0}">
+                                <div class="hero-content r w-100p h-100p">
+                                    <h2>开发者共享平台</h2>
+                                    <h1>连接全球，激发无穷潜能</h1>
+                                    <div class="hero-buttons">
+                                        <button class="btn primary" @click="jumpAbout">了解更多</button>
+                                        <button class="btn secondary" @click="showContactModal">联系我们</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="carousel-item" :class="{active: activeSlide === 1}">
+                                <div class="hero-content r w-100p h-100p">
+                                    <h2>游戏出海 增长+变现高效同步</h2>
+                                    <h1>智能的跨平台增长及商业化变现工具，助力游戏飞速发展</h1>
+                                    <div class="hero-buttons">
+                                        <button class="btn primary" @click="showContactModal">开通试用</button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="hero-content r w-100p h-100p">
-                        <h2>游戏出海 增长+变现高效同步</h2>
-                        <h1>智能的跨平台增长及商业化变现工具，助力游戏飞速发展</h1>
-                        <div class="hero-buttons">
-                            <button class="btn primary" @click="showContactModal">开通试用</button>
-                        </div>
+                        <!-- 轮播指示器 -->
+                        <!-- <div class="carousel-indicators">
+                            <span 
+                                v-for="(_, index) in 2" 
+                                :key="index" 
+                                :class="{active: activeSlide === index}" 
+                                @click="setActiveSlide(index)">
+                            </span>
+                        </div> -->
+
+                        <!-- 轮播控制按钮 -->
+                        <!-- <button class="carousel-control carousel-control-prev" @click="prevSlide">
+                            <span class="carousel-control-icon">❮</span>
+                        </button>
+                        <button class="carousel-control carousel-control-next" @click="nextSlide">
+                            <span class="carousel-control-icon">❯</span>
+                        </button> -->
                     </div>
                 </div>
                 <div class="video">

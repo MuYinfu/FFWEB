@@ -5,6 +5,27 @@
     box-sizing: border-box;
 }
 
+img {
+    max-width: 100%;
+    height: auto;
+    /* 禁止图片被选中和拖拽 */
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    -webkit-user-drag: none;
+    -moz-user-drag: none;
+    -ms-user-drag: none;
+    user-drag: none;
+    /* 允许图片接收鼠标事件，但禁止拖拽 */
+    pointer-events: auto;
+}
+
+/* 轮播图以外的图片禁止鼠标事件 */
+.carousel img {
+    pointer-events: auto; /* 轮播图中的图片允许鼠标事件 */
+}
+
 /* Vue相关样式 */
 [v-cloak] {
     display: none;
@@ -15,11 +36,18 @@ body {
     line-height: 1.6;
     color: #333;
     background-color: #f1f3fb;
+    /* 禁止文字选中 */
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
 }
 
 a {
     text-decoration: none;
     color: #333;
+    /* 确保链接可以接收鼠标事件 */
+    pointer-events: auto;
 }
 
 ul {
@@ -35,14 +63,19 @@ ul {
 
 /* 按钮样式 */
 .btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 10px 20px;
     border-radius: 4px;
     font-size: 16px;
+    font-weight: 500;
     cursor: pointer;
     transition: all 0.3s ease;
     border: none;
     outline: none;
+    /* 确保按钮可以接收鼠标事件 */
+    pointer-events: auto;
 }
 
 .btn.primary {
