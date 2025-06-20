@@ -23,7 +23,8 @@ img {
 
 /* 轮播图以外的图片禁止鼠标事件 */
 .carousel img {
-    pointer-events: auto; /* 轮播图中的图片允许鼠标事件 */
+    pointer-events: auto;
+    /* 轮播图中的图片允许鼠标事件 */
 }
 
 /* Vue相关样式 */
@@ -862,4 +863,20 @@ textarea {
 
 .h-100p {
     height: 100%;
+}
+
+.p-t-3p {
+    padding-top: 3% !important;
+}
+
+.p-b-3p {
+    padding-bottom: 3% !important;
+}
+
+.p-t-5p {
+    padding-top: 5% !important;
+}
+
+.p-b-5p {
+    padding-bottom: 5% !important;
 }

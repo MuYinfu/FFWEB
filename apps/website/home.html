@@ -98,11 +98,8 @@
             <!-- 英雄区域 -->
             <section class="hero">
                 <div class="container w-100p h-100p">
-                    <div class="carousel" 
-                        @touchstart="handleTouchStart" 
-                        @touchmove="handleTouchMove" 
-                        @touchend="handleTouchEnd"
-                        @mousedown="handleMouseDown">
+                    <div class="carousel" @touchstart="handleTouchStart" @touchmove="handleTouchMove"
+                        @touchend="handleTouchEnd" @mousedown="handleMouseDown">
                         <div class="carousel-inner">
                             <div class="carousel-item" :class="{active: activeSlide === 0}">
                                 <div class="hero-content r w-100p h-100p">
@@ -115,9 +112,10 @@
                                 </div>
                             </div>
                             <div class="carousel-item" :class="{active: activeSlide === 1}">
-                                <div class="hero-content r w-100p h-100p">
+                                <div class="hero-content r w-100p h-100p  p-t-5p">
                                     <h2>游戏出海 增长+变现高效同步</h2>
-                                    <h1>智能的跨平台增长及商业化变现工具，助力游戏飞速发展</h1>
+                                    <h1>智能的跨平台增长及商业化变现工具</h1>
+                                    <h1>助力游戏飞速发展</h1>
                                     <div class="hero-buttons">
                                         <button class="btn primary" @click="showContactModal">开通试用</button>
                                     </div>
@@ -539,7 +537,7 @@
                         <div class="form-group full-width">
                             <label class="checkbox-label privacy-policy">
                                 <input type="checkbox" v-model="contactForm.agreePolicy" required>
-                                我已阅读、理解并同意接受趋领智言 <a href="privacy.html">隐私政策</a>，并同意接受相关营销信息。
+                                我已阅读、理解并同意接受趣领智言 <a href="privacy.html">隐私政策</a>，并同意接受相关营销信息。
                             </label>
                         </div>
                     </form>
