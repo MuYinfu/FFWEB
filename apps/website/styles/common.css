@@ -31,6 +31,10 @@ img {
 [v-cloak] {
     display: none;
 }
+/*下划线*/
+.underline {
+    text-decoration: underline;
+}
 
 body {
     /* 移除字体设置，由fonts.css提供 */
@@ -46,7 +50,7 @@ body {
 
 a {
     text-decoration: none;
-    color: #333;
+    /*color: #333;*/
     /* 确保链接可以接收鼠标事件 */
     pointer-events: auto;
 }
@@ -879,4 +883,8 @@ textarea {
 
 .p-b-5p {
     padding-bottom: 5% !important;
+}
+
+.m-h-600{
+    max-height: 600px;
 }

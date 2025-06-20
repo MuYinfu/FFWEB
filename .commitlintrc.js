@@ -1,28 +1,21 @@
-export default {
+module.exports = {
   extends: ['@commitlint/config-conventional'],
   rules: {
-    // 补全常见规则
-    'subject-case': [0],
     'type-enum': [
       2,
       'always',
       [
-        'build',
-        'chore',
-        'ci',
-        'docs',
         'feat',
         'fix',
-        'perf',
-        'refactor',
-        'revert',
+        'chore',
+        'docs',
         'style',
+        'refactor',
         'test',
-        'wip',
-        'workflow',
-        'types',
-        'release',
+        'build',
+        'ci',
+        'perf',
       ],
     ],
   },
-}
+};
