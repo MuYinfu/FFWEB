@@ -121,12 +121,7 @@ const createApp = (options) => {
                     case '3':
                         window.open('https://www.flowfusion.cn/image/yyzz.png', '_blank');
                         break;
-                    case 'sdkPrivacyPolicy':
-                        window.open('https://www.flowfusion.cn/sdk-privacy-policy', '_blank');
-                        break;
-                    case 'sdkUserAgreement':
-                        window.open('https://www.flowfusion.cn/sdk-user-agreement', '_blank');
-                        break;
+                        window.open('https://www.flowfusion.cn/website/home.html', '_blank');
                     default:
                         break;
                 }
