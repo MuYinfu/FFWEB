@@ -21,8 +21,8 @@
 </template>
 
 <script setup lang="ts">
-import {  defineProps, defineEmits } from 'vue'
-import ListRow from './ListRow.vue'
+import { defineProps, defineEmits } from 'vue';
+import ListRow from './ListRow.vue';
 
 interface AppItem {
   name: string;
@@ -31,7 +31,7 @@ interface AppItem {
   id: string;
 }
 
-const props = defineProps<{ tableData: AppItem[] }>()
+defineProps<{ tableData: AppItem[] }>();
 
 const emit = defineEmits<{
   (e: 'copy', row: AppItem): void;
@@ -40,12 +40,11 @@ const emit = defineEmits<{
   (e: 'download-sdk', row: AppItem): void;
   (e: 'integrate', row: AppItem): void;
   (e: 'upload-apk', row: AppItem): void;
-}>()
+}>();
 
 // 将tableData作为props接收，以便父组件传递真实数据
 // const tableData = ref<AppItem[]>([
 //   {
 //     name: 'App Name1',
 //     type: '小说阅读
-
-</script> 
+</script>

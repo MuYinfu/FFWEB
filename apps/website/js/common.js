@@ -126,6 +126,13 @@ const createApp = (options) => {
             break;
           case '4':
             window.open('./home.html');
+            break;
+          case '5':
+            window.open('register');
+            break;
+          case '6':
+            window.open('login');
+            break;
           default:
             break;
         }
