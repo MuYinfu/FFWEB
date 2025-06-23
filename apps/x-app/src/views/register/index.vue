@@ -283,6 +283,7 @@ const toLogin = () => {
   padding: 20px;
   position: relative;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .register-container {
@@ -393,12 +394,11 @@ const toLogin = () => {
   transform: translateY(-1px);
 }
 
-.register-form :deep(.el-input.error .el-input__wrapper) {
+.register-form :deep(.el-form-item.is-error .el-input__wrapper) {
   border-color: #ef4444;
-  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
 }
 
-.register-form :deep(.el-input.error .el-input__wrapper:hover) {
+.register-form :deep(.el-form-item.is-error .el-input__wrapper:hover) {
   border-color: #ef4444;
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
 }
@@ -414,20 +414,7 @@ const toLogin = () => {
   font-weight: 400;
 }
 
-.error-message {
-  color: #ef4444;
-  font-size: 14px;
-  margin-top: 8px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 
-.error-message::before {
-  content: '⚠';
-  font-size: 12px;
-}
 
 .register-button {
   width: 100%;

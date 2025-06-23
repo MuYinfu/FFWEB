@@ -94,23 +94,17 @@ const rules = {
 
 // 计算是否可以登录
 const canLogin = computed(() => {
-  return (
-    form.value.email &&
-    form.value.password &&
-    form.value.agree
-  );
+  return form.value.email && form.value.password && form.value.agree;
 });
-
-
 
 // 登录处理
 const onLogin = async () => {
   if (!formRef.value) return;
-  
+
   try {
     // 使用 el-form 的验证方法
     await formRef.value.validate();
-    
+
     if (!canLogin.value) {
       ElMessage.warning('请完善表单信息');
       return;
@@ -130,8 +124,6 @@ const onLogin = async () => {
   }
 };
 
-
-
 const toRegister = () => {
   // 跳转到注册页面
   router.push('/register');
@@ -142,12 +134,12 @@ const toRegister = () => {
 .login-page {
   min-height: 100vh;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  background-attachment: fixed;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   position: relative;
+  box-sizing: border-box;
 }
 
 .login-page::before {
@@ -235,7 +227,11 @@ const toRegister = () => {
   transform: translateY(-1px);
 }
 
-.login-form :deep(.el-input.error .el-input__wrapper) {
+.login-form :deep(.el-form-item.is-error .el-input__wrapper) {
+  border-color: #ef4444;
+}
+
+.login-form :deep(.el-form-item.is-error .el-input__wrapper:hover) {
   border-color: #ef4444;
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
 }
@@ -251,21 +247,7 @@ const toRegister = () => {
   font-weight: 400;
 }
 
-.error-message {
-  color: #ef4444;
-  font-size: 13px;
-  margin-top: 8px;
-  line-height: 1.4;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 
-.error-message::before {
-  content: '⚠';
-  font-size: 12px;
-}
 
 .form-options {
   display: flex;
@@ -372,6 +354,7 @@ const toRegister = () => {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
+  margin-top: 8px;
 }
 
 .login-button::before {
@@ -418,7 +401,6 @@ const toRegister = () => {
   font-size: 15px;
   color: #6b7280;
   padding-top: 24px;
-  border-top: 1px solid #f1f5f9;
 }
 
 .register-link {
