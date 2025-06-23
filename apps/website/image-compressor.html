@@ -1,708 +1,882 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>图片压缩工具 - 趣领智言</title>
-    <link rel="stylesheet" href="styles/fonts.css">
-    <link rel="stylesheet" href="styles/common.css">
+    <link rel="stylesheet" href="styles/fonts.css" />
+    <link rel="stylesheet" href="styles/common.css" />
     <!-- 引入Vue3 CDN -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <!-- 引入图片压缩库 -->
-    <script
-        src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.0/dist/browser-image-compression.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.0/dist/browser-image-compression.js"></script>
     <!-- 备用图片压缩库CDN，防止主CDN加载失败 -->
     <script>
-        // 检查主CDN是否加载成功
-        if (typeof imageCompression === 'undefined') {
-            // 如果主CDN加载失败，加载备用CDN
-            document.write('<script src="https://unpkg.com/browser-image-compression@2.0.0/dist/browser-image-compression.js"><\/script>');
-        }
+      // 检查主CDN是否加载成功
+      if (typeof imageCompression === 'undefined') {
+        // 如果主CDN加载失败，加载备用CDN
+        document.write(
+          '<script src="https://unpkg.com/browser-image-compression@2.0.0/dist/browser-image-compression.js"><\/script>'
+        );
+      }
     </script>
     <!-- 引入JSZip库用于批量下载 -->
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <!-- 引入FileSaver库用于保存文件 -->
     <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
     <style>
-        /* 图片压缩工具样式 */
+      /* 图片压缩工具样式 */
+      .compressor-container {
+        max-width: 1000px;
+        margin: 40px auto;
+        padding: 30px;
+        background-color: white;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+      }
+
+      .compressor-header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .compressor-header h1 {
+        font-size: 28px;
+        color: #333;
+        margin-bottom: 10px;
+      }
+
+      .compressor-header p {
+        color: #666;
+        font-size: 16px;
+      }
+
+      .upload-area {
+        border: 2px dashed #ddd;
+        border-radius: 8px;
+        padding: 40px 20px;
+        text-align: center;
+        margin-bottom: 30px;
+        transition: all 0.3s ease;
+        background-color: #f9f9f9;
+        position: relative;
+      }
+
+      .upload-area.active {
+        border-color: #7942f5;
+        background-color: rgba(121, 66, 245, 0.05);
+      }
+
+      .upload-area p {
+        margin-bottom: 15px;
+        color: #666;
+      }
+
+      .upload-btn {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #7942f5;
+        color: white;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+      }
+
+      .upload-btn:hover {
+        background-color: #6535d8;
+      }
+
+      .upload-input {
+        display: none;
+      }
+
+      .settings-panel {
+        margin-bottom: 30px;
+        padding: 20px;
+        background-color: #f5f5f5;
+        border-radius: 8px;
+      }
+
+      .settings-row {
+        display: flex;
+        flex-wrap: wrap;
+        margin-bottom: 15px;
+        align-items: center;
+      }
+
+      .settings-label {
+        width: 150px;
+        font-weight: 500;
+        color: #333;
+      }
+
+      .settings-control {
+        flex: 1;
+      }
+
+      .quality-slider {
+        width: 100%;
+        max-width: 300px;
+      }
+
+      .image-list {
+        margin-bottom: 30px;
+      }
+
+      .image-item {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+        position: relative;
+      }
+
+      .image-preview {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 4px;
+        margin-right: 15px;
+      }
+
+      .image-info {
+        flex: 1;
+      }
+
+      .image-name {
+        font-weight: 500;
+        margin-bottom: 5px;
+        color: #333;
+      }
+
+      .image-size {
+        color: #666;
+        font-size: 14px;
+      }
+
+      .compression-result {
+        color: #4caf50;
+        font-size: 14px;
+        margin-top: 5px;
+      }
+
+      .image-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      .action-btn {
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        border: none;
+        transition: all 0.3s ease;
+      }
+
+      .preview-btn {
+        background-color: #2196f3;
+        color: white;
+      }
+
+      .preview-btn:hover {
+        background-color: #0d8aee;
+      }
+
+      .remove-btn {
+        background-color: #f44336;
+        color: white;
+      }
+
+      .remove-btn:hover {
+        background-color: #d32f2f;
+      }
+
+      .download-btn {
+        background-color: #4caf50;
+        color: white;
+      }
+
+      .download-btn:hover {
+        background-color: #388e3c;
+      }
+
+      .action-bar {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+      }
+
+      .progress-bar {
+        height: 5px;
+        background-color: #e0e0e0;
+        border-radius: 3px;
+        margin-top: 5px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background-color: #7942f5;
+        width: 0;
+        transition: width 0.3s ease;
+      }
+
+      .modal-preview {
+        max-width: 90%;
+        max-height: 80vh;
+        display: block;
+        margin: 0 auto;
+      }
+
+      .comparison-view {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        justify-content: center;
+      }
+
+      .comparison-item {
+        flex: 1;
+        min-width: 300px;
+        max-width: 45%;
+        text-align: center;
+      }
+
+      .comparison-item img {
+        max-width: 100%;
+        border-radius: 4px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .comparison-item h3 {
+        margin: 10px 0;
+        font-size: 16px;
+        color: #333;
+      }
+
+      .comparison-item p {
+        color: #666;
+        font-size: 14px;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 40px 0;
+        color: #666;
+      }
+
+      .empty-state img {
+        width: 100px;
+        margin-bottom: 20px;
+        opacity: 0.5;
+      }
+
+      /* 响应式设计 */
+      @media (max-width: 768px) {
         .compressor-container {
-            max-width: 1000px;
-            margin: 40px auto;
-            padding: 30px;
-            background-color: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
-        }
-
-        .compressor-header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        .compressor-header h1 {
-            font-size: 28px;
-            color: #333;
-            margin-bottom: 10px;
-        }
-
-        .compressor-header p {
-            color: #666;
-            font-size: 16px;
-        }
-
-        .upload-area {
-            border: 2px dashed #ddd;
-            border-radius: 8px;
-            padding: 40px 20px;
-            text-align: center;
-            margin-bottom: 30px;
-            transition: all 0.3s ease;
-            background-color: #f9f9f9;
-            position: relative;
-        }
-
-        .upload-area.active {
-            border-color: #7942f5;
-            background-color: rgba(121, 66, 245, 0.05);
-        }
-
-        .upload-area p {
-            margin-bottom: 15px;
-            color: #666;
-        }
-
-        .upload-btn {
-            display: inline-block;
-            padding: 10px 20px;
-            background-color: #7942f5;
-            color: white;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: background-color 0.3s ease;
-        }
-
-        .upload-btn:hover {
-            background-color: #6535d8;
-        }
-
-        .upload-input {
-            display: none;
-        }
-
-        .settings-panel {
-            margin-bottom: 30px;
-            padding: 20px;
-            background-color: #f5f5f5;
-            border-radius: 8px;
+          padding: 20px;
+          margin: 20px;
         }
 
         .settings-row {
-            display: flex;
-            flex-wrap: wrap;
-            margin-bottom: 15px;
-            align-items: center;
+          flex-direction: column;
+          align-items: flex-start;
         }
 
         .settings-label {
-            width: 150px;
-            font-weight: 500;
-            color: #333;
-        }
-
-        .settings-control {
-            flex: 1;
-        }
-
-        .quality-slider {
-            width: 100%;
-            max-width: 300px;
-        }
-
-        .image-list {
-            margin-bottom: 30px;
+          width: 100%;
+          margin-bottom: 5px;
         }
 
         .image-item {
-            display: flex;
-            align-items: center;
-            padding: 15px;
-            border-bottom: 1px solid #eee;
-            position: relative;
+          flex-direction: column;
+          align-items: flex-start;
         }
 
         .image-preview {
-            width: 80px;
-            height: 80px;
-            object-fit: cover;
-            border-radius: 4px;
-            margin-right: 15px;
-        }
-
-        .image-info {
-            flex: 1;
-        }
-
-        .image-name {
-            font-weight: 500;
-            margin-bottom: 5px;
-            color: #333;
-        }
-
-        .image-size {
-            color: #666;
-            font-size: 14px;
-        }
-
-        .compression-result {
-            color: #4caf50;
-            font-size: 14px;
-            margin-top: 5px;
+          margin-right: 0;
+          margin-bottom: 10px;
+          width: 100%;
+          height: auto;
+          max-height: 200px;
         }
 
         .image-actions {
-            display: flex;
-            gap: 10px;
-        }
-
-        .action-btn {
-            padding: 6px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-            border: none;
-            transition: all 0.3s ease;
-        }
-
-        .preview-btn {
-            background-color: #2196f3;
-            color: white;
-        }
-
-        .preview-btn:hover {
-            background-color: #0d8aee;
-        }
-
-        .remove-btn {
-            background-color: #f44336;
-            color: white;
-        }
-
-        .remove-btn:hover {
-            background-color: #d32f2f;
-        }
-
-        .download-btn {
-            background-color: #4caf50;
-            color: white;
-        }
-
-        .download-btn:hover {
-            background-color: #388e3c;
-        }
-
-        .action-bar {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 20px;
-        }
-
-        .progress-bar {
-            height: 5px;
-            background-color: #e0e0e0;
-            border-radius: 3px;
-            margin-top: 5px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background-color: #7942f5;
-            width: 0;
-            transition: width 0.3s ease;
-        }
-
-        .modal-preview {
-            max-width: 90%;
-            max-height: 80vh;
-            display: block;
-            margin: 0 auto;
-        }
-
-        .comparison-view {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            justify-content: center;
+          margin-top: 10px;
+          width: 100%;
+          justify-content: space-between;
         }
 
         .comparison-item {
-            flex: 1;
-            min-width: 300px;
-            max-width: 45%;
-            text-align: center;
+          min-width: 100%;
+        }
+      }
+
+      /* 拖放区域动画 */
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
         }
 
-        .comparison-item img {
-            max-width: 100%;
-            border-radius: 4px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        50% {
+          transform: scale(1.02);
         }
 
-        .comparison-item h3 {
-            margin: 10px 0;
-            font-size: 16px;
-            color: #333;
+        100% {
+          transform: scale(1);
         }
+      }
 
-        .comparison-item p {
-            color: #666;
-            font-size: 14px;
+      .upload-area.dragging {
+        animation: pulse 1.5s infinite;
+        border-color: #7942f5;
+        background-color: rgba(121, 66, 245, 0.1);
+      }
+
+      /* 加载动画 */
+      .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 1s ease-in-out infinite;
+        margin-right: 10px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
         }
+      }
 
-        .empty-state {
-            text-align: center;
-            padding: 40px 0;
-            color: #666;
-        }
+      .processing {
+        opacity: 0.7;
+        pointer-events: none;
+      }
 
-        .empty-state img {
-            width: 100px;
-            margin-bottom: 20px;
-            opacity: 0.5;
-        }
+      .btn-text {
+        display: inline-block;
+        vertical-align: middle;
+      }
 
-        /* 响应式设计 */
-        @media (max-width: 768px) {
-            .compressor-container {
-                padding: 20px;
-                margin: 20px;
-            }
-
-            .settings-row {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .settings-label {
-                width: 100%;
-                margin-bottom: 5px;
-            }
-
-            .image-item {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .image-preview {
-                margin-right: 0;
-                margin-bottom: 10px;
-                width: 100%;
-                height: auto;
-                max-height: 200px;
-            }
-
-            .image-actions {
-                margin-top: 10px;
-                width: 100%;
-                justify-content: space-between;
-            }
-
-            .comparison-item {
-                min-width: 100%;
-            }
-        }
-
-        /* 拖放区域动画 */
-        @keyframes pulse {
-            0% {
-                transform: scale(1);
-            }
-
-            50% {
-                transform: scale(1.02);
-            }
-
-            100% {
-                transform: scale(1);
-            }
-        }
-
-        .upload-area.dragging {
-            animation: pulse 1.5s infinite;
-            border-color: #7942f5;
-            background-color: rgba(121, 66, 245, 0.1);
-        }
-
-        /* 加载动画 */
-        .loading-spinner {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            border-top-color: white;
-            animation: spin 1s ease-in-out infinite;
-            margin-right: 10px;
-        }
-
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        .processing {
-            opacity: 0.7;
-            pointer-events: none;
-        }
-
-        .btn-text {
-            display: inline-block;
-            vertical-align: middle;
-        }
-
-        /* 批量操作按钮 */
-        .batch-actions {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
+      /* 批量操作按钮 */
+      .batch-actions {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
     </style>
-</head>
+  </head>
 
-<body>
+  <body>
     <div id="app" v-cloak>
-        <!-- 导航栏 -->
-        <header class="header">
-            <div class="container">
-                <div class="display-flex align-items-center">
-                    <div class="logo">
-                        <img src="./image/logo.png" alt="">趣领智言
-                    </div>
-                    <div class="menu-toggle" @click="toggleMenu">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </div>
-                    <nav class="nav" :class="{active: menuActive}">
+      <!-- 导航栏 -->
+      <header class="header">
+        <div class="container">
+          <div class="display-flex align-items-center">
+            <div class="logo">
+              <img src="./image/logo.png" alt="" />趣领智言
+            </div>
+            <div class="menu-toggle" @click="toggleMenu">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <nav class="nav" :class="{active: menuActive}">
+              <ul>
+                <li><a href="home.html">首页</a></li>
+                <li>
+                  <a
+                    href="javascript:void(0)"
+                    class="dropdown-toggle"
+                    @click="toggleDropdown"
+                    >产品<span class="arrow">▼</span></a
+                  >
+                  <div class="dropdown-menu" :class="{show: dropdownActive}">
+                    <div class="dropdown-menu-container">
+                      <div class="dropdown-menu-column">
+                        <h3>增长</h3>
                         <ul>
-                            <li><a href="home.html">首页</a></li>
-                            <li>
-                                <a href="javascript:void(0)" class="dropdown-toggle" @click="toggleDropdown">产品<span
-                                        class="arrow">▼</span></a>
-                                <div class="dropdown-menu" :class="{show: dropdownActive}">
-                                    <div class="dropdown-menu-container">
-                                        <div class="dropdown-menu-column">
-                                            <h3>增长</h3>
-                                            <ul>
-                                                <li><a href="javascript:void(0)">游戏发行</a></li>
-                                                <li><a href="javascript:void(0)">应用发行</a></li>
-                                                <li><a href="javascript:void(0)">智能投放</a></li>
-                                            </ul>
-                                        </div>
-                                        <div class="dropdown-menu-column">
-                                            <h3>变现</h3>
-                                            <ul>
-                                                <li><a href="javascript:void(0)">基础变现</a></li>
-                                                <li><a href="javascript:void(0)">聚合变现</a></li>
-                                                <li><a href="javascript:void(0)">品牌变现</a></li>
-                                            </ul>
-                                        </div>
-                                        <div class="dropdown-menu-column">
-                                            <h3>内容营销</h3>
-                                            <ul>
-                                                <li><a href="javascript:void(0)">IP打造</a></li>
-                                                <li><a href="javascript:void(0)">公域</a></li>
-                                                <li><a href="javascript:void(0)">私域</a></li>
-                                            </ul>
-                                        </div>
-                                        <div class="dropdown-menu-column">
-                                            <h3>解决方案</h3>
-                                            <ul>
-                                                <li><a href="javascript:void(0)">休闲游戏</a></li>
-                                                <li><a href="javascript:void(0)">重度游戏</a></li>
-                                                <li><a href="javascript:void(0)">工具应用</a></li>
-                                                <li><a href="javascript:void(0)">娱乐影音</a></li>
-                                                <li><a href="image-compressor.html" class="active">图片压缩工具</a></li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                            </li>
-                            <li><a href="about.html">关于</a></li>
+                          <li><a href="javascript:void(0)">游戏发行</a></li>
+                          <li><a href="javascript:void(0)">应用发行</a></li>
+                          <li><a href="javascript:void(0)">智能投放</a></li>
                         </ul>
-                    </nav>
-                </div>
-                <div class="contact-btn" @click="showContactModal">联系我们</div>
+                      </div>
+                      <div class="dropdown-menu-column">
+                        <h3>变现</h3>
+                        <ul>
+                          <li><a href="javascript:void(0)">基础变现</a></li>
+                          <li><a href="javascript:void(0)">聚合变现</a></li>
+                          <li><a href="javascript:void(0)">品牌变现</a></li>
+                        </ul>
+                      </div>
+                      <div class="dropdown-menu-column">
+                        <h3>内容营销</h3>
+                        <ul>
+                          <li><a href="javascript:void(0)">IP打造</a></li>
+                          <li><a href="javascript:void(0)">公域</a></li>
+                          <li><a href="javascript:void(0)">私域</a></li>
+                        </ul>
+                      </div>
+                      <div class="dropdown-menu-column">
+                        <h3>解决方案</h3>
+                        <ul>
+                          <li><a href="javascript:void(0)">休闲游戏</a></li>
+                          <li><a href="javascript:void(0)">重度游戏</a></li>
+                          <li><a href="javascript:void(0)">工具应用</a></li>
+                          <li><a href="javascript:void(0)">娱乐影音</a></li>
+                          <li>
+                            <a href="image-compressor.html" class="active"
+                              >图片压缩工具</a
+                            >
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+                <li><a href="about.html">关于</a></li>
+                <li>
+                  <a href="javascript:void(0)" @click="showContactModal"
+                    >联系我们</a
+                  >
+                </li>
+              </ul>
+            </nav>
+          </div>
+          <div>
+            <div class="btn secondary m-r-12" @click="showContactModal">
+              注册
             </div>
-        </header>
-
-        <!-- 主要内容 -->
-        <main>
-            <div class="compressor-container">
-                <div class="compressor-header">
-                    <h1>图片批量压缩工具</h1>
-                    <p>轻松压缩您的图片，减小文件大小，提高网站加载速度</p>
-                </div>
-
-                <!-- 上传区域 -->
-                <div class="upload-area" :class="{active: isDragging || images.length > 0, dragging: isDragging}"
-                    @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false"
-                    @drop.prevent="handleDrop">
-                    <p v-if="images.length === 0">拖放图片到这里，或</p>
-                    <label class="upload-btn">
-                        <span v-if="images.length === 0">选择图片</span>
-                        <span v-else>添加更多图片</span>
-                        <input type="file" class="upload-input" @change="handleFileSelect" multiple accept="image/*">
-                    </label>
-                </div>
-
-                <!-- 压缩设置 -->
-                <div class="settings-panel" v-if="images.length > 0">
-                    <h2>压缩设置</h2>
-                    <div class="settings-row">
-                        <div class="settings-label">质量</div>
-                        <div class="settings-control">
-                            <input type="range" class="quality-slider" v-model="quality" min="0.1" max="1" step="0.1">
-                            <span>{{ Math.round(quality * 100) }}%</span>
-                        </div>
-                    </div>
-                    <div class="settings-row">
-                        <div class="settings-label">最大宽度</div>
-                        <div class="settings-control">
-                            <input type="number" v-model="maxWidth" min="100" step="100">
-                            <span>像素 (0 = 不限制，将保持原始比例)</span>
-                        </div>
-                    </div>
-                    <div class="settings-row">
-                        <div class="settings-label">最大高度</div>
-                        <div class="settings-control">
-                            <input type="number" v-model="maxHeight" min="100" step="100">
-                            <span>像素 (0 = 不限制，将保持原始比例)</span>
-                        </div>
-                    </div>
-                    <div class="settings-row">
-                        <div class="settings-label">输出格式</div>
-                        <div class="settings-control">
-                            <select v-model="outputFormat">
-                                <option value="">保持原格式</option>
-                                <option value="image/jpeg">JPEG</option>
-                                <option value="image/png">PNG</option>
-                                <option value="image/webp">WebP</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 批量操作按钮 -->
-                <div class="batch-actions" v-if="images.length > 0">
-                    <button class="btn primary" @click="compressAll" :disabled="isProcessing">
-                        <span class="loading-spinner" v-if="isProcessing"></span>
-                        <span class="btn-text">{{ isProcessing ? '处理中...' : '批量压缩' }}</span>
-                    </button>
-                    <button class="btn primary" @click="downloadAll" :disabled="!hasCompressedImages || isProcessing">
-                        <span class="btn-text">批量下载</span>
-                    </button>
-                    <button class="btn secondary" @click="clearAll" :disabled="isProcessing">
-                        <span class="btn-text">清除全部</span>
-                    </button>
-                </div>
-
-                <!-- 图片列表 -->
-                <div class="image-list" v-if="images.length > 0">
-                    <div class="image-item" v-for="(image, index) in images" :key="index">
-                        <img :src="image.preview" class="image-preview" alt="图片预览">
-                        <div class="image-info">
-                            <div class="image-name">{{ image.file.name }}</div>
-                            <div class="image-size">原始大小: {{ formatFileSize(image.file.size) }}</div>
-                            <div class="compression-result" v-if="image.compressed">
-                                压缩后: {{ formatFileSize(image.compressedSize) }}
-                                (减小了 {{ calculateReduction(image) }}%)
-                            </div>
-                            <div class="progress-bar" v-if="image.processing">
-                                <div class="progress-fill" :style="{width: image.progress + '%'}"></div>
-                            </div>
-                        </div>
-                        <div class="image-actions">
-                            <button class="action-btn preview-btn" @click="previewImage(image)" v-if="image.compressed">
-                                对比
-                            </button>
-                            <button class="action-btn download-btn" @click="downloadImage(image)"
-                                v-if="image.compressed">
-                                下载
-                            </button>
-                            <button class="action-btn remove-btn" @click="removeImage(index)"
-                                :disabled="image.processing">
-                                删除
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 空状态 -->
-                <div class="empty-state" v-if="images.length === 0">
-                    <img src="./image/logo.png" alt="上传图片">
-                    <p>上传图片开始压缩</p>
-                </div>
-            </div>
-        </main>
-
-        <!-- 页脚 -->
-        <footer class="footer">
-            <div class="container">
-                <div class="copyright">© 2025 趣领智言. All rights reserved. <a href="privacy.html">隐私政策</a></div>
-                <div class="business-info">
-                    <div @click="jump('3')">营业执照：趣领智言科技（苏州）有限公司北京分公司</div>
-                    <div class="display-flex justify-content-center align-items-center">
-                        <span @click="jump('2')" class="yyzz"><img src="./image/guohui.png"
-                                alt="">京公网安备123456789号</span>
-                        <span @click="jump('1')">ICP备123456789号</span>
-                    </div>
-                </div>
-            </div>
-        </footer>
-
-        <!-- 联系我们弹窗 -->
-        <div class="modal" :class="{show: contactModalVisible}" v-if="contactModalVisible">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>联系我们</h2>
-                    <span class="close-btn" @click="hideContactModal">&times;</span>
-                </div>
-
-                <div class="modal-body">
-                    <form @submit.prevent="submitContactForm">
-                        <!-- 表单内容 -->
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="name">姓名<span class="required">*</span></label>
-                                <input type="text" id="name" v-model="contactForm.name" placeholder="请填写您的全名" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="company">公司<span class="required">*</span></label>
-                                <input type="text" id="company" v-model="contactForm.company" placeholder="请填写公司名称"
-                                    required>
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="companyType">公司类型<span class="required">*</span></label>
-                                <select id="companyType" v-model="contactForm.companyType" required
-                                    placeholder="请选择公司类型">
-                                    <option value="" disabled selected>请选择公司类型</option>
-                                    <option value="game">游戏</option>
-                                    <option value="app">APP</option>
-                                    <option value="dpa">电商</option>
-                                    <option value="media">新闻媒体</option>
-                                    <option value="agent">代理</option>
-                                    <option value="other">其他</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="position">职位<span class="required">*</span></label>
-                                <input type="text" id="position" v-model="contactForm.position" placeholder="请填写您的职位"
-                                    required>
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="phone">电话<span class="required">*</span></label>
-                                <input type="tel" id="phone" v-model="contactForm.phone" placeholder="请填写您的电话" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="email">邮箱<span class="required">*</span></label>
-                                <input type="email" id="email" v-model="contactForm.email" placeholder="请填写您的邮箱"
-                                    required>
-                            </div>
-                        </div>
-
-                        <div class="form-group full-width">
-                            <label>我想了解<span class="required">*</span></label>
-                            <div class="checkbox-group">
-                                <label class="checkbox-label">
-                                    <input type="checkbox" v-model="contactForm.interests" value="创意制作">
-                                    创意制作
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" v-model="contactForm.interests" value="用户增长">
-                                    用户增长
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" v-model="contactForm.interests" value="商业变现">
-                                    商业变现
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" v-model="contactForm.interests" value="渠道投放">
-                                    渠道投放
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" v-model="contactForm.interests" value="媒体垂询">
-                                    媒体垂询
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" v-model="contactForm.interests" value="其他">
-                                    其他
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="form-group full-width">
-                            <label for="message">留言</label>
-                            <textarea id="message" v-model="contactForm.message" placeholder="请输入您的留言"></textarea>
-                        </div>
-
-                        <div class="form-group full-width">
-                            <label class="checkbox-label privacy-policy">
-                                <input type="checkbox" v-model="contactForm.agreePolicy" required>
-                                我已阅读、理解并同意接受趣领智言 <a href="privacy.html">隐私政策</a>，并同意接受相关营销信息。
-                            </label>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="submit" class="btn primary submit-btn" @click="submitContactForm">立即提交</button>
-                </div>
-            </div>
+            <div class="btn primary" @click="showContactModal">登录</div>
+          </div>
         </div>
+      </header>
 
-        <!-- 图片预览弹窗 -->
-        <div class="modal" :class="{show: previewModalVisible}" v-if="previewModalVisible">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>图片对比</h2>
-                    <span class="close-btn" @click="previewModalVisible = false">&times;</span>
-                </div>
+      <!-- 主要内容 -->
+      <main>
+        <div class="compressor-container">
+          <div class="compressor-header">
+            <h1>图片批量压缩工具</h1>
+            <p>轻松压缩您的图片，减小文件大小，提高网站加载速度</p>
+          </div>
 
-                <div class="modal-body">
-                    <div class="comparison-view" v-if="currentPreviewImage">
-                        <div class="comparison-item">
-                            <h3>原始图片</h3>
-                            <img :src="currentPreviewImage.preview" alt="原始图片">
-                            <p>大小: {{ formatFileSize(currentPreviewImage.file.size) }}</p>
-                        </div>
-                        <div class="comparison-item">
-                            <h3>压缩后</h3>
-                            <img :src="currentPreviewImage.compressedPreview" alt="压缩后图片">
-                            <p>大小: {{ formatFileSize(currentPreviewImage.compressedSize) }}</p>
-                            <p>减小了 {{ calculateReduction(currentPreviewImage) }}%</p>
-                        </div>
-                    </div>
-                </div>
+          <!-- 上传区域 -->
+          <div
+            class="upload-area"
+            :class="{active: isDragging || images.length > 0, dragging: isDragging}"
+            @dragover.prevent="isDragging = true"
+            @dragleave.prevent="isDragging = false"
+            @drop.prevent="handleDrop"
+          >
+            <p v-if="images.length === 0">拖放图片到这里，或</p>
+            <label class="upload-btn">
+              <span v-if="images.length === 0">选择图片</span>
+              <span v-else>添加更多图片</span>
+              <input
+                type="file"
+                class="upload-input"
+                @change="handleFileSelect"
+                multiple
+                accept="image/*"
+              />
+            </label>
+          </div>
 
-                <div class="modal-footer">
-                    <button class="btn primary" @click="downloadImage(currentPreviewImage)">下载压缩图片</button>
-                    <button class="btn secondary" @click="previewModalVisible = false">关闭</button>
-                </div>
+          <!-- 压缩设置 -->
+          <div class="settings-panel" v-if="images.length > 0">
+            <h2>压缩设置</h2>
+            <div class="settings-row">
+              <div class="settings-label">质量</div>
+              <div class="settings-control">
+                <input
+                  type="range"
+                  class="quality-slider"
+                  v-model="quality"
+                  min="0.1"
+                  max="1"
+                  step="0.1"
+                />
+                <span>{{ Math.round(quality * 100) }}%</span>
+              </div>
             </div>
+            <div class="settings-row">
+              <div class="settings-label">最大宽度</div>
+              <div class="settings-control">
+                <input type="number" v-model="maxWidth" min="100" step="100" />
+                <span>像素 (0 = 不限制，将保持原始比例)</span>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-label">最大高度</div>
+              <div class="settings-control">
+                <input type="number" v-model="maxHeight" min="100" step="100" />
+                <span>像素 (0 = 不限制，将保持原始比例)</span>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-label">输出格式</div>
+              <div class="settings-control">
+                <select v-model="outputFormat">
+                  <option value="">保持原格式</option>
+                  <option value="image/jpeg">JPEG</option>
+                  <option value="image/png">PNG</option>
+                  <option value="image/webp">WebP</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 批量操作按钮 -->
+          <div class="batch-actions" v-if="images.length > 0">
+            <button
+              class="btn primary"
+              @click="compressAll"
+              :disabled="isProcessing"
+            >
+              <span class="loading-spinner" v-if="isProcessing"></span>
+              <span class="btn-text"
+                >{{ isProcessing ? '处理中...' : '批量压缩' }}</span
+              >
+            </button>
+            <button
+              class="btn primary"
+              @click="downloadAll"
+              :disabled="!hasCompressedImages || isProcessing"
+            >
+              <span class="btn-text">批量下载</span>
+            </button>
+            <button
+              class="btn secondary"
+              @click="clearAll"
+              :disabled="isProcessing"
+            >
+              <span class="btn-text">清除全部</span>
+            </button>
+          </div>
+
+          <!-- 图片列表 -->
+          <div class="image-list" v-if="images.length > 0">
+            <div
+              class="image-item"
+              v-for="(image, index) in images"
+              :key="index"
+            >
+              <img :src="image.preview" class="image-preview" alt="图片预览" />
+              <div class="image-info">
+                <div class="image-name">{{ image.file.name }}</div>
+                <div class="image-size">
+                  原始大小: {{ formatFileSize(image.file.size) }}
+                </div>
+                <div class="compression-result" v-if="image.compressed">
+                  压缩后: {{ formatFileSize(image.compressedSize) }} (减小了 {{
+                  calculateReduction(image) }}%)
+                </div>
+                <div class="progress-bar" v-if="image.processing">
+                  <div
+                    class="progress-fill"
+                    :style="{width: image.progress + '%'}"
+                  ></div>
+                </div>
+              </div>
+              <div class="image-actions">
+                <button
+                  class="action-btn preview-btn"
+                  @click="previewImage(image)"
+                  v-if="image.compressed"
+                >
+                  对比
+                </button>
+                <button
+                  class="action-btn download-btn"
+                  @click="downloadImage(image)"
+                  v-if="image.compressed"
+                >
+                  下载
+                </button>
+                <button
+                  class="action-btn remove-btn"
+                  @click="removeImage(index)"
+                  :disabled="image.processing"
+                >
+                  删除
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 空状态 -->
+          <div class="empty-state" v-if="images.length === 0">
+            <img src="./image/logo.png" alt="上传图片" />
+            <p>上传图片开始压缩</p>
+          </div>
         </div>
+      </main>
+
+      <!-- 页脚 -->
+      <footer class="footer">
+        <div class="container">
+          <div class="copyright">
+            © 2025 趣领智言. All rights reserved.
+            <a href="privacy.html">隐私政策</a>
+          </div>
+          <div class="business-info">
+            <div @click="jump('3')">
+              营业执照：趣领智言科技（苏州）有限公司北京分公司
+            </div>
+            <div class="display-flex justify-content-center align-items-center">
+              <span @click="jump('2')" class="yyzz"
+                ><img
+                  src="./image/guohui.png"
+                  alt=""
+                />京公网安备123456789号</span
+              >
+              <span @click="jump('1')">ICP备123456789号</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      <!-- 联系我们弹窗 -->
+      <div
+        class="modal"
+        :class="{show: contactModalVisible}"
+        v-if="contactModalVisible"
+      >
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>联系我们</h2>
+            <span class="close-btn" @click="hideContactModal">&times;</span>
+          </div>
+
+          <div class="modal-body">
+            <form @submit.prevent="submitContactForm">
+              <!-- 表单内容 -->
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="name">姓名<span class="required">*</span></label>
+                  <input
+                    type="text"
+                    id="name"
+                    v-model="contactForm.name"
+                    placeholder="请填写您的全名"
+                    required
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="company"
+                    >公司<span class="required">*</span></label
+                  >
+                  <input
+                    type="text"
+                    id="company"
+                    v-model="contactForm.company"
+                    placeholder="请填写公司名称"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="companyType"
+                    >公司类型<span class="required">*</span></label
+                  >
+                  <select
+                    id="companyType"
+                    v-model="contactForm.companyType"
+                    required
+                    placeholder="请选择公司类型"
+                  >
+                    <option value="" disabled selected>请选择公司类型</option>
+                    <option value="game">游戏</option>
+                    <option value="app">APP</option>
+                    <option value="dpa">电商</option>
+                    <option value="media">新闻媒体</option>
+                    <option value="agent">代理</option>
+                    <option value="other">其他</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="position"
+                    >职位<span class="required">*</span></label
+                  >
+                  <input
+                    type="text"
+                    id="position"
+                    v-model="contactForm.position"
+                    placeholder="请填写您的职位"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="phone">电话<span class="required">*</span></label>
+                  <input
+                    type="tel"
+                    id="phone"
+                    v-model="contactForm.phone"
+                    placeholder="请填写您的电话"
+                    required
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="email">邮箱<span class="required">*</span></label>
+                  <input
+                    type="email"
+                    id="email"
+                    v-model="contactForm.email"
+                    placeholder="请填写您的邮箱"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group full-width">
+                <label>我想了解<span class="required">*</span></label>
+                <div class="checkbox-group">
+                  <label class="checkbox-label">
+                    <input
+                      type="checkbox"
+                      v-model="contactForm.interests"
+                      value="创意制作"
+                    />
+                    创意制作
+                  </label>
+                  <label class="checkbox-label">
+                    <input
+                      type="checkbox"
+                      v-model="contactForm.interests"
+                      value="用户增长"
+                    />
+                    用户增长
+                  </label>
+                  <label class="checkbox-label">
+                    <input
+                      type="checkbox"
+                      v-model="contactForm.interests"
+                      value="商业变现"
+                    />
+                    商业变现
+                  </label>
+                  <label class="checkbox-label">
+                    <input
+                      type="checkbox"
+                      v-model="contactForm.interests"
+                      value="渠道投放"
+                    />
+                    渠道投放
+                  </label>
+                  <label class="checkbox-label">
+                    <input
+                      type="checkbox"
+                      v-model="contactForm.interests"
+                      value="媒体垂询"
+                    />
+                    媒体垂询
+                  </label>
+                  <label class="checkbox-label">
+                    <input
+                      type="checkbox"
+                      v-model="contactForm.interests"
+                      value="其他"
+                    />
+                    其他
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group full-width">
+                <label for="message">留言</label>
+                <textarea
+                  id="message"
+                  v-model="contactForm.message"
+                  placeholder="请输入您的留言"
+                ></textarea>
+              </div>
+
+              <div class="form-group full-width">
+                <label class="checkbox-label privacy-policy">
+                  <input
+                    type="checkbox"
+                    v-model="contactForm.agreePolicy"
+                    required
+                  />
+                  我已阅读、理解并同意接受趣领智言
+                  <a href="privacy.html">隐私政策</a>，并同意接受相关营销信息。
+                </label>
+              </div>
+            </form>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="submit"
+              class="btn primary submit-btn"
+              @click="submitContactForm"
+            >
+              立即提交
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图片预览弹窗 -->
+      <div
+        class="modal"
+        :class="{show: previewModalVisible}"
+        v-if="previewModalVisible"
+      >
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>图片对比</h2>
+            <span class="close-btn" @click="previewModalVisible = false"
+              >&times;</span
+            >
+          </div>
+
+          <div class="modal-body">
+            <div class="comparison-view" v-if="currentPreviewImage">
+              <div class="comparison-item">
+                <h3>原始图片</h3>
+                <img :src="currentPreviewImage.preview" alt="原始图片" />
+                <p>大小: {{ formatFileSize(currentPreviewImage.file.size) }}</p>
+              </div>
+              <div class="comparison-item">
+                <h3>压缩后</h3>
+                <img
+                  :src="currentPreviewImage.compressedPreview"
+                  alt="压缩后图片"
+                />
+                <p>
+                  大小: {{ formatFileSize(currentPreviewImage.compressedSize) }}
+                </p>
+                <p>减小了 {{ calculateReduction(currentPreviewImage) }}%</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              class="btn primary"
+              @click="downloadImage(currentPreviewImage)"
+            >
+              下载压缩图片
+            </button>
+            <button class="btn secondary" @click="previewModalVisible = false">
+              关闭
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script src="js/common.js"></script>
     <script src="js/image-compressor.js"></script>
-</body>
-
+  </body>
 </html>
