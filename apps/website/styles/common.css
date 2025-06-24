@@ -826,6 +826,19 @@ textarea {
     }
 }
 
+
+@media(max-height: 900px) {
+    .modal-content {
+        max-height: 600px;
+    }
+}
+
+@media(max-height: 700px) {
+    .modal-content {
+        max-height: 400px;
+    }
+}
+
 .display-flex {
     display: flex;
 }

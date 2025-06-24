@@ -199,8 +199,9 @@
         class="modal"
         :class="{show: contactModalVisible}"
         v-if="contactModalVisible"
+        @click="hideContactModal"
       >
-        <div class="modal-content">
+        <div class="modal-content" @click.stop>
           <div class="modal-header">
             <h2>联系我们</h2>
             <span class="close-btn" @click="hideContactModal">&times;</span>
@@ -350,6 +351,7 @@
                   id="message"
                   v-model="contactForm.message"
                   placeholder="请输入您的留言"
+                  maxlength="200"
                 ></textarea>
               </div>
 
