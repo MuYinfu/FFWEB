@@ -1,4 +1,308 @@
 // 创建Vue应用的通用配置和组件
+// Message 组件 - 参考 Element Plus 的 Message 组件设计
+// 提供成功、警告、失败等多种状态的消息提示
+class Message {
+  constructor() {
+    this.instances = [];
+    this.zIndex = 2000;
+    this.offset = 20;
+    this.createContainer();
+  }
+
+  // 创建消息容器
+  createContainer() {
+    if (document.getElementById('message-container')) return;
+
+    const container = document.createElement('div');
+    container.id = 'message-container';
+    container.style.cssText = `
+      position: fixed;
+      top: 20px;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: ${this.zIndex};
+      pointer-events: none;
+    `;
+    document.body.appendChild(container);
+  }
+
+  // 显示消息
+  show(options) {
+    if (typeof options === 'string') {
+      options = { message: options };
+    }
+
+    const config = {
+      type: 'info',
+      message: '',
+      duration: 3000,
+      showClose: false,
+      center: false,
+      dangerouslyUseHTMLString: false,
+      ...options,
+    };
+
+    const instance = this.createInstance(config);
+    this.instances.push(instance);
+    this.updatePositions();
+
+    // 自动关闭
+    if (config.duration > 0) {
+      setTimeout(() => {
+        this.close(instance);
+      }, config.duration);
+    }
+
+    return instance;
+  }
+
+  // 创建消息实例
+  createInstance(config) {
+    const messageEl = document.createElement('div');
+    const id =
+      'message_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+    messageEl.id = id;
+    messageEl.className = `message message--${config.type}`;
+    messageEl.style.cssText = `
+      display: flex;
+      align-items: center;
+      min-width: 380px;
+      max-width: 600px;
+      padding: 15px 20px;
+      margin-bottom: 10px;
+      background-color: #fff;
+      border: 1px solid #ebeef5;
+      border-radius: 4px;
+      box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+      font-size: 14px;
+      line-height: 1.4;
+      position: relative;
+      transition: all 0.3s ease;
+      pointer-events: auto;
+      opacity: 0;
+      transform: translateY(-100%);
+    `;
+
+    // 设置类型样式
+    this.setTypeStyle(messageEl, config.type);
+
+    // 创建图标
+    const iconEl = this.createIcon(config.type);
+    messageEl.appendChild(iconEl);
+
+    // 创建消息内容
+    const contentEl = document.createElement('span');
+    contentEl.className = 'message__content';
+    contentEl.style.cssText = `
+      margin-left: 10px;
+      flex: 1;
+    `;
+
+    if (config.dangerouslyUseHTMLString) {
+      contentEl.innerHTML = config.message;
+    } else {
+      contentEl.textContent = config.message;
+    }
+
+    messageEl.appendChild(contentEl);
+
+    // 创建关闭按钮
+    if (config.showClose) {
+      const closeEl = this.createCloseButton();
+      closeEl.onclick = () => this.close({ id, element: messageEl });
+      messageEl.appendChild(closeEl);
+    }
+
+    // 居中样式
+    if (config.center) {
+      contentEl.style.textAlign = 'center';
+    }
+
+    const container = document.getElementById('message-container');
+    container.appendChild(messageEl);
+
+    // 触发动画
+    setTimeout(() => {
+      messageEl.style.opacity = '1';
+      messageEl.style.transform = 'translateY(0)';
+    }, 10);
+
+    return {
+      id,
+      element: messageEl,
+      config,
+    };
+  }
+
+  // 设置类型样式
+  setTypeStyle(element, type) {
+    const styles = {
+      success: {
+        borderColor: '#e1f3d8',
+        backgroundColor: '#f0f9ff',
+        color: '#67c23a',
+      },
+      warning: {
+        borderColor: '#faecd8',
+        backgroundColor: '#fdf6ec',
+        color: '#e6a23c',
+      },
+      error: {
+        borderColor: '#fde2e2',
+        backgroundColor: '#fef0f0',
+        color: '#f56c6c',
+      },
+      info: {
+        borderColor: '#e1f3d8',
+        backgroundColor: '#f4f4f5',
+        color: '#909399',
+      },
+    };
+
+    const style = styles[type] || styles.info;
+    element.style.borderColor = style.borderColor;
+    element.style.backgroundColor = style.backgroundColor;
+    element.style.color = style.color;
+  }
+
+  // 创建图标
+  createIcon(type) {
+    const iconEl = document.createElement('i');
+    iconEl.className = 'message__icon';
+    iconEl.style.cssText = `
+      font-size: 16px;
+      font-style: normal;
+      display: inline-block;
+    `;
+
+    const icons = {
+      success: '✓',
+      warning: '⚠',
+      error: '✕',
+      info: 'ℹ',
+    };
+
+    iconEl.textContent = icons[type] || icons.info;
+    return iconEl;
+  }
+
+  // 创建关闭按钮
+  createCloseButton() {
+    const closeEl = document.createElement('i');
+    closeEl.className = 'message__close';
+    closeEl.style.cssText = `
+      font-size: 16px;
+      font-style: normal;
+      margin-left: 15px;
+      cursor: pointer;
+      color: #c0c4cc;
+      transition: color 0.2s;
+    `;
+    closeEl.textContent = '✕';
+
+    closeEl.onmouseenter = () => {
+      closeEl.style.color = '#909399';
+    };
+
+    closeEl.onmouseleave = () => {
+      closeEl.style.color = '#c0c4cc';
+    };
+
+    return closeEl;
+  }
+
+  // 关闭消息
+  close(instance) {
+    const index = this.instances.findIndex((item) => item.id === instance.id);
+    if (index === -1) return;
+
+    const messageEl = instance.element;
+    messageEl.style.opacity = '0';
+    messageEl.style.transform = 'translateY(-100%)';
+
+    setTimeout(() => {
+      if (messageEl.parentNode) {
+        messageEl.parentNode.removeChild(messageEl);
+      }
+      this.instances.splice(index, 1);
+      this.updatePositions();
+    }, 300);
+  }
+
+  // 更新位置
+  updatePositions() {
+    this.instances.forEach((instance, index) => {
+      const top = this.offset + index * (instance.element.offsetHeight + 10);
+      instance.element.style.top = top + 'px';
+    });
+  }
+
+  // 关闭所有消息
+  closeAll() {
+    this.instances.forEach((instance) => {
+      this.close(instance);
+    });
+  }
+
+  // 成功消息
+  success(message, options = {}) {
+    return this.show({
+      type: 'success',
+      message,
+      ...options,
+    });
+  }
+
+  // 警告消息
+  warning(message, options = {}) {
+    return this.show({
+      type: 'warning',
+      message,
+      ...options,
+    });
+  }
+
+  // 错误消息
+  error(message, options = {}) {
+    return this.show({
+      type: 'error',
+      message,
+      ...options,
+    });
+  }
+
+  // 信息消息
+  info(message, options = {}) {
+    return this.show({
+      type: 'info',
+      message,
+      ...options,
+    });
+  }
+}
+
+// 创建全局实例
+const messageInstance = new Message();
+
+// 导出便捷方法
+const message = {
+  success: (msg, options) => messageInstance.success(msg, options),
+  warning: (msg, options) => messageInstance.warning(msg, options),
+  error: (msg, options) => messageInstance.error(msg, options),
+  info: (msg, options) => messageInstance.info(msg, options),
+  show: (options) => messageInstance.show(options),
+  close: (instance) => messageInstance.close(instance),
+  closeAll: () => messageInstance.closeAll(),
+};
+
+// 将message挂载到全局
+window.Message = Message;
+window.message = message;
+
 const createApp = (options) => {
   const app = Vue.createApp({
     data() {
@@ -58,57 +362,80 @@ const createApp = (options) => {
       submitContactForm() {
         // 表单验证
         if (!this.contactForm.name) {
-          alert('请填写姓名');
+          message.warning('请填写姓名');
           return;
         }
         if (!this.contactForm.company) {
-          alert('请填写公司名称');
+          message.warning('请填写公司名称');
           return;
         }
         if (!this.contactForm.companyType) {
-          alert('请选择公司类型');
+          message.warning('请选择公司类型');
           return;
         }
         if (!this.contactForm.position) {
-          alert('请填写职位');
+          message.warning('请填写职位');
           return;
         }
         if (!this.contactForm.phone) {
-          alert('请填写电话');
+          message.warning('请填写电话');
+          return;
+        }
+        // 验证手机号格式
+        const phoneRegex = /^1[3-9]\d{9}$/;
+        if (!phoneRegex.test(this.contactForm.phone)) {
+          message.warning('请填写正确的手机号格式');
           return;
         }
         if (!this.contactForm.email) {
-          alert('请填写邮箱');
+          message.warning('请填写邮箱');
+          return;
+        }
+        // 验证邮箱格式
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(this.contactForm.email)) {
+          message.warning('请填写正确的邮箱格式');
           return;
         }
         if (this.contactForm.interests.length === 0) {
-          alert('请选择至少一个您想了解的内容');
+          message.warning('请选择至少一个您想了解的内容');
           return;
         }
         if (!this.contactForm.agreePolicy) {
-          alert('请阅读并同意隐私政策');
+          message.warning('请阅读并同意隐私政策');
           return;
         }
 
-        // 在实际应用中，这里会发送表单数据到服务器
-        console.log('提交表单数据:', this.contactForm);
-
-        // 模拟提交成功
-        alert('提交成功！我们会尽快与您联系。');
-
-        // 重置表单并关闭弹窗
-        this.contactForm = {
-          name: '',
-          company: '',
-          companyType: '',
-          position: '',
-          phone: '',
-          email: '',
-          interests: [],
-          message: '',
-          agreePolicy: false,
-        };
-        this.hideContactModal();
+        http
+          .post('/api/v1/save_custom_ad', {
+            user_name: this.contactForm.name,
+            phone_number: Number(this.contactForm.phone),
+            email: this.contactForm.email,
+            position: this.contactForm.position,
+            company: this.contactForm.company,
+            company_type: this.contactForm.companyType,
+            require_type: this.contactForm.interests.join(','),
+            message: this.contactForm.message,
+          })
+          .then((res) => {
+            message.success('提交成功！我们会尽快与您联系。');
+            // 重置表单并关闭弹窗
+            this.contactForm = {
+              name: '',
+              company: '',
+              companyType: '',
+              position: '',
+              phone: '',
+              email: '',
+              interests: [],
+              message: '',
+              agreePolicy: false,
+            };
+            this.hideContactModal();
+          })
+          .catch((error) => {
+            message.error(error.message);
+          });
       },
       jump(type) {
         switch (type) {
