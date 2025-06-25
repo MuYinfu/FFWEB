@@ -1,65 +1,84 @@
 <template>
-  <div class="login-page">
-    <div class="login-container">
-      <!-- 登录表单 -->
-      <div class="form-section">
-        <h2 class="form-title">邮箱登录</h2>
+  <auth-background>
+    <div class="login-page">
+      <div class="login-container">
+        <!-- 登录表单 -->
+        <div class="form-section">
+          <h2 class="form-title">邮箱登录</h2>
 
-        <el-form :model="form" ref="formRef" class="login-form" :rules="rules">
-          <el-form-item prop="email">
-            <el-input
-              v-model="form.email"
-              placeholder="请输入注册邮箱"
-              size="large"
-            />
-          </el-form-item>
-
-          <el-form-item prop="password">
-            <el-input
-              v-model="form.password"
-              type="password"
-              placeholder="请输入密码"
-              size="large"
-              show-password
-            />
-          </el-form-item>
-
-          <div class="form-options">
-            <el-checkbox v-model="form.autoLogin" class="auto-login">
-              7天内免登录
-            </el-checkbox>
-            <a class="forgot-link" href="javascript:void(0)">忘记密码？</a>
-          </div>
-
-          <div class="agreement">
-            <el-checkbox v-model="form.agree" class="agree-checkbox">
-              我已阅读并同意
-              <a href="javascript:void(0)" class="link">趣领智言服务条款</a>
-              及
-              <a href="javascript:void(0)" class="link">隐私政策</a>
-            </el-checkbox>
-          </div>
-
-          <el-button
-            type="primary"
-            @click="onLogin"
-            :disabled="!canLogin"
-            size="large"
-            class="login-button"
+          <el-form
+            :model="form"
+            ref="formRef"
+            class="login-form"
+            :rules="rules"
           >
-            登录
-          </el-button>
-        </el-form>
+            <el-form-item prop="email">
+              <el-input
+                v-model="form.email"
+                placeholder="请输入注册邮箱"
+                size="large"
+              />
+            </el-form-item>
 
-        <div class="register-section">
-          <span>还没有账户？</span>
-          <a href="javascript:void(0)" class="register-link" @click="toRegister"
-            >立即注册</a
-          >
+            <el-form-item prop="password">
+              <el-input
+                v-model="form.password"
+                type="password"
+                placeholder="请输入密码"
+                size="large"
+                show-password
+              />
+            </el-form-item>
+
+            <div class="form-options">
+              <el-checkbox v-model="form.autoLogin" class="auto-login">
+                7天内免登录
+              </el-checkbox>
+              <a
+                class="forgot-link"
+                href="javascript:void(0)"
+                @click="toResetPassword"
+                >忘记密码？</a
+              >
+            </div>
+
+            <div class="agreement">
+              <el-checkbox v-model="form.agree" class="agree-checkbox">
+                我已阅读并同意
+                <a href="javascript:void(0)" class="link" @click="toPrivacy"
+                  >趣领智言服务条款</a
+                >
+                及
+                <a href="javascript:void(0)" class="link" @click="toPrivacy"
+                  >隐私政策</a
+                >
+              </el-checkbox>
+            </div>
+
+            <el-button
+              type="primary"
+              @click="onLogin"
+              :disabled="!canLogin"
+              size="large"
+              class="login-button"
+            >
+              登录
+            </el-button>
+          </el-form>
+
+          <div class="register-section">
+            <span>还没有账户？</span>
+            <a
+              href="javascript:void(0)"
+              class="register-link"
+              @click="toRegister"
+              >立即注册</a
+            >
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </auth-background>
 </template>
 
 <script setup lang="ts">
@@ -128,12 +147,20 @@ const toRegister = () => {
   // 跳转到注册页面
   router.push('/register');
 };
+
+const toResetPassword = () => {
+  // 跳转到重置密码页面
+  router.push('/reset-password');
+};
+
+const toPrivacy = () => {
+  window.open('https://www.flowfusion.cn/website/privacy.html', '_blank');
+};
 </script>
 
 <style scoped>
 .login-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -179,7 +206,7 @@ const toRegister = () => {
 }
 
 .form-section {
-  padding: 50px 40px 50px;
+  padding: 30px;
 }
 
 .form-title {
@@ -246,8 +273,6 @@ const toRegister = () => {
   color: #9ca3af;
   font-weight: 400;
 }
-
-
 
 .form-options {
   display: flex;
@@ -443,7 +468,7 @@ const toRegister = () => {
   }
 
   .form-section {
-    padding: 30px 40px;
+    padding: 24px;
   }
 
   .form-title {

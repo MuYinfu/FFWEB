@@ -1,132 +1,142 @@
 <template>
-  <div class="register-page">
-    <div class="register-container">
-      <!-- 注册表单 -->
-      <div class="form-section">
-        <div class="form-header">
-          <h2 class="form-title">注册账号</h2>
-          <div class="login-link">
-            <span>已有账户？</span>
-            <a href="javascript:void(0)" class="link" @click="toLogin">登录</a>
+  <auth-background>
+    <div class="register-page">
+      <div class="register-container">
+        <!-- 注册表单 -->
+        <div class="form-section">
+          <div class="form-header">
+            <h2 class="form-title">注册账号</h2>
+            <div class="login-link">
+              <span>已有账户？</span>
+              <a href="javascript:void(0)" class="link" @click="toLogin"
+                >登录</a
+              >
+            </div>
           </div>
-        </div>
 
-        <el-form
-          :model="form"
-          ref="formRef"
-          class="register-form"
-          :rules="rules"
-        >
-          <el-form-item prop="company">
-            <el-input
-              v-model="form.company"
-              placeholder="请输入公司全称"
-              size="large"
-            />
-          </el-form-item>
+          <el-form
+            :model="form"
+            ref="formRef"
+            class="register-form"
+            :rules="rules"
+          >
+            <el-form-item prop="company">
+              <el-input
+                v-model="form.company"
+                placeholder="请输入公司全称"
+                size="large"
+              />
+            </el-form-item>
 
-          <el-form-item prop="email">
-            <el-input
-              v-model="form.email"
-              placeholder="请输入注册邮箱"
-              size="large"
-            />
-          </el-form-item>
+            <el-form-item prop="email">
+              <el-input
+                v-model="form.email"
+                placeholder="请输入注册邮箱"
+                size="large"
+              />
+            </el-form-item>
 
-          <el-form-item prop="phone">
-            <el-input
-              v-model="form.phone"
-              placeholder="请输入手机号"
-              size="large"
-            >
-              <template #prepend> +86 </template>
-            </el-input>
-          </el-form-item>
+            <el-form-item prop="phone">
+              <el-input
+                v-model="form.phone"
+                placeholder="请输入手机号"
+                size="large"
+              >
+                <template #prepend> +86 </template>
+              </el-input>
+            </el-form-item>
 
-          <el-form-item prop="password">
-            <el-input
-              v-model="form.password"
-              type="password"
-              placeholder="请输入密码"
-              size="large"
-              show-password
-            />
-          </el-form-item>
+            <el-form-item prop="password">
+              <el-input
+                v-model="form.password"
+                type="password"
+                placeholder="请输入密码"
+                size="large"
+                show-password
+              />
+            </el-form-item>
 
-          <el-form-item prop="confirmPassword">
-            <el-input
-              v-model="form.confirmPassword"
-              type="password"
-              placeholder="请再次输入密码"
-              size="large"
-              show-password
-            />
-          </el-form-item>
+            <el-form-item prop="confirmPassword">
+              <el-input
+                v-model="form.confirmPassword"
+                type="password"
+                placeholder="请再次输入密码"
+                size="large"
+                show-password
+              />
+            </el-form-item>
 
-          <el-form-item prop="captcha">
-            <el-input
-              v-model="form.captcha"
-              placeholder="请输入邮箱验证码"
-              size="large"
-            >
-              <template #append>
-                <el-button
-                  :disabled="captchaSent || !form.email"
-                  @click="sendCaptcha"
-                  class="captcha-btn"
-                  type="primary"
-                  :loading="captchaSending"
+            <el-form-item prop="captcha">
+              <el-input
+                v-model="form.captcha"
+                placeholder="请输入邮箱验证码"
+                size="large"
+              >
+                <template #append>
+                  <el-button
+                    :disabled="captchaSent || !form.email"
+                    @click="sendCaptcha"
+                    class="captcha-btn"
+                    type="primary"
+                    :loading="captchaSending"
+                  >
+                    {{ captchaSent ? `${countdown}s` : '发送验证码' }}
+                  </el-button>
+                </template>
+              </el-input>
+            </el-form-item>
+
+            <div class="agreement">
+              <el-checkbox v-model="form.agree" class="agree-checkbox">
+                我已阅读并同意
+                <a href="javascript:void(0)" class="link" @click="toPrivacy"
+                  >趣领智言服务条款</a
                 >
-                  {{ captchaSent ? `${countdown}s` : '发送验证码' }}
-                </el-button>
-              </template>
-            </el-input>
-          </el-form-item>
+                及
+                <a href="javascript:void(0)" class="link" @click="toPrivacy"
+                  >隐私政策</a
+                >
+              </el-checkbox>
+            </div>
 
-          <div class="agreement">
-            <el-checkbox v-model="form.agree" class="agree-checkbox">
-              我已阅读并同意
-              <a href="javascript:void(0)" class="link">趣领智言服务条款</a>
-              及
-              <a href="javascript:void(0)" class="link">隐私政策</a>
-            </el-checkbox>
-          </div>
+            <el-button
+              type="primary"
+              @click="onRegister"
+              :disabled="!canRegister"
+              size="large"
+              class="register-button"
+            >
+              确认
+            </el-button>
+          </el-form>
+        </div>
+      </div>
 
+      <!-- 注册公司已存在弹窗 -->
+      <el-dialog
+        v-model="companyExists"
+        title="公司已注册"
+        width="400px"
+        :show-close="false"
+        class="company-dialog"
+      >
+        <div class="dialog-content">
+          "{{ form.company }}"已注册本平台，请联系管理员{{
+            adminEmail
+          }}进行授权。
+        </div>
+        <template #footer>
           <el-button
             type="primary"
-            @click="onRegister"
-            :disabled="!canRegister"
-            size="large"
-            class="register-button"
+            @click="companyExists = false"
+            class="dialog-btn"
           >
-            确认
+            确定
           </el-button>
-        </el-form>
-      </div>
+        </template>
+      </el-dialog>
     </div>
-
-    <!-- 注册公司已存在弹窗 -->
-    <el-dialog
-      v-model="companyExists"
-      title="公司已注册"
-      width="400px"
-      :show-close="false"
-      class="company-dialog"
-    >
-      <div class="dialog-content">
-        "{{ form.company }}"已注册本平台，请联系管理员{{ adminEmail }}进行授权。
-      </div>
-      <template #footer>
-        <el-button
-          type="primary"
-          @click="companyExists = false"
-          class="dialog-btn"
-        >
-          确定
-        </el-button>
-      </template>
-    </el-dialog>
-  </div>
+  </auth-background>
 </template>
 
 <script setup lang="ts">
@@ -150,13 +160,17 @@ const form = ref({
 const captchaSent = ref(false);
 const captchaSending = ref(false);
 const countdown = ref(60);
-let timer: any = null;
+let timer: number | undefined;
 
 const companyExists = ref(false);
 const adminEmail = ref('111@163.com');
 
 // 确认密码验证器
-const validateConfirmPassword = (rule: any, value: any, callback: any) => {
+const validateConfirmPassword = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
   if (value === '') {
     callback(new Error('请再次输入密码'));
   } else if (value !== form.value.password) {
@@ -271,12 +285,15 @@ const onRegister = async () => {
 const toLogin = () => {
   router.push('/login');
 };
+
+const toPrivacy = () => {
+  window.open('https://www.flowfusion.cn/website/privacy.html', '_blank');
+};
 </script>
 
 <style scoped>
 .register-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -311,7 +328,7 @@ const toLogin = () => {
 }
 
 .form-section {
-  padding: 50px 40px 50px;
+  padding: 30px;
 }
 
 .form-header {
@@ -414,8 +431,6 @@ const toLogin = () => {
   font-weight: 400;
 }
 
-
-
 .register-button {
   width: 100%;
   height: 52px;
@@ -479,10 +494,6 @@ const toLogin = () => {
   color: #6b7280;
   font-size: 14px;
   line-height: 1.5;
-}
-
-.agree-checkbox :deep(.el-checkbox__input) {
-  margin-right: 8px;
 }
 
 .agree-checkbox :deep(.el-checkbox__input) {
@@ -572,6 +583,9 @@ const toLogin = () => {
   .register-container {
     max-width: 100%;
     border-radius: 16px;
+  }
+
+  .form-section {
     padding: 24px;
   }
 
