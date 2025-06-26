@@ -1,15 +1,15 @@
 // 路由
 import { createRouter, createWebHistory } from 'vue-router';
-import { 
-  Grid, 
-  TrendCharts, 
+import {
+  Grid,
+  TrendCharts,
   DataAnalysis,
   List,
   Setting,
   User,
   Filter,
   UserFilled,
-  Lock
+  Lock,
 } from '@element-plus/icons-vue';
 
 const router = createRouter({
@@ -48,7 +48,29 @@ const router = createRouter({
               },
               path: '/app-management/sdk-list',
               name: 'SdkList',
-              component: () => import('../views/app-management/index.vue'),
+              redirect: '/app-management/sdk-list/ios',
+              children: [
+                {
+                  meta: {
+                    title: 'iOS',
+                    icon: List,
+                    showInNav: true,
+                  },
+                  name: 'SDKIOS',
+                  path: '/app-management/sdk-list/ios',
+                  component: () => import('../views/app-management/index.vue'),
+                },
+                {
+                  meta: {
+                    title: '安卓',
+                    icon: List,
+                    showInNav: true,
+                  },
+                  name: 'SDKANDROID',
+                  path: '/app-management/sdk-list/android',
+                  component: () => import('../views/app-management/index.vue'),
+                },
+              ],
             },
           ],
         },

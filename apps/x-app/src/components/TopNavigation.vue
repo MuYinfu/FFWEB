@@ -11,7 +11,7 @@
       <div class="logo">
         <img src="../assets/image/logo.png" alt="" />
       </div>
-      <div class="nav-title">趣领智言</div>
+      <div class="nav-title">聚浪引擎</div>
 
       <!-- 一级路由导航 -->
       <div class="primary-nav">
@@ -164,6 +164,10 @@ const handleMenuClick = (command: string) => {
   gap: 0;
   margin-left: $spacing-xl;
 
+  @include mobile {
+    display: none;
+  }
+
   .nav-item {
     @include flex-center;
     gap: $spacing-xs;
@@ -174,7 +178,7 @@ const handleMenuClick = (command: string) => {
     font-size: 14px;
     font-weight: 500;
     position: relative;
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     margin-right: $spacing-medium;
 
     &:hover {

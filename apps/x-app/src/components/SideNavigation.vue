@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { type RouteRecordNormalized, useRouter, useRoute } from 'vue-router';
 import { Fold, Expand } from '@element-plus/icons-vue';
 import NavMenuItem from './NavMenuItem.vue';
@@ -29,6 +29,12 @@ import NavMenuItem from './NavMenuItem.vue';
 const router = useRouter();
 const route = useRoute();
 const isCollapsed = ref(false);
+const isMobile = ref(false);
+
+// 检测屏幕尺寸
+const checkScreenSize = () => {
+  isMobile.value = window.innerWidth <= 767;
+};
 
 // 获取当前激活的一级路由
 const currentPrimaryRoute = computed(() => {
@@ -43,12 +49,27 @@ const currentPrimaryRoute = computed(() => {
   return null;
 });
 
-// 从当前一级路由获取二三级菜单
-const navMenus = computed(() => {
-  if (currentPrimaryRoute.value && currentPrimaryRoute.value.children) {
-    return currentPrimaryRoute.value.children.filter((child) => child.meta?.showInNav);
+// 获取所有一级路由（移动端使用）
+const allPrimaryRoutes = computed(() => {
+  const mainRoute = router.getRoutes().find((r) => r.path === '/');
+  if (mainRoute && mainRoute.children) {
+    return mainRoute.children.filter((child) => child.meta?.showInNav);
   }
   return [];
+});
+
+// 从当前一级路由获取二三级菜单（桌面端）或显示所有路由（移动端）
+const navMenus = computed(() => {
+  if (isMobile.value) {
+    // 移动端显示所有一级二级三级路由
+    return allPrimaryRoutes.value;
+  } else {
+    // 桌面端只显示当前选中一级路由的子菜单
+    if (currentPrimaryRoute.value && currentPrimaryRoute.value.children) {
+      return currentPrimaryRoute.value.children.filter((child) => child.meta?.showInNav);
+    }
+    return [];
+  }
 });
 
 const toggleCollapse = () => {
@@ -58,6 +79,15 @@ const toggleCollapse = () => {
 const setCollapsed = (collapsed: boolean) => {
   isCollapsed.value = collapsed;
 };
+
+onMounted(() => {
+  checkScreenSize();
+  window.addEventListener('resize', checkScreenSize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', checkScreenSize);
+});
 
 defineExpose({
   isCollapsed,

@@ -12,6 +12,7 @@
           class="menu-item"
           :class="{
             active: isActive(menu.path),
+            'parent-active': isParentActive(menu.path),
             'has-children': hasChildren,
             expanded: isExpanded,
           }"
@@ -38,6 +39,7 @@
         class="menu-item"
         :class="{
           active: isActive(menu.path),
+          'parent-active': isParentActive(menu.path),
           'has-children': hasChildren,
           expanded: isExpanded,
         }"
@@ -140,8 +142,21 @@ const children = computed(() => {
   return props.menu.children.filter((child) => child.meta?.showInNav);
 });
 
-// 检查当前路由是否激活
+// 检查当前路由是否激活（只有最后一级路由才显示active样式）
 const isActive = (path: string) => {
+  // 如果有子菜单，则不显示active样式，只改变颜色
+  if (hasChildren.value) {
+    return false;
+  }
+  // 只有最后一级路由才显示完整的active样式
+  return route.path === path;
+};
+
+// 检查父级路由是否应该有颜色变化
+const isParentActive = (path: string) => {
+  if (!hasChildren.value) {
+    return false;
+  }
   return route.path === path || route.path.startsWith(path + '/');
 };
 
@@ -204,6 +219,16 @@ watch(() => route.path, checkAndExpand);
     }
 
     &.active {
+      background: rgba(102, 126, 234, 0.15);
+      color: #667eea;
+      border-left: 3px solid #667eea;
+
+      .menu-icon {
+        color: $primary-color;
+      }
+    }
+
+    &.parent-active {
       color: $primary-color;
 
       .menu-icon {
