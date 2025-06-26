@@ -6,6 +6,11 @@
 
 // 布局混合器
 // ------------------------------------
+
+@mixin display-flex {
+  display: flex;
+}
+
 // Flexbox 居中
 @mixin flex-center {
   display: flex;

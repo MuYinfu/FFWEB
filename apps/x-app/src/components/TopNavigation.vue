@@ -8,25 +8,73 @@
         type="text"
         size="large"
       />
+      <div class="logo">
+        <img src="../assets/image/logo.png" alt="" />
+      </div>
       <div class="nav-title">趣领智言</div>
     </div>
     <div class="nav-right">
-      <div class="user-info">
-        <span class="username">姓名</span>
-        <span class="user-email">zhuimi@zhuimi.com</span>
-      </div>
+      <el-dropdown
+        trigger="hover"
+        placement="bottom-end"
+        @command="handleMenuClick"
+      >
+        <div class="user-info">
+          <span class="username">开发者姓名</span>
+          <span class="user-email">zhuimi@zhuimi.com</span>
+        </div>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item command="profile">
+              <el-icon><InfoFilled /></el-icon>
+              基础信息
+            </el-dropdown-item>
+            <el-dropdown-item command="team">
+              <el-icon><UserFilled /></el-icon>
+              团队管理
+            </el-dropdown-item>
+            <el-dropdown-item command="logout" divided>
+              <el-icon><SwitchButton /></el-icon>
+              退出登录
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Menu } from '@element-plus/icons-vue';
+import {
+  Menu,
+  InfoFilled,
+  UserFilled,
+  SwitchButton,
+} from '@element-plus/icons-vue';
 
 // 定义事件
 const emit = defineEmits(['toggle-side-nav']);
 
 const toggleSideNav = () => {
   emit('toggle-side-nav');
+};
+
+// 处理下拉菜单点击事件
+const handleMenuClick = (command: string) => {
+  switch (command) {
+    case 'profile':
+      console.log('查看基础信息');
+      // 这里可以添加路由跳转或弹窗逻辑
+      break;
+    case 'team':
+      console.log('团队管理');
+      // 这里可以添加路由跳转逻辑
+      break;
+    case 'logout':
+      console.log('退出登录');
+      // 这里可以添加登出逻辑
+      break;
+  }
 };
 </script>
 
@@ -49,6 +97,17 @@ const toggleSideNav = () => {
 
 .nav-left {
   @include flex-center;
+
+  .logo {
+    width: 40px;
+    height: 40px;
+    @include flex-center;
+    margin-right: 10px;
+
+    img {
+      width: 100%;
+    }
+  }
 }
 
 .nav-title {
@@ -63,10 +122,46 @@ const toggleSideNav = () => {
 }
 
 .user-info {
+  cursor: pointer;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
   gap: $spacing-xs;
+  padding: $spacing-small $spacing-medium;
+  @include transition-smooth;
+  outline: none;
+  border: none;
+
+  &:hover {
+    background: $bg-hover;
+  }
+
+  &:focus {
+    outline: none;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+// 下拉菜单样式
+:deep(.el-dropdown) {
+  outline: none;
+
+  &:focus {
+    outline: none;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+// 下拉菜单项样式
+:deep(.el-dropdown-menu__item) {
+  display: flex;
+  align-items: center;
+  gap: $spacing-small;
+
+  .el-icon {
+    font-size: 16px;
+  }
 }
 
 .username {

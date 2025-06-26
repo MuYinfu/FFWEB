@@ -228,11 +228,6 @@ $app-bg-lighter: #f9f9f9;
   border-bottom: 1px solid $app-border-color;
 }
 
-@mixin flex-center {
-  display: flex;
-  align-items: center;
-}
-
 @mixin button-reset {
   border: none;
   background: none;
@@ -297,7 +292,7 @@ $app-bg-lighter: #f9f9f9;
     @include border-bottom;
 
     .filter-controls {
-      @include flex-center;
+      @include display-flex;
       gap: 12px;
       flex-wrap: wrap;
 
@@ -320,13 +315,13 @@ $app-bg-lighter: #f9f9f9;
     .operation-controls {
       @include flex-center;
       gap: 12px;
-      justify-content: flex-end;
     }
   }
 
   // 内容区样式
   .content-area {
     background: $bg-white;
+    padding: 24px;
 
     .table-section {
       min-height: 400px;

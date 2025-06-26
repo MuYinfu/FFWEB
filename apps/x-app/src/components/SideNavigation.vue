@@ -1,40 +1,13 @@
 <template>
   <div class="side-navigation" :class="{ collapsed: isCollapsed }">
     <div class="nav-menu">
-      <template v-for="menu in navMenus" :key="menu.name">
-        <el-tooltip
-          v-if="isCollapsed"
-          :content="menu.meta?.title"
-          placement="right"
-          :disabled="!isCollapsed"
-        >
-          <div
-            class="menu-item"
-            :class="{ active: isActive(menu.path) }"
-            @click="navigateTo(menu.path)"
-          >
-            <el-icon class="menu-icon">
-              <component :is="menu.meta?.icon" />
-            </el-icon>
-            <span v-show="!isCollapsed" class="menu-text">{{
-              menu.meta?.title
-            }}</span>
-          </div>
-        </el-tooltip>
-        <div
-          v-else
-          class="menu-item"
-          :class="{ active: isActive(menu.path) }"
-          @click="navigateTo(menu.path)"
-        >
-          <el-icon class="menu-icon">
-            <component :is="menu.meta?.icon" />
-          </el-icon>
-          <span v-show="!isCollapsed" class="menu-text">{{
-            menu.meta?.title
-          }}</span>
-        </div>
-      </template>
+      <NavMenuItem
+        v-for="menu in navMenus"
+        :key="menu.name"
+        :menu="menu as RouteRecordNormalized"
+        :is-collapsed="isCollapsed"
+        :level="0"
+      />
     </div>
     <div class="nav-footer">
       <el-button
@@ -49,11 +22,11 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
+import { type RouteRecordNormalized, useRouter } from 'vue-router';
 import { Fold, Expand } from '@element-plus/icons-vue';
+import NavMenuItem from './NavMenuItem.vue';
 
 const router = useRouter();
-const route = useRoute();
 const isCollapsed = ref(false);
 
 // 从路由配置中获取导航菜单
@@ -73,14 +46,6 @@ const setCollapsed = (collapsed: boolean) => {
   isCollapsed.value = collapsed;
 };
 
-const navigateTo = (path: string) => {
-  router.push(path);
-};
-
-const isActive = (path: string) => {
-  return route.path === path;
-};
-
 defineExpose({
   isCollapsed,
   setCollapsed,
@@ -88,7 +53,6 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
-
 .side-navigation {
   width: $sidebar-width;
   height: calc(100vh - #{$header-height});
@@ -131,58 +95,7 @@ defineExpose({
   }
 }
 
-.menu-item {
-  height: $menu-item-height;
-  display: flex;
-  align-items: center;
-  padding: $spacing-small $spacing-large;
-  cursor: pointer;
-  @include transition-smooth;
-  position: relative;
-  color: $text-primary;
-
-  &:hover {
-    background: $bg-hover;
-  }
-
-  &.active {
-    background: $bg-active;
-    color: $primary-color;
-
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: $active-border-width;
-      background: $primary-color;
-    }
-  }
-}
-
-.menu-icon {
-  font-size: $icon-size;
-  min-width: $icon-size;
-}
-
-.menu-text {
-  margin-left: $spacing-medium;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
 .side-navigation.collapsed {
-  .menu-item {
-    justify-content: center;
-    padding: 0;
-  }
-
-  .menu-text {
-    display: none;
-  }
-
   .nav-footer {
     justify-content: center;
     padding: 0;
@@ -192,9 +105,9 @@ defineExpose({
 // 响应式设计
 // 平板端自动收起
 @include tablet {
-  .side-navigation {
-    width: $sidebar-collapsed-width;
-  }
+  //.side-navigation {
+  //  width: $sidebar-collapsed-width;
+  //}
 }
 
 // 移动端样式

@@ -1,11 +1,14 @@
 <template>
-  <div class="main-layout" :class="{ collapsed: sideNavCollapsed, mobile: isMobile }">
+  <div
+    class="main-layout"
+    :class="{ collapsed: sideNavCollapsed, mobile: isMobile }"
+  >
     <TopNavigation @toggle-side-nav="handleToggleSideNav" />
     <SideNavigation ref="sideNavRef" />
     <div class="main-content">
       <div class="content-header">
         <div class="breadcrumb">
-          <span class="breadcrumb-item">应用管理</span>
+          <span class="breadcrumb-item">{{ currentPageTitle }}</span>
         </div>
       </div>
       <div class="content-body">
@@ -13,9 +16,9 @@
       </div>
     </div>
     <!-- 移动端遮罩层 -->
-    <div 
-      v-if="isMobile && !sideNavCollapsed" 
-      class="mobile-overlay" 
+    <div
+      v-if="isMobile && !sideNavCollapsed"
+      class="mobile-overlay"
       @click="handleCloseSideNav"
     ></div>
   </div>
@@ -23,8 +26,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useRoute } from 'vue-router';
 import TopNavigation from './TopNavigation.vue';
 import SideNavigation from './SideNavigation.vue';
+
+const route = useRoute();
 
 const sideNavRef = ref();
 const isMobile = ref(false);
@@ -35,7 +41,7 @@ const checkScreenSize = () => {
   const width = window.innerWidth;
   isMobile.value = width < 768;
   isTablet.value = width >= 768 && width < 1024;
-  
+
   // 移动端自动收起侧边栏
   if (isMobile.value && sideNavRef.value) {
     sideNavRef.value.setCollapsed(true);
@@ -44,6 +50,11 @@ const checkScreenSize = () => {
 
 const sideNavCollapsed = computed(() => {
   return sideNavRef.value?.isCollapsed || false;
+});
+
+// 动态获取当前页面标题
+const currentPageTitle = computed(() => {
+  return route.meta?.title || '页面';
 });
 
 const handleToggleSideNav = () => {
@@ -69,7 +80,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
-
 .main-layout {
   min-height: 100vh;
   background: $bg-light;
@@ -113,14 +123,14 @@ onUnmounted(() => {
 // 响应式设计
 // 平板端
 @include tablet {
-  .main-layout {
-    padding-left: $sidebar-collapsed-width;
-  }
-  
+  //.main-layout {
+  //  padding-left: $sidebar-collapsed-width;
+  //}
+
   .content-header {
     padding: 0 $spacing-medium;
   }
-  
+
   .content-body {
     padding: $spacing-medium;
   }
@@ -131,25 +141,25 @@ onUnmounted(() => {
   .main-layout {
     padding-left: 0;
     padding-top: $mobile-header-height;
-    
+
     &.collapsed {
       padding-left: 0;
     }
   }
-  
+
   .main-content {
     height: calc(100vh - #{$mobile-header-height});
   }
-  
+
   .content-header {
     height: 48px;
     padding: 0 $spacing-small;
   }
-  
+
   .breadcrumb-item {
     font-size: 13px;
   }
-  
+
   .content-body {
     padding: $spacing-small;
   }
@@ -160,7 +170,7 @@ onUnmounted(() => {
   .content-header {
     padding: 0 $spacing-xs;
   }
-  
+
   .content-body {
     padding: $spacing-xs;
   }
@@ -176,7 +186,7 @@ onUnmounted(() => {
   background: rgba(0, 0, 0, 0.5);
   z-index: 999;
   display: none;
-  
+
   @include mobile {
     display: block;
   }
