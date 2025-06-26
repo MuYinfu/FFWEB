@@ -440,10 +440,7 @@ const createApp = (options) => {
       jump(type) {
         switch (type) {
           case '1':
-            window.open(
-              'https://beian.miit.gov.cn/#/Integrated/index',
-              '_blank'
-            );
+            window.open('https://beian.miit.gov.cn', '_blank');
             break;
           case '2':
             window.open('https://beian.mps.gov.cn/#/query/webSearch', '_blank');
