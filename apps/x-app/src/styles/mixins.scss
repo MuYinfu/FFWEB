@@ -1,0 +1,251 @@
+// ===========================================
+// Sass 全局混合器定义
+// ===========================================
+
+@use 'variables' as *;
+
+// 布局混合器
+// ------------------------------------
+// Flexbox 居中
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+}
+
+// Flexbox 完全居中
+@mixin flex-center-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Flexbox 列布局居中
+@mixin flex-column-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+// 绝对定位居中
+@mixin absolute-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+// 过渡动画混合器
+// ------------------------------------
+// 平滑过渡
+@mixin transition-smooth {
+  transition: all $transition-normal;
+}
+
+// 快速过渡
+@mixin transition-fast {
+  transition: all $transition-fast;
+}
+
+// 慢速过渡
+@mixin transition-slow {
+  transition: all $transition-slow;
+}
+
+// 响应式断点混合器
+// ------------------------------------
+// 平板端
+@mixin tablet {
+  @media (max-width: $tablet-max) and (min-width: $tablet-min) {
+    @content;
+  }
+}
+
+// 移动端
+@mixin mobile {
+  @media (max-width: $mobile-max) {
+    @content;
+  }
+}
+
+// 小屏移动端
+@mixin small-mobile {
+  @media (max-width: $small-mobile-max) {
+    @content;
+  }
+}
+
+// 认证页面移动端
+@mixin mobile-auth {
+  @media (max-width: $mobile-max-auth) {
+    @content;
+  }
+}
+
+// 桌面端
+@mixin desktop {
+  @media (min-width: ($tablet-max + 1px)) {
+    @content;
+  }
+}
+
+// 按钮样式混合器
+// ------------------------------------
+// 基础按钮样式
+@mixin button-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: $border-radius-xs;
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
+  @include transition-smooth;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+// 主要按钮样式
+@mixin button-primary {
+  @include button-base;
+  background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+  color: $bg-white;
+
+  &:hover:not(:disabled) {
+    background: linear-gradient(135deg, $primary-dark 0%, $secondary-dark 100%);
+    transform: translateY(-1px);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+}
+
+// 次要按钮样式
+@mixin button-secondary {
+  @include button-base;
+  background: $bg-white;
+  color: $text-dark;
+  border: 1px solid $border-color;
+
+  &:hover:not(:disabled) {
+    background: $bg-hover;
+    border-color: $primary-color;
+  }
+}
+
+// 输入框样式混合器
+// ------------------------------------
+// 基础输入框样式
+@mixin input-base {
+  width: 100%;
+  padding: $spacing-medium;
+  border: 1px solid $border-color;
+  border-radius: $border-radius-xs;
+  font-size: 14px;
+  color: $text-dark;
+  background: $bg-white;
+  @include transition-smooth;
+
+  &::placeholder {
+    color: $text-placeholder;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $primary-color;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  }
+
+  &:disabled {
+    background: $bg-disabled;
+    color: $text-disabled;
+    cursor: not-allowed;
+  }
+}
+
+// 卡片样式混合器
+// ------------------------------------
+// 基础卡片样式
+@mixin card-base {
+  background: $bg-white;
+  border-radius: $border-radius-medium;
+  box-shadow: $shadow-light;
+  overflow: hidden;
+}
+
+// 悬浮卡片样式
+@mixin card-hover {
+  @include card-base;
+  @include transition-smooth;
+
+  &:hover {
+    box-shadow: $shadow-medium;
+    transform: translateY(-2px);
+  }
+}
+
+// 文本样式混合器
+// ------------------------------------
+// 文本截断
+@mixin text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 多行文本截断
+@mixin text-ellipsis-multiline($lines: 2) {
+  display: -webkit-box;
+  -webkit-line-clamp: $lines;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+// 清除浮动
+@mixin clearfix {
+  &::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+}
+
+// 隐藏滚动条
+@mixin hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// 自定义滚动条
+@mixin custom-scrollbar($width: 6px, $track-color: $bg-light, $thumb-color: $border-color) {
+  &::-webkit-scrollbar {
+    width: $width;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: $track-color;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: $thumb-color;
+    border-radius: $width / 2;
+  }
+}
+
+// 主题色渐变
+@mixin gradient-primary {
+  background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+}

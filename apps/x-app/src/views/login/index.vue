@@ -160,41 +160,41 @@ const toPrivacy = () => {
 };
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+
 .login-page {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include flex-center-all;
   padding: 20px;
   position: relative;
   box-sizing: border-box;
-}
 
-.login-page::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="0.5" fill="%23ffffff" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>')
-    repeat;
-  pointer-events: none;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="0.5" fill="%23ffffff" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>')
+      repeat;
+    pointer-events: none;
+  }
 }
 
 .login-container {
   width: 100%;
-  max-width: 560px;
+  max-width: $container-max-width;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
-  border-radius: 20px;
+  border-radius: $border-radius-large;
   box-shadow:
     0 25px 50px rgba(0, 0, 0, 0.15),
     0 0 0 1px rgba(255, 255, 255, 0.2);
   overflow: hidden;
   position: relative;
   z-index: 1;
+  animation: fadeInUp 0.6s ease-out;
 }
 
 @keyframes shimmer {
@@ -208,260 +208,280 @@ const toPrivacy = () => {
 }
 
 .form-section {
-  padding: 30px;
+  padding: $spacing-xl;
 }
 
 .form-title {
   font-size: 24px;
   font-weight: 600;
-  color: #1f2937;
-  margin: 0 0 40px;
+  color: $text-dark;
+  margin: 0 0 $spacing-xxl;
   text-align: center;
   position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, $primary-color, $secondary-color);
+    border-radius: 2px;
+  }
 }
 
-.form-title::after {
-  content: '';
-  position: absolute;
-  bottom: -12px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60px;
-  height: 3px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  border-radius: 2px;
-}
+.login-form {
+  :deep(.el-form-item) {
+    margin-bottom: $spacing-large;
+    animation: fadeInUp 0.6s ease-out;
+    animation-fill-mode: both;
 
-.login-form :deep(.el-form-item) {
-  margin-bottom: 24px;
-}
+    &:nth-child(1) {
+      animation-delay: 0.1s;
+    }
+    &:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+  }
 
-.login-form :deep(.el-input__wrapper) {
-  border: 1px solid #e2e8f0;
-  box-shadow: none;
-  padding: 8px 10px;
-  background: #ffffff;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+  :deep(.el-input__wrapper) {
+    border: 1px solid $border-color;
+    box-shadow: none;
+    padding: $spacing-small 10px;
+    background: $bg-white;
+    @include transition-smooth;
 
-.login-form :deep(.el-input__wrapper:hover) {
-  border-color: #667eea;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  transform: translateY(-1px);
-}
+    &:hover {
+      border-color: $primary-color;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      transform: translateY(-1px);
+    }
 
-.login-form :deep(.el-input__wrapper.is-focus) {
-  border-color: #667eea;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-  transform: translateY(-1px);
-}
+    &.is-focus {
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+      transform: translateY(-1px);
+    }
+  }
 
-.login-form :deep(.el-form-item.is-error .el-input__wrapper) {
-  border-color: #ef4444;
-}
+  :deep(.el-form-item.is-error .el-input__wrapper) {
+    border-color: $error-color;
 
-.login-form :deep(.el-form-item.is-error .el-input__wrapper:hover) {
-  border-color: #ef4444;
-  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
-}
+    &:hover {
+      border-color: $error-color;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+    }
+  }
 
-.login-form :deep(.el-input__inner) {
-  font-size: 16px;
-  color: #1f2937;
-  font-weight: 500;
-}
+  :deep(.el-input__inner) {
+    font-size: 16px;
+    color: $text-dark;
+    font-weight: 500;
 
-.login-form :deep(.el-input__inner::placeholder) {
-  color: #9ca3af;
-  font-weight: 400;
+    &::placeholder {
+      color: $text-placeholder;
+      font-weight: 400;
+    }
+  }
 }
 
 .form-options {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: $spacing-medium;
+  animation: fadeInUp 0.6s ease-out 0.3s both;
 }
 
-.auto-login :deep(.el-checkbox__input) {
-  transform: scale(1.1);
-}
+.auto-login {
+  :deep(.el-checkbox__input) {
+    transform: scale(1.1);
+  }
 
-.auto-login :deep(.el-checkbox__inner) {
-  border-radius: 6px;
-  border-width: 2px;
-}
+  :deep(.el-checkbox__inner) {
+    border-radius: $border-radius-small;
+    border-width: 2px;
 
-.auto-login :deep(.el-checkbox__inner:hover) {
-  border-color: #667eea;
-}
+    &:hover {
+      border-color: $primary-color;
+    }
+  }
 
-.auto-login :deep(.el-checkbox__label) {
-  font-size: 14px;
-  color: #4b5563;
-  font-weight: 500;
-  margin-left: 8px;
+  :deep(.el-checkbox__label) {
+    font-size: 14px;
+    color: $text-medium;
+    font-weight: 500;
+    margin-left: $spacing-small;
+  }
 }
 
 .forgot-link {
   font-size: 14px;
-  color: #667eea;
+  color: $primary-color;
   text-decoration: none;
   font-weight: 500;
   transition: all 0.2s;
   position: relative;
-}
 
-.forgot-link::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: #667eea;
-  transition: width 0.3s ease;
-}
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: $primary-color;
+    transition: width 0.3s ease;
+  }
 
-.forgot-link:hover {
-  color: #5a67d8;
-}
+  &:hover {
+    color: $primary-dark;
 
-.forgot-link:hover::after {
-  width: 100%;
+    &::after {
+      width: 100%;
+    }
+  }
 }
 
 .agreement {
-  margin-bottom: 16px;
+  margin-bottom: $spacing-medium;
   text-align: left;
+  animation: fadeInUp 0.6s ease-out 0.4s both;
+
+  .link {
+    color: $primary-color;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+
+    &:hover {
+      color: $primary-dark;
+      text-decoration: underline;
+    }
+  }
 }
 
-.agree-checkbox :deep(.el-checkbox__input) {
-  transform: scale(1.1);
-}
+.agree-checkbox {
+  :deep(.el-checkbox__input) {
+    transform: scale(1.1);
+  }
 
-.agree-checkbox :deep(.el-checkbox__inner) {
-  border-radius: 6px;
-  border-width: 2px;
-}
+  :deep(.el-checkbox__inner) {
+    border-radius: $border-radius-small;
+    border-width: 2px;
 
-.agree-checkbox :deep(.el-checkbox__inner:hover) {
-  border-color: #667eea;
-}
+    &:hover {
+      border-color: $primary-color;
+    }
+  }
 
-.agree-checkbox :deep(.el-checkbox__label) {
-  font-size: 14px;
-  color: #4b5563;
-  line-height: 1.6;
-  font-weight: 500;
-  margin-left: 8px;
-}
-
-.agreement .link {
-  color: #667eea;
-  text-decoration: none;
-  font-weight: 500;
-  transition: color 0.2s;
-}
-
-.agreement .link:hover {
-  color: #5a67d8;
-  text-decoration: underline;
+  :deep(.el-checkbox__label) {
+    font-size: 14px;
+    color: $text-medium;
+    line-height: 1.6;
+    font-weight: 500;
+    margin-left: $spacing-small;
+  }
 }
 
 .login-button {
   width: 100%;
   height: 52px;
-  border-radius: 12px;
+  border-radius: $border-radius-medium;
   font-size: 16px;
   font-weight: 600;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  @include gradient-primary;
   border: none;
   color: white;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  @include transition-smooth;
   position: relative;
   overflow: hidden;
-  margin-top: 8px;
-}
+  margin-top: $spacing-small;
+  animation: fadeInUp 0.6s ease-out 0.5s both;
 
-.login-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.2),
-    transparent
-  );
-  transition: left 0.5s;
-}
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.2),
+      transparent
+    );
+    transition: left 0.5s;
+  }
 
-.login-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow:
-    0 12px 24px rgba(102, 126, 234, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
-}
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow:
+      0 12px 24px rgba(102, 126, 234, 0.4),
+      0 0 0 1px rgba(255, 255, 255, 0.1);
 
-.login-button:hover:not(:disabled)::before {
-  left: 100%;
-}
+    &::before {
+      left: 100%;
+    }
+  }
 
-.login-button:active:not(:disabled) {
-  transform: translateY(0);
-}
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
 
-.login-button:disabled {
-  background: #e5e7eb;
-  color: #9ca3af;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
+  &:disabled {
+    background: $bg-disabled;
+    color: $text-disabled;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
 }
 
 .register-section {
   text-align: center;
   font-size: 15px;
-  color: #6b7280;
-  padding-top: 24px;
+  color: $text-light;
+  padding-top: $spacing-large;
+  animation: fadeInUp 0.6s ease-out 0.6s both;
 }
 
 .register-link {
-  color: #667eea;
+  color: $primary-color;
   text-decoration: none;
   font-weight: 600;
   margin-left: 6px;
   transition: all 0.2s;
   position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: $primary-color;
+    transition: width 0.3s ease;
+  }
+
+  &:hover {
+    color: $primary-dark;
+
+    &::after {
+      width: 100%;
+    }
+  }
 }
 
-.register-link::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: #667eea;
-  transition: width 0.3s ease;
-}
-
-.register-link:hover {
-  color: #5a67d8;
-}
-
-.register-link:hover::after {
-  width: 100%;
-}
-
-/* 响应式设计 */
-@media (max-width: 480px) {
+// 响应式设计
+@include mobile-auth {
   .login-page {
-    padding: 15px;
+    padding: $spacing-medium;
+    min-height: 100vh;
   }
 
   .login-container {
@@ -470,7 +490,7 @@ const toPrivacy = () => {
   }
 
   .form-section {
-    padding: 24px;
+    padding: $spacing-large;
   }
 
   .form-title {
@@ -478,11 +498,11 @@ const toPrivacy = () => {
   }
 
   .login-form :deep(.el-input__wrapper) {
-    padding: 7px 8px;
+    padding: 7px $spacing-small;
   }
 }
 
-/* 动画效果 */
+// 动画效果
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -492,33 +512,5 @@ const toPrivacy = () => {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.login-container {
-  animation: fadeInUp 0.6s ease-out;
-}
-
-.login-form :deep(.el-form-item) {
-  animation: fadeInUp 0.6s ease-out;
-  animation-fill-mode: both;
-}
-
-.login-form :deep(.el-form-item:nth-child(1)) {
-  animation-delay: 0.1s;
-}
-.login-form :deep(.el-form-item:nth-child(2)) {
-  animation-delay: 0.2s;
-}
-.form-options {
-  animation: fadeInUp 0.6s ease-out 0.3s both;
-}
-.agreement {
-  animation: fadeInUp 0.6s ease-out 0.4s both;
-}
-.login-button {
-  animation: fadeInUp 0.6s ease-out 0.5s both;
-}
-.register-section {
-  animation: fadeInUp 0.6s ease-out 0.6s both;
 }
 </style>

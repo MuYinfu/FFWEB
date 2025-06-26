@@ -352,99 +352,101 @@ const toRegister = () => {
 };
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+
 .reset-password-page {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include flex-center-all;
   padding: 20px;
   position: relative;
   box-sizing: border-box;
-}
 
-.reset-password-page::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="0.5" fill="%23ffffff" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>')
-    repeat;
-  pointer-events: none;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="0.5" fill="%23ffffff" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>')
+      repeat;
+    pointer-events: none;
+  }
 }
 
 .reset-password-container {
   width: 100%;
-  max-width: 560px;
+  max-width: $container-max-width;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
-  border-radius: 20px;
+  border-radius: $border-radius-large;
   box-shadow:
     0 25px 50px rgba(0, 0, 0, 0.15),
     0 0 0 1px rgba(255, 255, 255, 0.2);
   overflow: hidden;
   position: relative;
   z-index: 1;
+  animation: fadeInUp 0.6s ease-out;
 }
 
 .form-section {
-  padding: 30px;
+  padding: $spacing-xxl;
 }
 
 .form-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 
 .form-title {
   font-size: 24px;
   font-weight: 600;
-  color: #1f2937;
+  color: $text-dark;
   margin: 0;
   position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -12px;
+    left: 0;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, $primary-color, $secondary-color);
+    border-radius: 2px;
+  }
 }
 
-.form-title::after {
-  content: '';
-  position: absolute;
-  bottom: -12px;
-  left: 0;
-  width: 60px;
-  height: 3px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  border-radius: 2px;
-}
+.back-link {
+  .link {
+    font-size: 14px;
+    color: $primary-color;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s;
+    position: relative;
 
-.back-link .link {
-  font-size: 14px;
-  color: #667eea;
-  text-decoration: none;
-  font-weight: 500;
-  transition: all 0.2s;
-  position: relative;
-}
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: $primary-color;
+      transition: width 0.3s ease;
+    }
 
-.back-link .link::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: #667eea;
-  transition: width 0.3s ease;
-}
+    &:hover {
+      color: $primary-dark;
 
-.back-link .link:hover {
-  color: #5a67d8;
-}
-
-.back-link .link:hover::after {
-  width: 100%;
+      &::after {
+        width: 100%;
+      }
+    }
+  }
 }
 
 .step-content {
@@ -453,192 +455,210 @@ const toRegister = () => {
 
 .step-info {
   text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: $spacing-xl;
   padding: 20px;
-  background: rgba(102, 126, 234, 0.05);
-  border-radius: 12px;
-  border: 1px solid rgba(102, 126, 234, 0.1);
+  background: $info-bg;
+  border-radius: $border-radius-small;
+  border: 1px solid $info-border;
 }
 
 .info-text {
   font-size: 14px;
-  color: #4b5563;
-  margin: 0 0 8px 0;
+  color: $text-medium;
+  margin: 0 0 $spacing-small 0;
 }
 
 .email-display {
   font-size: 16px;
-  color: #667eea;
+  color: $primary-color;
   font-weight: 600;
   margin: 0;
 }
 
-.reset-form :deep(.el-form-item) {
-  margin-bottom: 24px;
-}
+.reset-form {
+  :deep(.el-form-item) {
+    margin-bottom: $spacing-large;
+    animation: fadeInUp 0.6s ease-out;
+    animation-fill-mode: both;
 
-.reset-form :deep(.el-input__wrapper) {
-  border: 1px solid #e2e8f0;
-  box-shadow: none;
-  padding: 8px 10px;
-  background: #ffffff;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+    &:nth-child(1) {
+      animation-delay: 0.1s;
+    }
+    &:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    &:nth-child(3) {
+      animation-delay: 0.3s;
+    }
 
-.reset-form :deep(.el-input__wrapper:hover) {
-  border-color: #667eea;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  transform: translateY(-1px);
-}
+    &.is-error {
+      .el-input__wrapper {
+        border-color: $error-color;
 
-.reset-form :deep(.el-input__wrapper.is-focus) {
-  border-color: #667eea;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-  transform: translateY(-1px);
-}
+        &:hover {
+          border-color: $error-color;
+          box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+        }
+      }
+    }
+  }
 
-.reset-form :deep(.el-form-item.is-error .el-input__wrapper) {
-  border-color: #ef4444;
-}
+  :deep(.el-input__wrapper) {
+    border: 1px solid $border-color;
+    box-shadow: none;
+    padding: $spacing-small 10px;
+    background: $bg-white;
+    @include transition-smooth;
 
-.reset-form :deep(.el-form-item.is-error .el-input__wrapper:hover) {
-  border-color: #ef4444;
-  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
-}
+    &:hover {
+      border-color: $primary-color;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      transform: translateY(-1px);
+    }
 
-.reset-form :deep(.el-input__inner) {
-  font-size: 16px;
-  color: #1f2937;
-  font-weight: 500;
-}
+    &.is-focus {
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+      transform: translateY(-1px);
+    }
+  }
 
-.reset-form :deep(.el-input__inner::placeholder) {
-  color: #9ca3af;
-  font-weight: 400;
+  :deep(.el-input__inner) {
+    font-size: 16px;
+    color: $text-dark;
+    font-weight: 500;
+
+    &::placeholder {
+      color: $text-placeholder;
+      font-weight: 400;
+    }
+  }
 }
 
 .captcha-btn {
   border-radius: 0;
   border: none;
-  background: #667eea;
+  background: $primary-color;
   color: white;
   font-size: 14px;
-  padding: 0 16px;
+  padding: 0 $spacing-medium;
   height: 100%;
   transition: all 0.3s;
-}
 
-.captcha-btn:hover:not(:disabled) {
-  background: #5a67d8;
-}
+  &:hover:not(:disabled) {
+    background: $primary-dark;
+  }
 
-.captcha-btn:disabled {
-  background: #e5e7eb;
-  color: #9ca3af;
+  &:disabled {
+    background: $bg-disabled;
+    color: $text-disabled;
+  }
 }
 
 .submit-button {
   width: 100%;
   height: 52px;
-  border-radius: 12px;
+  border-radius: $border-radius-small;
   font-size: 16px;
   font-weight: 600;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  @include gradient-primary;
   border: none;
   color: white;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  @include transition-smooth;
   position: relative;
   overflow: hidden;
-  margin-top: 8px;
-}
+  margin-top: $spacing-small;
+  animation: fadeInUp 0.6s ease-out 0.4s both;
 
-.submit-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.2),
-    transparent
-  );
-  transition: left 0.5s;
-}
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.2),
+      transparent
+    );
+    transition: left 0.5s;
+  }
 
-.submit-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow:
-    0 12px 24px rgba(102, 126, 234, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
-}
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow:
+      0 12px 24px rgba(102, 126, 234, 0.4),
+      0 0 0 1px rgba(255, 255, 255, 0.1);
 
-.submit-button:hover:not(:disabled)::before {
-  left: 100%;
-}
+    &::before {
+      left: 100%;
+    }
+  }
 
-.submit-button:active:not(:disabled) {
-  transform: translateY(0);
-}
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
 
-.submit-button:disabled {
-  background: #e5e7eb;
-  color: #9ca3af;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
+  &:disabled {
+    background: $bg-disabled;
+    color: $text-disabled;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
 }
 
 .register-section {
   text-align: center;
   font-size: 15px;
-  color: #6b7280;
-  padding-top: 24px;
+  color: $text-light;
+  padding-top: $spacing-large;
+  animation: fadeInUp 0.6s ease-out 0.5s both;
 }
 
 .register-link {
-  color: #667eea;
+  color: $primary-color;
   text-decoration: none;
   font-weight: 600;
-  margin-left: 6px;
+  margin-left: $spacing-xs;
   transition: all 0.2s;
   position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: $primary-color;
+    transition: width 0.3s ease;
+  }
+
+  &:hover {
+    color: $primary-dark;
+
+    &::after {
+      width: 100%;
+    }
+  }
 }
 
-.register-link::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: #667eea;
-  transition: width 0.3s ease;
-}
-
-.register-link:hover {
-  color: #5a67d8;
-}
-
-.register-link:hover::after {
-  width: 100%;
-}
-
-/* 响应式设计 */
-@media (max-width: 480px) {
+// 响应式设计
+@include mobile-auth {
   .reset-password-page {
     padding: 15px;
   }
 
   .reset-password-container {
     max-width: 100%;
-    border-radius: 16px;
+    border-radius: $border-radius-medium;
   }
 
   .form-section {
-    padding: 24px;
+    padding: $spacing-large;
   }
 
   .form-title {
@@ -646,17 +666,17 @@ const toRegister = () => {
   }
 
   .reset-form :deep(.el-input__wrapper) {
-    padding: 7px 8px;
+    padding: 7px $spacing-small;
   }
 
   .form-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
+    gap: $spacing-medium;
   }
 }
 
-/* 动画效果 */
+// 动画效果
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -666,30 +686,5 @@ const toRegister = () => {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.reset-password-container {
-  animation: fadeInUp 0.6s ease-out;
-}
-
-.reset-form :deep(.el-form-item) {
-  animation: fadeInUp 0.6s ease-out;
-  animation-fill-mode: both;
-}
-
-.reset-form :deep(.el-form-item:nth-child(1)) {
-  animation-delay: 0.1s;
-}
-.reset-form :deep(.el-form-item:nth-child(2)) {
-  animation-delay: 0.2s;
-}
-.reset-form :deep(.el-form-item:nth-child(3)) {
-  animation-delay: 0.3s;
-}
-.submit-button {
-  animation: fadeInUp 0.6s ease-out 0.4s both;
-}
-.register-section {
-  animation: fadeInUp 0.6s ease-out 0.5s both;
 }
 </style>

@@ -11,23 +11,23 @@
 // 用于登录、注册、找回密码等页面
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+
 .auth-background {
-  min-height: 100vh;
-  background-image: url('@/assets/image/bg.png');
+  @include flex-center-all;
+  width: 100%;
+  height: 100vh;
+  background-image: url('@/assets/image/auth-bg.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .auth-container {
   width: 100%;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
-  box-sizing: border-box;
+  border-radius: $border-radius-small;
+  box-shadow: $shadow-medium;
+  backdrop-filter: $blur-light;
+  background: rgba(255, 255, 255, 0.95);
 }
 </style>

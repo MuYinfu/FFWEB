@@ -24,7 +24,8 @@ export default defineConfig({
     preprocessorOptions: {
       scss: {
         additionalData: `
-          @use "@/styles/index.scss";
+          @use "@/styles/variables" as *;
+          @use "@/styles/mixins" as *;
         `,
       },
     },

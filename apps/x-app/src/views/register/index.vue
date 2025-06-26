@@ -343,12 +343,11 @@ const toPrivacy = () => {
 };
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+
 .register-page {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include flex-center-all;
   padding: 20px;
   position: relative;
   overflow: hidden;
@@ -357,16 +356,17 @@ const toPrivacy = () => {
 
 .register-container {
   width: 100%;
-  max-width: 560px;
+  max-width: $container-max-width;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
-  border-radius: 20px;
+  border-radius: $border-radius-large;
   box-shadow:
     0 25px 50px rgba(0, 0, 0, 0.15),
     0 0 0 1px rgba(255, 255, 255, 0.2);
   overflow: hidden;
   position: relative;
   z-index: 1;
+  animation: fadeInUp 0.6s ease-out;
 }
 
 @keyframes shimmer {
@@ -380,270 +380,283 @@ const toPrivacy = () => {
 }
 
 .form-section {
-  padding: 30px;
+  padding: $spacing-xl;
 }
 
 .form-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 40px;
+  margin-bottom: $spacing-xxl;
   text-align: left;
 }
 
 .form-title {
   font-size: 24px;
   font-weight: 600;
-  color: #1f2937;
+  color: $text-dark;
   margin: 0;
   position: relative;
-}
 
-.form-title::after {
-  content: '';
-  position: absolute;
-  bottom: -12px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60px;
-  height: 3px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  border-radius: 2px;
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, $primary-color, $secondary-color);
+    border-radius: 2px;
+  }
 }
 
 .login-link {
   font-size: 14px;
-  color: #6b7280;
+  color: $text-light;
+
+  .link {
+    color: $primary-color;
+    text-decoration: none;
+    font-weight: 500;
+    position: relative;
+    transition: all 0.3s ease;
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      @include gradient-primary;
+      transition: width 0.3s ease;
+    }
+
+    &:hover::after {
+      width: 100%;
+    }
+  }
 }
 
-.login-link .link {
-  color: #667eea;
-  text-decoration: none;
-  font-weight: 500;
-  position: relative;
-  transition: all 0.3s ease;
-}
+.register-form {
+  :deep(.el-form-item) {
+    margin-bottom: $spacing-large;
+    animation: fadeInUp 0.6s ease-out;
+    animation-fill-mode: both;
 
-.login-link .link::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  transition: width 0.3s ease;
-}
+    @for $i from 1 through 6 {
+      &:nth-child(#{$i}) {
+        animation-delay: #{$i * 0.1}s;
+      }
+    }
+  }
 
-.login-link .link:hover::after {
-  width: 100%;
-}
+  :deep(.el-input__wrapper) {
+    border: 1px solid $border-color;
+    box-shadow: none;
+    padding: $spacing-small 10px;
+    background: $bg-white;
+    @include transition-smooth;
 
-.register-form :deep(.el-form-item) {
-  margin-bottom: 24px;
-}
+    &:hover {
+      border-color: $primary-color;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      transform: translateY(-1px);
+    }
 
-.register-form :deep(.el-input__wrapper) {
-  border: 1px solid #e2e8f0;
-  box-shadow: none;
-  padding: 8px 10px;
-  background: #ffffff;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+    &.is-focus {
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+      transform: translateY(-1px);
+    }
+  }
 
-.register-form :deep(.el-input__wrapper:hover) {
-  border-color: #667eea;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  transform: translateY(-1px);
-}
+  :deep(.el-form-item.is-error .el-input__wrapper) {
+    border-color: $error-color;
 
-.register-form :deep(.el-input__wrapper.is-focus) {
-  border-color: #667eea;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-  transform: translateY(-1px);
-}
+    &:hover {
+      border-color: $error-color;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+    }
+  }
 
-.register-form :deep(.el-form-item.is-error .el-input__wrapper) {
-  border-color: #ef4444;
-}
+  :deep(.el-input__inner) {
+    font-size: 16px;
+    color: $text-dark;
+    font-weight: 500;
 
-.register-form :deep(.el-form-item.is-error .el-input__wrapper:hover) {
-  border-color: #ef4444;
-  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
-}
-
-.register-form :deep(.el-input__inner) {
-  font-size: 16px;
-  color: #1f2937;
-  font-weight: 500;
-}
-
-.register-form :deep(.el-input__inner::placeholder) {
-  color: #9ca3af;
-  font-weight: 400;
+    &::placeholder {
+      color: $text-placeholder;
+      font-weight: 400;
+    }
+  }
 }
 
 .register-button {
   width: 100%;
   height: 52px;
-  border-radius: 12px;
+  border-radius: $border-radius-small;
   font-size: 16px;
   font-weight: 600;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  @include gradient-primary;
   border: none;
   color: white;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  @include transition-smooth;
   position: relative;
   overflow: hidden;
-  margin-top: 8px;
-}
+  margin-top: $spacing-small;
+  animation: fadeInUp 0.6s ease-out 0.7s both;
 
-.register-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.2),
-    transparent
-  );
-  transition: left 0.5s;
-}
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.2),
+      transparent
+    );
+    transition: left 0.5s;
+  }
 
-.register-button:hover:not(:disabled)::before {
-  left: 100%;
-}
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow:
+      0 12px 24px rgba(102, 126, 234, 0.4),
+      0 0 0 1px rgba(255, 255, 255, 0.1);
 
-.register-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow:
-    0 12px 24px rgba(102, 126, 234, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
-}
+    &::before {
+      left: 100%;
+    }
+  }
 
-.register-button:active:not(:disabled) {
-  transform: translateY(0);
-}
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
 
-.register-button:disabled {
-  background: #e5e7eb;
-  color: #9ca3af;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
+  &:disabled {
+    background: $bg-disabled;
+    color: $text-disabled;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
 }
 
 .agreement {
-  margin-bottom: 16px;
+  margin-bottom: $spacing-medium;
   text-align: left;
+  animation: fadeInUp 0.6s ease-out 0.8s both;
 }
 
 .agree-checkbox {
-  color: #6b7280;
+  color: $text-light;
   font-size: 14px;
   line-height: 1.5;
+
+  :deep(.el-checkbox__input) {
+    transform: scale(1.1);
+  }
+
+  :deep(.el-checkbox__inner) {
+    border-radius: $border-radius-xxs;
+    border-width: 2px;
+    border-color: $border-light;
+    background: rgba(255, 255, 255, 0.8);
+    transition: all 0.3s ease;
+
+    &:hover {
+      border-color: $primary-color;
+    }
+  }
+
+  :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
+    @include gradient-primary;
+    border-color: $primary-color;
+  }
+
+  :deep(.el-checkbox__label) {
+    font-size: 14px;
+    color: $text-medium;
+    line-height: 1.6;
+    font-weight: 500;
+    margin-left: $spacing-small;
+  }
+
+  .link {
+    color: $primary-color;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+
+    &:hover {
+      color: $primary-dark;
+      text-decoration: underline;
+    }
+  }
 }
 
-.agree-checkbox :deep(.el-checkbox__input) {
-  transform: scale(1.1);
-}
+.company-dialog {
+  :deep(.el-dialog) {
+    border-radius: $border-radius-medium;
+    overflow: hidden;
+  }
 
-.agree-checkbox :deep(.el-checkbox__inner) {
-  border-radius: 6px;
-  border-width: 2px;
-  border-color: #d1d5db;
-  background: rgba(255, 255, 255, 0.8);
-  transition: all 0.3s ease;
-}
+  :deep(.el-dialog__header) {
+    @include gradient-primary;
+    color: white;
+    padding: 20px $spacing-large;
+  }
 
-.agree-checkbox :deep(.el-checkbox__inner:hover) {
-  border-color: #667eea;
-}
-
-.agree-checkbox :deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-color: #667eea;
-}
-
-.agree-checkbox :deep(.el-checkbox__label) {
-  font-size: 14px;
-  color: #4b5563;
-  line-height: 1.6;
-  font-weight: 500;
-  margin-left: 8px;
-}
-
-.agree-checkbox .link {
-  color: #667eea;
-  text-decoration: none;
-  font-weight: 500;
-  transition: color 0.2s;
-}
-
-.agree-checkbox .link:hover {
-  color: #5a67d8;
-  text-decoration: underline;
-}
-
-.company-dialog :deep(.el-dialog) {
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.company-dialog :deep(.el-dialog__header) {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  padding: 20px 24px;
-}
-
-.company-dialog :deep(.el-dialog__title) {
-  color: white;
-  font-weight: 600;
+  :deep(.el-dialog__title) {
+    color: white;
+    font-weight: 600;
+  }
 }
 
 .dialog-content {
-  padding: 24px;
+  padding: $spacing-large;
   font-size: 16px;
   line-height: 1.6;
-  color: #374151;
+  color: $text-lighter;
 }
 
 .dialog-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  @include gradient-primary;
   border: none;
-  border-radius: 8px;
-  padding: 12px 24px;
+  border-radius: $border-radius-xs;
+  padding: 12px $spacing-large;
   font-weight: 500;
   transition: all 0.3s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
 }
 
-.dialog-btn:hover {
-  background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
-  transform: translateY(-1px);
-}
-
-/* 响应式设计 */
-@media (max-width: 480px) {
+// 响应式设计
+@include mobile-auth {
   .register-page {
     padding: 15px;
   }
 
   .register-container {
     max-width: 100%;
-    border-radius: 16px;
+    border-radius: $border-radius-medium;
   }
 
   .form-section {
-    padding: 24px;
+    padding: $spacing-large;
   }
 
   .form-header {
     flex-direction: column;
-    gap: 16px;
+    gap: $spacing-medium;
     text-align: center;
   }
 
@@ -652,7 +665,7 @@ const toPrivacy = () => {
   }
 
   .register-form :deep(.el-input__wrapper) {
-    padding: 7px 8px;
+    padding: 7px $spacing-small;
   }
 
   .register-button {
@@ -661,7 +674,7 @@ const toPrivacy = () => {
   }
 }
 
-/* 动画效果 */
+// 动画效果
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -671,41 +684,5 @@ const toPrivacy = () => {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.register-container {
-  animation: fadeInUp 0.6s ease-out;
-}
-
-.register-form :deep(.el-form-item) {
-  animation: fadeInUp 0.6s ease-out;
-  animation-fill-mode: both;
-}
-
-.register-form :deep(.el-form-item:nth-child(1)) {
-  animation-delay: 0.1s;
-}
-.register-form :deep(.el-form-item:nth-child(2)) {
-  animation-delay: 0.2s;
-}
-.register-form :deep(.el-form-item:nth-child(3)) {
-  animation-delay: 0.3s;
-}
-.register-form :deep(.el-form-item:nth-child(4)) {
-  animation-delay: 0.4s;
-}
-.register-form :deep(.el-form-item:nth-child(5)) {
-  animation-delay: 0.5s;
-}
-.register-form :deep(.el-form-item:nth-child(6)) {
-  animation-delay: 0.6s;
-}
-
-.register-button {
-  animation: fadeInUp 0.6s ease-out 0.7s both;
-}
-
-.agreement {
-  animation: fadeInUp 0.6s ease-out 0.8s both;
 }
 </style>
