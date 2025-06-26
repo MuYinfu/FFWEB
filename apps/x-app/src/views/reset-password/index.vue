@@ -229,7 +229,7 @@ const validateConfirmPassword = (
 ) => {
   if (value === '') {
     callback(new Error('请再次输入密码'));
-  } else if (value !== form.value.password) {
+  } else if (value !== resetForm.value.password) {
     callback(new Error('请确认两次输入的密码是否一致'));
   } else {
     callback();
