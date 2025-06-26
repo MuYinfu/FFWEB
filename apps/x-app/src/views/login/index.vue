@@ -17,6 +17,7 @@
                 v-model="form.email"
                 placeholder="请输入注册邮箱"
                 size="large"
+                maxlength="30"
               />
             </el-form-item>
 
@@ -27,6 +28,7 @@
                 placeholder="请输入密码"
                 size="large"
                 show-password
+                maxlength="30"
               />
             </el-form-item>
 
@@ -103,7 +105,7 @@ const userStore = useUserStore();
 const rules = {
   email: [
     { required: true, message: '请输入邮箱地址', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' },
+    { type: 'email', message: '请确认邮箱格式是否正确', trigger: 'blur' },
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },

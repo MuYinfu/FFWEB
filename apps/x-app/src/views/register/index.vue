@@ -25,6 +25,7 @@
                 v-model="form.company"
                 placeholder="请输入公司全称"
                 size="large"
+                maxlength="30"
               />
             </el-form-item>
 
@@ -33,6 +34,7 @@
                 v-model="form.email"
                 placeholder="请输入注册邮箱"
                 size="large"
+                maxlength="30"
               />
             </el-form-item>
 
@@ -41,6 +43,7 @@
                 v-model="form.phone"
                 placeholder="请输入手机号"
                 size="large"
+                maxlength="11"
               >
                 <template #prepend> +86 </template>
               </el-input>
@@ -53,6 +56,7 @@
                 placeholder="请输入密码"
                 size="large"
                 show-password
+                maxlength="20"
               />
             </el-form-item>
 
@@ -63,6 +67,7 @@
                 placeholder="请再次输入密码"
                 size="large"
                 show-password
+                maxlength="20"
               />
             </el-form-item>
 
@@ -71,6 +76,7 @@
                 v-model="form.captcha"
                 placeholder="请输入邮箱验证码"
                 size="large"
+                maxlength="6"
               >
                 <template #append>
                   <el-button
@@ -165,7 +171,53 @@ let timer: number | undefined;
 const companyExists = ref(false);
 const adminEmail = ref('111@163.com');
 
-// 确认密码验证器
+// 验证密码
+const validatePassword = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
+  if (value === '') {
+    callback(new Error('请输入密码'));
+    return;
+  }
+
+  // 长度校验：8-20个字符
+  if (value.length < 8 || value.length > 20) {
+    callback(new Error('密码长度必须为8-20个字符'));
+    return;
+  }
+
+  // 不能包含用户名（这里使用邮箱前缀作为用户名）
+  const username = form.value.email.split('@')[0];
+  if (username && value.toLowerCase().includes(username.toLowerCase())) {
+    callback(new Error('密码不能包含用户名'));
+    return;
+  }
+
+  // 只能包含大小写字母、数字以及标点符号（空格除外）
+  const validCharsRegex = /^[a-zA-Z0-9\p{P}]+$/u;
+  if (!validCharsRegex.test(value)) {
+    callback(new Error('密码只能包含大小写字母、数字以及标点符号'));
+    return;
+  }
+
+  // 至少包含2种字符类型
+  let typeCount = 0;
+  if (/[a-z]/.test(value)) typeCount++; // 小写字母
+  if (/[A-Z]/.test(value)) typeCount++; // 大写字母
+  if (/[0-9]/.test(value)) typeCount++; // 数字
+  if (/[\p{P}]/u.test(value)) typeCount++; // 标点符号
+
+  if (typeCount < 2) {
+    callback(new Error('密码至少包含字母、数字、标点符号中的2种'));
+    return;
+  }
+
+  callback();
+};
+
+// 验证确认密码
 const validateConfirmPassword = (
   _rule: unknown,
   value: string,
@@ -174,7 +226,7 @@ const validateConfirmPassword = (
   if (value === '') {
     callback(new Error('请再次输入密码'));
   } else if (value !== form.value.password) {
-    callback(new Error('两次输入的密码不一致'));
+    callback(new Error('请确认两次输入的密码是否一致'));
   } else {
     callback();
   }
@@ -184,26 +236,26 @@ const validateConfirmPassword = (
 const rules = {
   company: [{ required: true, message: '请输入公司全称', trigger: 'blur' }],
   email: [
-    { required: true, message: '请输入邮箱地址', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' },
+    { required: true, message: '请输入注册邮箱', trigger: 'blur' },
+    { type: 'email', message: '请确认邮箱格式是否正确', trigger: 'blur' },
   ],
   phone: [
     { required: true, message: '请输入手机号', trigger: 'blur' },
     {
       pattern: /^1[3-9]\d{9}$/,
-      message: '请输入正确的手机号格式',
+      message: '请确认手机号码是否正确',
       trigger: 'blur',
     },
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, message: '密码长度不能少于6位', trigger: 'blur' },
+    { validator: validatePassword, trigger: 'blur' },
   ],
   confirmPassword: [
     { required: true, message: '请再次输入密码', trigger: 'blur' },
     { validator: validateConfirmPassword, trigger: 'blur' },
   ],
-  captcha: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
+  captcha: [{ required: true, message: '请输入邮箱验证码', trigger: 'blur' }],
 };
 
 // 计算是否可以注册
