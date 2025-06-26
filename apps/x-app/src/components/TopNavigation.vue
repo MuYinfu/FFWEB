@@ -12,6 +12,19 @@
         <img src="../assets/image/logo.png" alt="" />
       </div>
       <div class="nav-title">趣领智言</div>
+
+      <!-- 一级路由导航 -->
+      <div class="primary-nav">
+        <div
+          v-for="route in primaryRoutes"
+          :key="route.name"
+          class="nav-item"
+          :class="{ active: isActiveRoute(route.path) }"
+          @click="navigateToRoute(route.path)"
+        >
+          <span class="nav-text">{{ route.meta?.title }}</span>
+        </div>
+      </div>
     </div>
     <div class="nav-right">
       <el-dropdown
@@ -45,6 +58,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import {
   Menu,
   InfoFilled,
@@ -53,7 +68,34 @@ import {
 } from '@element-plus/icons-vue';
 
 // 定义事件
-const emit = defineEmits(['toggle-side-nav']);
+const emit = defineEmits(['toggle-side-nav', 'primary-route-change']);
+
+const router = useRouter();
+const route = useRoute();
+
+// 获取一级路由
+const primaryRoutes = computed(() => {
+  return (
+    router
+      .getRoutes()
+      .find((r) => r.path === '/')
+      ?.children?.filter(
+        (child) =>
+          child.meta?.showInNav && child.children && child.children?.length > 0
+      ) || []
+  );
+});
+
+// 判断当前激活的路由
+const isActiveRoute = (routePath: string) => {
+  return route.path.startsWith(routePath);
+};
+
+// 导航到指定路由
+const navigateToRoute = (routePath: string) => {
+  router.push(routePath);
+  emit('primary-route-change', routePath);
+};
 
 const toggleSideNav = () => {
   emit('toggle-side-nav');
@@ -114,6 +156,44 @@ const handleMenuClick = (command: string) => {
   font-size: 18px;
   font-weight: 600;
   color: $text-dark;
+  margin-right: $spacing-xl;
+}
+
+.primary-nav {
+  @include flex-center;
+  gap: 0;
+  margin-left: $spacing-xl;
+
+  .nav-item {
+    @include flex-center;
+    gap: $spacing-xs;
+    padding: $spacing-medium $spacing-large;
+    cursor: pointer;
+    @include transition-smooth;
+    color: $text-medium;
+    font-size: 14px;
+    font-weight: 500;
+    position: relative;
+    border-bottom: 2px solid transparent;
+    margin-right: $spacing-medium;
+
+    &:hover {
+      color: $text-dark;
+    }
+
+    &.active {
+      color: $primary-color;
+      border-bottom-color: $primary-color;
+
+      .nav-icon {
+        color: $primary-color;
+      }
+    }
+
+    .nav-icon {
+      font-size: 16px;
+    }
+  }
 }
 
 .nav-right {

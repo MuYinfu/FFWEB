@@ -204,10 +204,10 @@ watch(() => route.path, checkAndExpand);
     }
 
     &.active {
-      color: rgba(0, 0, 0, 0.85);
+      color: $primary-color;
 
       .menu-icon {
-        color: rgba(0, 0, 0, 0.85);
+        color: $primary-color;
       }
     }
 

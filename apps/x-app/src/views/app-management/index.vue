@@ -250,6 +250,7 @@ $app-bg-lighter: #f9f9f9;
   background: $bg-white;
   border-radius: $border-radius-xs;
   overflow: hidden;
+  height: 100%;
 
   // 顶部tab区样式
   .top-tab-area {

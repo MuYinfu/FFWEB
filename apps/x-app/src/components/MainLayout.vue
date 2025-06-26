@@ -3,14 +3,17 @@
     class="main-layout"
     :class="{ collapsed: sideNavCollapsed, mobile: isMobile }"
   >
-    <TopNavigation @toggle-side-nav="handleToggleSideNav" />
+    <TopNavigation
+      @toggle-side-nav="handleToggleSideNav"
+      @primary-route-change="handlePrimaryRouteChange"
+    />
     <SideNavigation ref="sideNavRef" />
     <div class="main-content">
-      <div class="content-header">
-        <div class="breadcrumb">
-          <span class="breadcrumb-item">{{ currentPageTitle }}</span>
-        </div>
-      </div>
+      <!--      <div class="content-header">-->
+      <!--        <div class="breadcrumb">-->
+      <!--          <span class="breadcrumb-item">{{ currentPageTitle }}</span>-->
+      <!--        </div>-->
+      <!--      </div>-->
       <div class="content-body">
         <router-view />
       </div>
@@ -26,11 +29,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { useRoute } from 'vue-router';
+// import { useRoute } from 'vue-router';
 import TopNavigation from './TopNavigation.vue';
 import SideNavigation from './SideNavigation.vue';
 
-const route = useRoute();
+// const route = useRoute();
 
 const sideNavRef = ref();
 const isMobile = ref(false);
@@ -53,9 +56,9 @@ const sideNavCollapsed = computed(() => {
 });
 
 // 动态获取当前页面标题
-const currentPageTitle = computed(() => {
-  return route.meta?.title || '页面';
-});
+// const currentPageTitle = computed(() => {
+//   return route.meta?.title || '页面';
+// });
 
 const handleToggleSideNav = () => {
   if (sideNavRef.value) {
@@ -67,6 +70,11 @@ const handleCloseSideNav = () => {
   if (sideNavRef.value && isMobile.value) {
     sideNavRef.value.setCollapsed(true);
   }
+};
+
+const handlePrimaryRouteChange = (routePath: string) => {
+  // 当一级路由改变时，可以在这里添加额外的逻辑
+  console.log('Primary route changed to:', routePath);
 };
 
 onMounted(() => {
@@ -118,15 +126,12 @@ onUnmounted(() => {
 
 .content-body {
   padding: $spacing-large;
+  height: 100%;
 }
 
 // 响应式设计
 // 平板端
 @include tablet {
-  //.main-layout {
-  //  padding-left: $sidebar-collapsed-width;
-  //}
-
   .content-header {
     padding: 0 $spacing-medium;
   }

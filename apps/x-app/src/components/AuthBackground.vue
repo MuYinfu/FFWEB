@@ -12,12 +12,11 @@
 </script>
 
 <style scoped lang="scss">
-
 .auth-background {
   @include flex-center-all;
   width: 100%;
   height: 100vh;
-  background-image: url('@/assets/image/auth-bg.jpg');
+  background-image: url('@/assets/image/bg.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -28,6 +27,5 @@
   border-radius: $border-radius-small;
   box-shadow: $shadow-medium;
   backdrop-filter: $blur-light;
-  background: rgba(255, 255, 255, 0.95);
 }
 </style>

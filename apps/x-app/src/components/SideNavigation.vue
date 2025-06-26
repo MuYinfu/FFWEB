@@ -22,18 +22,31 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { type RouteRecordNormalized, useRouter } from 'vue-router';
+import { type RouteRecordNormalized, useRouter, useRoute } from 'vue-router';
 import { Fold, Expand } from '@element-plus/icons-vue';
 import NavMenuItem from './NavMenuItem.vue';
 
 const router = useRouter();
+const route = useRoute();
 const isCollapsed = ref(false);
 
-// 从路由配置中获取导航菜单
-const navMenus = computed(() => {
+// 获取当前激活的一级路由
+const currentPrimaryRoute = computed(() => {
   const mainRoute = router.getRoutes().find((r) => r.path === '/');
   if (mainRoute && mainRoute.children) {
-    return mainRoute.children.filter((child) => child.meta?.showInNav);
+    return mainRoute.children.find(child => 
+      child.meta?.showInNav && 
+      child.children && child.children?.length > 0 && 
+      route.path.startsWith(child.path)
+    );
+  }
+  return null;
+});
+
+// 从当前一级路由获取二三级菜单
+const navMenus = computed(() => {
+  if (currentPrimaryRoute.value && currentPrimaryRoute.value.children) {
+    return currentPrimaryRoute.value.children.filter((child) => child.meta?.showInNav);
   }
   return [];
 });
@@ -103,13 +116,6 @@ defineExpose({
 }
 
 // 响应式设计
-// 平板端自动收起
-@include tablet {
-  //.side-navigation {
-  //  width: $sidebar-collapsed-width;
-  //}
-}
-
 // 移动端样式
 @include mobile {
   .side-navigation {
