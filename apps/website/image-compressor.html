@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>图片压缩工具 - 趣领智言</title>
-    <link rel="stylesheet" href="styles/fonts.css" />
-    <link rel="stylesheet" href="styles/common.css" />
+    <link rel="stylesheet" href="/website/styles/fonts.css" />
+    <link rel="stylesheet" href="/website/styles/common.css" />
     <!-- 引入Vue3 CDN -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <!-- 引入图片压缩库 -->
@@ -378,7 +378,7 @@
         <div class="container">
           <div class="display-flex align-items-center">
             <div class="logo">
-              <img src="./image/logo.png" alt="" />趣领智言
+              <img src="/website/image/logo.png" alt="" />趣领智言
             </div>
             <div class="menu-toggle" @click="toggleMenu">
               <span></span>
@@ -608,7 +608,7 @@
 
           <!-- 空状态 -->
           <div class="empty-state" v-if="images.length === 0">
-            <img src="./image/logo.png" alt="上传图片" />
+            <img src="/website/image/logo.png" alt="上传图片" />
             <p>上传图片开始压缩</p>
           </div>
         </div>
@@ -628,7 +628,7 @@
             <div class="display-flex justify-content-center align-items-center">
               <span @click="jump('2')" class="yyzz"
                 ><img
-                  src="./image/guohui.png"
+                  src="/website/image/guohui.png"
                   alt=""
                 />京公网安备123456789号</span
               >
@@ -876,8 +876,8 @@
       </div>
     </div>
 
-    <script src="js/http.js"></script>
-    <script src="js/common.js"></script>
-    <script src="js/image-compressor.js"></script>
+    <script src="/website/js/http.js"></script>
+    <script src="/website/js/common.js"></script>
+    <script src="/website/js/image-compressor.js"></script>
   </body>
 </html>
