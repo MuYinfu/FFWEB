@@ -94,12 +94,18 @@
 
             <div class="agreement">
               <el-checkbox v-model="form.agree" class="agree-checkbox">
-                我已阅读并同意
-                <a href="javascript:void(0)" class="link" @click="toPrivacy"
-                  >趣领智言服务条款</a
+                我已阅读并同意趣领智言
+                <a
+                  href="javascript:void(0)"
+                  class="link"
+                  @click="toPrivacy('userAgreement')"
+                  >服务条款</a
                 >
                 及
-                <a href="javascript:void(0)" class="link" @click="toPrivacy"
+                <a
+                  href="javascript:void(0)"
+                  class="link"
+                  @click="toPrivacy('privacyPolicy')"
                   >隐私政策</a
                 >
               </el-checkbox>
@@ -338,13 +344,15 @@ const toLogin = () => {
   router.push('/login');
 };
 
-const toPrivacy = () => {
-  window.open('https://www.flowfusion.cn/website/privacy.html', '_blank');
+const toPrivacy = (tag: string = 'userAgreement') => {
+  window.open(
+    `https://www.flowfusion.cn/website/privacy.html?tag=${tag}`,
+    '_blank'
+  );
 };
 </script>
 
 <style scoped lang="scss">
-
 .register-page {
   min-height: 100vh;
   @include flex-center-all;

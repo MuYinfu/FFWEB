@@ -1,5 +1,6 @@
 // 初始化首页Vue应用
 document.addEventListener('DOMContentLoaded', () => {
+  const { createApp } = Vue;
   const app = createApp({
     data() {
       return {

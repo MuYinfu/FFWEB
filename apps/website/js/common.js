@@ -446,16 +446,19 @@ const createApp = (options) => {
             window.open('https://beian.mps.gov.cn/#/query/webSearch', '_blank');
             break;
           case '3':
-            window.open('https://www.flowfusion.cn/image/yyzz.png', '_blank');
+            window.open(
+              'https://www.flowfusion.cn/website/image/yyzz.png',
+              '_blank'
+            );
             break;
           case '4':
             window.open('./home.html');
             break;
           case '5':
-            window.open('register');
+            // window.open('register');
             break;
           case '6':
-            window.open('login');
+            // window.open('login');
             break;
           default:
             break;
