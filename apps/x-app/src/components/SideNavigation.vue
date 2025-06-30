@@ -13,7 +13,7 @@
       <el-button
         :icon="isCollapsed ? Expand : Fold"
         @click="toggleCollapse"
-        type="text"
+        link
         class="collapse-btn"
       />
     </div>

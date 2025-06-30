@@ -5,7 +5,7 @@
         class="menu-toggle"
         :icon="Menu"
         @click="toggleSideNav"
-        type="text"
+        link
         size="large"
       />
       <div class="logo">

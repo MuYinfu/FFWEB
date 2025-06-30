@@ -48,29 +48,7 @@ const router = createRouter({
               },
               path: '/app-management/sdk-list',
               name: 'SdkList',
-              redirect: '/app-management/sdk-list/ios',
-              children: [
-                {
-                  meta: {
-                    title: 'iOS',
-                    icon: List,
-                    showInNav: true,
-                  },
-                  name: 'SDKIOS',
-                  path: '/app-management/sdk-list/ios',
-                  component: () => import('../views/app-management/index.vue'),
-                },
-                {
-                  meta: {
-                    title: '安卓',
-                    icon: List,
-                    showInNav: true,
-                  },
-                  name: 'SDKANDROID',
-                  path: '/app-management/sdk-list/android',
-                  component: () => import('../views/app-management/index.vue'),
-                },
-              ],
+              component: () => import('../views/sdk-management/index.vue'),
             },
           ],
         },

@@ -57,7 +57,12 @@
     <!-- 操作区 -->
     <div class="operation-area">
       <div class="operation-controls">
-        <el-button type="primary" @click="searchApps">新建应用</el-button>
+        <el-button type="primary" @click="openCreateAppDrawer"
+          >新建应用</el-button
+        >
+        <el-button type="primary" @click="openCreateAppDrawer"
+          >信息下载</el-button
+        >
       </div>
     </div>
 
@@ -66,7 +71,7 @@
       <!-- 表格区域 -->
       <div class="table-section">
         <el-table :data="appList" class="app-table" style="width: 100%">
-          <el-table-column label="应用" min-width="200">
+          <el-table-column label="应用名称" min-width="120">
             <template #default="{ row }">
               <div class="app-info">
                 <div class="app-icon">
@@ -76,30 +81,31 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="type" label="类型" width="100" />
-          <el-table-column prop="os" label="OS" width="100" />
-          <el-table-column label="包名" min-width="200">
+          <el-table-column prop="type" label="应用类型" min-width="100" />
+          <el-table-column prop="os" label="OS" wmin-idth="100" />
+          <el-table-column label="包名" min-width="120">
             <template #default="{ row }">
               {{ row.packageName || '-' }}
             </template>
           </el-table-column>
-          <el-table-column prop="id" label="应用ID" min-width="200" />
+          <el-table-column prop="id" label="应用ID" min-width="120">
+            <template #default="{ row }">
+              <el-button link size="small" @click="viewApp(row)" type="primary"
+                >查看</el-button
+              >
+              <el-button link size="small" type="primary" @click="inputAppId(row)">输入应用ID</el-button>
+            </template>
+          </el-table-column>
           <el-table-column label="操作" width="300">
             <template #default="{ row }">
               <div class="app-actions">
-                <el-button type="text" size="small" @click="viewApp(row)"
-                  >查看</el-button
-                >
-                <el-button type="text" size="small" @click="deleteApp(row)"
+                <el-button link size="small" @click="deleteApp(row)"
                   >删除</el-button
                 >
-                <el-button type="text" size="small" @click="downloadSDK(row)"
+                <el-button link size="small" @click="downloadSDK(row)"
                   >SDK下载</el-button
                 >
-                <el-button
-                  type="text"
-                  size="small"
-                  @click="integrationGuide(row)"
+                <el-button link size="small" @click="integrationGuide(row)"
                   >集成方式</el-button
                 >
               </div>
@@ -120,17 +126,44 @@
         />
       </div>
     </div>
+
+    <!-- 新建应用抽屉 -->
+    <CreateAppDrawer
+      v-model="createAppDrawerVisible"
+      @success="handleCreateAppSuccess"
+    />
+
+    <!-- 查看应用抽屉 -->
+    <ViewAppDrawer
+      v-model="viewAppDrawerVisible"
+      :appId="selectedAppId"
+      @update:visible="viewAppDrawerVisible = $event"
+    />
+
+    <!-- 输入应用ID抽屉 -->
+    <InputAppDrawer
+      v-model="inputAppDrawerVisible"
+      :appId="selectedAppId"
+      @confirm="handleInputAppIdConfirm"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import CreateAppDrawer from './components/CreateAppDrawer.vue';
+import ViewAppDrawer from './components/ViewAppDrawer.vue';
+import InputAppDrawer from './components/InputAppDrawer.vue';
 
 const activeTab = ref('china');
 const currentPage = ref(1);
 const pageSize = ref(10);
 const total = ref(0);
+const createAppDrawerVisible = ref(false);
+const viewAppDrawerVisible = ref(false);
+const inputAppDrawerVisible = ref(false);
+const selectedAppId = ref('');
 
 const searchForm = reactive({
   appName: '',
@@ -182,19 +215,38 @@ const searchApps = () => {
   ElMessage.success('搜索功能待实现');
 };
 
-const viewApp = (app: any) => {
-  ElMessage.info(`查看应用: ${app.name}`);
+const viewApp = (app: { id: string; name: string }) => {
+  selectedAppId.value = app.id;
+  viewAppDrawerVisible.value = true;
 };
 
-const deleteApp = (app: any) => {
-  ElMessage.warning(`删除应用: ${app.name}`);
+const inputAppId = (app: { id: string; name: string }) => {
+  selectedAppId.value = app.id;
+  inputAppDrawerVisible.value = true;
 };
 
-const downloadSDK = (app: any) => {
+const deleteApp = (app: { name: string }) => {
+  // ElMessage.warning(`删除应用: ${app.name}`);
+
+  ElMessageBox.confirm(
+    `确定删除应用: ${app.name} 吗？删除后，平台将不再记录该应用相关。历史数据将会保留，如需查看历史数据，请联系平台管理员。”`,
+    '应用删除',
+    {
+      type: 'warning',
+      showCancelButton: true,
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+    }
+  ).then(() => {
+    ElMessage.success(`删除应用: ${app.name}`);
+  });
+};
+
+const downloadSDK = (app: { name: string }) => {
   ElMessage.info(`下载SDK: ${app.name}`);
 };
 
-const integrationGuide = (app: any) => {
+const integrationGuide = (app: { name: string }) => {
   ElMessage.info(`集成方式: ${app.name}`);
 };
 
@@ -204,6 +256,27 @@ const handleSizeChange = (size: number) => {
 
 const handleCurrentChange = (page: number) => {
   currentPage.value = page;
+};
+
+// 打开新建应用抽屉
+const openCreateAppDrawer = () => {
+  createAppDrawerVisible.value = true;
+};
+
+// 处理创建应用成功
+const handleCreateAppSuccess = (appData: any) => {
+  // 这里可以刷新应用列表或添加新应用到列表中
+  ElMessage.success(`应用 "${appData.appName}" 创建成功`);
+  // 可以调用API刷新列表
+  // loadAppList();
+};
+
+// 处理输入应用ID确认
+const handleInputAppIdConfirm = (formData: any) => {
+  // 这里可以调用API保存应用ID信息
+  console.log('保存应用ID信息:', formData);
+  // 可以调用API保存数据
+  // saveAppIdInfo(selectedAppId.value, formData);
 };
 
 onMounted(() => {
@@ -302,7 +375,7 @@ $app-bg-lighter: #f9f9f9;
       }
 
       .filter-select {
-        width: 150px;
+        width: 200px;
       }
     }
   }
