@@ -53,8 +53,8 @@
               placement="bottom-start"
               :disabled="appData.appsFlyer.devKey.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.appsFlyer.devKey)
+              <span class="id-value ellipsis-text">{{
+                appData.appsFlyer.devKey
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{ appData.appsFlyer.devKey }}</span>
@@ -82,8 +82,8 @@
               placement="bottom-start"
               :disabled="appData.facebook.appId.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.facebook.appId)
+              <span class="id-value ellipsis-text">{{
+                appData.facebook.appId
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{ appData.facebook.appId }}</span>
@@ -106,8 +106,8 @@
               placement="bottom-start"
               :disabled="appData.facebook.token.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.facebook.token)
+              <span class="id-value ellipsis-text">{{
+                appData.facebook.token
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{ appData.facebook.token }}</span>
@@ -133,8 +133,8 @@
               placement="bottom-start"
               :disabled="appData.facebook.installReferrerKey.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.facebook.installReferrerKey)
+              <span class="id-value ellipsis-text">{{
+                appData.facebook.installReferrerKey
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{
@@ -164,7 +164,9 @@
               placement="bottom-start"
               :disabled="appData.max.sdkKey.length <= 5"
             >
-              <span class="id-value">{{ truncateId(appData.max.sdkKey) }}</span>
+              <span class="id-value ellipsis-text">{{
+                appData.max.sdkKey
+              }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{ appData.max.sdkKey }}</span>
             <el-button
@@ -188,8 +190,8 @@
               placement="bottom-start"
               :disabled="appData.max.rewardUnitId.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.max.rewardUnitId)
+              <span class="id-value ellipsis-text">{{
+                appData.max.rewardUnitId
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{ appData.max.rewardUnitId }}</span>
@@ -215,8 +217,8 @@
               placement="bottom-start"
               :disabled="appData.max.interstitialUnitId.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.max.interstitialUnitId)
+              <span class="id-value ellipsis-text">{{
+                appData.max.interstitialUnitId
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{
@@ -243,8 +245,8 @@
               placement="bottom-start"
               :disabled="appData.max.bannerUnitId.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.max.bannerUnitId)
+              <span class="id-value ellipsis-text">{{
+                appData.max.bannerUnitId
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{ appData.max.bannerUnitId }}</span>
@@ -269,8 +271,8 @@
               placement="bottom-start"
               :disabled="appData.max.nativeUnitId.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.max.nativeUnitId)
+              <span class="id-value ellipsis-text">{{
+                appData.max.nativeUnitId
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{ appData.max.nativeUnitId }}</span>
@@ -293,8 +295,8 @@
               placement="bottom-start"
               :disabled="appData.max.admobAppId.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.max.admobAppId)
+              <span class="id-value ellipsis-text">{{
+                appData.max.admobAppId
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{ appData.max.admobAppId }}</span>
@@ -325,8 +327,8 @@
               placement="bottom-start"
               :disabled="appData.gameAnalytics.gameKey.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.gameAnalytics.gameKey)
+              <span class="id-value ellipsis-text">{{
+                appData.gameAnalytics.gameKey
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{
@@ -354,8 +356,8 @@
               placement="bottom-start"
               :disabled="appData.gameAnalytics.secretKey.length <= 5"
             >
-              <span class="id-value">{{
-                truncateId(appData.gameAnalytics.secretKey)
+              <span class="id-value ellipsis-text">{{
+                appData.gameAnalytics.secretKey
               }}</span>
             </el-tooltip>
             <span v-else class="id-value">{{
@@ -451,14 +453,6 @@ const visible = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
 });
-
-// 截断ID显示
-const truncateId = (id: string): string => {
-  if (!id || id === '-' || id.length <= 5) {
-    return id;
-  }
-  return id.substring(0, 5) + '...';
-};
 
 // 复制到剪贴板
 const copyToClipboard = async (text: string) => {
