@@ -115,7 +115,6 @@ const router = createRouter({
               path: '/system/profile',
               name: 'UserProfile',
               redirect: '/system/profile/account',
-              component: () => import('../views/app-management/index.vue'),
               children: [
                 {
                   meta: {
@@ -125,7 +124,7 @@ const router = createRouter({
                   },
                   path: '/system/profile/account',
                   name: 'AccountInfo',
-                  component: () => import('../views/app-management/index.vue'),
+                  component: () => import('../views/profile/account-info.vue'),
                 },
                 {
                   meta: {
@@ -135,7 +134,7 @@ const router = createRouter({
                   },
                   path: '/system/profile/password',
                   name: 'PasswordManagement',
-                  component: () => import('../views/app-management/index.vue'),
+                  component: () => import('../views/profile/password-management.vue'),
                 },
               ],
             },

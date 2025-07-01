@@ -799,38 +799,41 @@ const handleConfirm = () => {
 </script>
 
 <style scoped lang="scss">
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
 .custom-drawer-header {
-  display: flex;
+  @include display-flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: $spacing-large;
+  border-bottom: 1px solid $border-color;
   margin-bottom: 0;
-  background: #fff;
+  background: $bg-white;
 
   .drawer-title {
     font-size: 18px;
     font-weight: 600;
-    color: #303133;
+    color: $text-dark;
   }
 
   .close-button {
-    padding: 8px;
+    padding: $spacing-small;
 
     &:hover {
-      background-color: #f5f7fa;
-      border-radius: 4px;
+      background-color: $bg-hover;
+      border-radius: $border-radius-tiny;
     }
   }
 }
 
 .drawer-content {
-  padding: 20px;
+  padding: $spacing-large;
   overflow-y: auto;
 }
 
 .platform-section {
-  margin-bottom: 32px;
+  margin-bottom: $spacing-xxxl;
 
   &:last-child {
     margin-bottom: 0;
@@ -840,24 +843,24 @@ const handleConfirm = () => {
 .platform-title {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
-  margin: 0 0 16px 0;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #e4e7ed;
+  color: $text-dark;
+  margin: 0 0 $spacing-large 0;
+  padding-bottom: $spacing-small;
+  border-bottom: 1px solid $border-color;
 }
 
 // 应用信息样式
 .app-info {
   .app-info-item {
-    display: flex;
+    @include display-flex;
     align-items: center;
-    gap: 16px;
+    gap: $spacing-large;
   }
 
   .app-icon {
     width: 60px;
     height: 60px;
-    border-radius: 12px;
+    border-radius: $border-radius-small;
     overflow: hidden;
     flex-shrink: 0;
 
@@ -875,29 +878,29 @@ const handleConfirm = () => {
   .app-name {
     font-size: 16px;
     font-weight: 600;
-    color: #303133;
-    margin-bottom: 8px;
+    color: $text-dark;
+    margin-bottom: $spacing-small;
   }
 
   .app-meta {
-    display: flex;
-    gap: 16px;
+    @include display-flex;
+    gap: $spacing-large;
     font-size: 14px;
-    color: #606266;
+    color: $text-medium;
 
     .app-type,
     .app-os {
-      padding: 2px 8px;
-      background: #f0f2f5;
-      border-radius: 4px;
+      padding: 2px $spacing-small;
+      background: $bg-light;
+      border-radius: $border-radius-tiny;
     }
   }
 }
 
 .id-item {
-  display: flex;
+  @include display-flex;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: $spacing-large;
 
   &:last-child {
     margin-bottom: 0;
@@ -907,21 +910,21 @@ const handleConfirm = () => {
 .id-label {
   width: 200px;
   font-size: 14px;
-  color: #606266;
+  color: $text-medium;
   flex-shrink: 0;
 }
 
 .id-value-container {
-  display: flex;
+  @include display-flex;
   align-items: center;
-  gap: 12px;
+  gap: $spacing-medium;
   flex: 1;
   justify-content: space-between;
   min-width: 0;
 
   .id-value {
     flex: 1;
-    margin-right: 12px;
+    margin-right: $spacing-medium;
     min-width: 0;
   }
 
@@ -933,26 +936,24 @@ const handleConfirm = () => {
 
 .id-value {
   font-size: 14px;
-  color: #303133;
+  color: $text-dark;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
 
   &.ellipsis-text {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    @include text-ellipsis;
     max-width: 100%;
     display: inline-block;
   }
 
   &.placeholder {
-    color: #c0c4cc;
+    color: $text-placeholder;
     font-style: italic;
   }
 }
 
 .edit-button {
   font-size: 12px;
-  padding: 4px 8px;
+  padding: $border-radius-tiny $spacing-small;
   height: 24px;
   flex-shrink: 0;
 }
@@ -960,9 +961,9 @@ const handleConfirm = () => {
 // ADN样式
 .adn-container {
   .el-checkbox-group {
-    display: flex;
+    @include display-flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: $spacing-large;
   }
 
   .adn-checkbox {
@@ -973,12 +974,12 @@ const handleConfirm = () => {
 
 // 底部按钮
 .drawer-footer {
-  display: flex;
+  @include display-flex;
   justify-content: flex-end;
-  gap: 12px;
-  padding: 20px 24px 0 24px;
-  border-top: 1px solid #e4e7ed;
-  background: #fff;
+  gap: $spacing-medium;
+  padding: $spacing-large $spacing-xl 0 $spacing-xl;
+  border-top: 1px solid $border-color;
+  background: $bg-white;
 }
 
 :deep(.el-drawer__header) {

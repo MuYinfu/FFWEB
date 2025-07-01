@@ -484,38 +484,41 @@ const handleClose = () => {
 </script>
 
 <style scoped lang="scss">
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
 .custom-drawer-header {
-  display: flex;
+  @include display-flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: $spacing-large;
+  border-bottom: 1px solid $border-color;
   margin-bottom: 0;
-  background: #fff;
+  background: $bg-white;
 
   .drawer-title {
     font-size: 18px;
     font-weight: 600;
-    color: #303133;
+    color: $text-dark;
   }
 
   .close-button {
-    padding: 8px;
+    padding: $spacing-small;
 
     &:hover {
-      background-color: #f5f7fa;
-      border-radius: 4px;
+      background-color: $bg-hover;
+      border-radius: $border-radius-tiny;
     }
   }
 }
 
 .drawer-content {
-  padding: 20px;
+  padding: $spacing-large;
   overflow-y: auto;
 }
 
 .platform-section {
-  margin-bottom: 32px;
+  margin-bottom: $spacing-xxxl;
 
   &:last-child {
     margin-bottom: 0;
@@ -525,16 +528,16 @@ const handleClose = () => {
 .platform-title {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
-  margin: 0 0 16px 0;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #e4e7ed;
+  color: $text-dark;
+  margin: 0 0 $spacing-large 0;
+  padding-bottom: $spacing-small;
+  border-bottom: 1px solid $border-color;
 }
 
 .id-item {
-  display: flex;
+  @include display-flex;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: $spacing-large;
 
   &:last-child {
     margin-bottom: 0;
@@ -544,21 +547,21 @@ const handleClose = () => {
 .id-label {
   width: 200px;
   font-size: 14px;
-  color: #606266;
+  color: $text-medium;
   flex-shrink: 0;
 }
 
 .id-value-container {
-  display: flex;
+  @include display-flex;
   align-items: center;
-  gap: 12px;
+  gap: $spacing-medium;
   flex: 1;
   justify-content: space-between;
   min-width: 0;
 
   .id-value {
     flex: 1;
-    margin-right: 12px;
+    margin-right: $spacing-medium;
     min-width: 0;
   }
 
@@ -570,7 +573,7 @@ const handleClose = () => {
 
 .id-value {
   font-size: 14px;
-  color: #303133;
+  color: $text-dark;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
 
   &.full-text {
@@ -578,9 +581,7 @@ const handleClose = () => {
   }
 
   &.ellipsis-text {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    @include text-ellipsis;
     max-width: 100%;
     display: inline-block;
   }
@@ -588,15 +589,15 @@ const handleClose = () => {
 
 .copy-button {
   font-size: 12px;
-  padding: 4px 8px;
+  padding: $border-radius-tiny $spacing-small;
   height: 24px;
   flex-shrink: 0;
 }
 
 .adn-container {
-  display: flex;
+  @include display-flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: $spacing-small;
 }
 
 .adn-tag {
