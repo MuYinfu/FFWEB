@@ -98,7 +98,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
-import { Check, Close, InfoFilled } from '@element-plus/icons-vue';
+import { Check, Close } from '@element-plus/icons-vue';
 
 interface PasswordFormData {
   currentPassword: string;
@@ -131,7 +131,11 @@ const isPasswordValid = computed(() => {
 });
 
 // 自定义验证规则
-const validateCurrentPassword = (rule: any, value: string, callback: any) => {
+const validateCurrentPassword = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
   if (!value) {
     callback(new Error('请输入当前密码'));
   } else {
@@ -139,7 +143,11 @@ const validateCurrentPassword = (rule: any, value: string, callback: any) => {
   }
 };
 
-const validateNewPassword = (rule: any, value: string, callback: any) => {
+const validateNewPassword = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
   if (!value) {
     callback(new Error('请输入新密码'));
   } else if (!isPasswordValid.value) {
@@ -155,7 +163,11 @@ const validateNewPassword = (rule: any, value: string, callback: any) => {
   }
 };
 
-const validateConfirmPassword = (rule: any, value: string, callback: any) => {
+const validateConfirmPassword = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
   if (!value) {
     callback(new Error('请确认新密码'));
   } else if (value !== formData.newPassword) {
