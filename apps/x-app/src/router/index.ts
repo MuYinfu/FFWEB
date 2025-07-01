@@ -4,12 +4,14 @@ import {
   Grid,
   TrendCharts,
   DataAnalysis,
-  List,
   Setting,
   User,
   Filter,
-  UserFilled,
-  Lock,
+  Management,
+  Monitor,
+  Avatar,
+  Key,
+  Cpu,
 } from '@element-plus/icons-vue';
 
 const router = createRouter({
@@ -23,7 +25,7 @@ const router = createRouter({
         {
           meta: {
             title: '应用管理',
-            icon: Grid,
+            icon: Management,
             showInNav: true,
           },
           path: '/app-management',
@@ -33,7 +35,7 @@ const router = createRouter({
             {
               meta: {
                 title: '应用列表',
-                icon: List,
+                icon: Grid,
                 showInNav: true,
               },
               path: '/app-management/app-list',
@@ -43,11 +45,11 @@ const router = createRouter({
             {
               meta: {
                 title: 'SDK管理',
-                icon: Setting,
+                icon: Cpu,
                 showInNav: true,
               },
-              path: '/app-management/sdk-list',
-              name: 'SdkList',
+              path: '/app-management/sdk-management',
+              name: 'SdkManagement',
               component: () => import('../views/sdk-management/index.vue'),
             },
           ],
@@ -55,7 +57,7 @@ const router = createRouter({
         {
           meta: {
             title: '数据分析',
-            icon: TrendCharts,
+            icon: DataAnalysis,
             showInNav: true,
           },
           path: '/data-analysis',
@@ -69,17 +71,17 @@ const router = createRouter({
                 showInNav: true,
               },
               path: '/data-analysis/growth',
-              name: 'DataGrowth',
+              name: 'GrowthAnalysis',
               component: () => import('../views/app-management/index.vue'),
             },
             {
               meta: {
                 title: '用户行为',
-                icon: User,
+                icon: Monitor,
                 showInNav: true,
               },
-              path: '/data-analysis/behavior',
-              name: 'UserBehavior',
+              path: '/data-analysis/user-behavior',
+              name: 'UserBehaviorAnalysis',
               component: () => import('../views/app-management/index.vue'),
             },
             {
@@ -88,8 +90,8 @@ const router = createRouter({
                 icon: Filter,
                 showInNav: true,
               },
-              path: '/data-analysis/funnel',
-              name: 'ConversionFunnel',
+              path: '/data-analysis/conversion-funnel',
+              name: 'ConversionFunnelAnalysis',
               component: () => import('../views/app-management/index.vue'),
             },
           ],
@@ -97,32 +99,55 @@ const router = createRouter({
         {
           meta: {
             title: '系统管理',
-            icon: DataAnalysis,
+            icon: Setting,
             showInNav: true,
           },
           path: '/system',
-          name: 'System',
-          redirect: '/system/users',
+          name: 'SystemManagement',
+          redirect: '/system/profile',
           children: [
             {
               meta: {
-                title: '用户管理',
-                icon: UserFilled,
+                title: '个人中心',
+                icon: Avatar,
                 showInNav: true,
               },
-              path: '/system/users',
-              name: 'UserManagement',
+              path: '/system/profile',
+              name: 'UserProfile',
+              redirect: '/system/profile/account',
               component: () => import('../views/app-management/index.vue'),
+              children: [
+                {
+                  meta: {
+                    title: '账号信息',
+                    icon: User,
+                    showInNav: true,
+                  },
+                  path: '/system/profile/account',
+                  name: 'AccountInfo',
+                  component: () => import('../views/app-management/index.vue'),
+                },
+                {
+                  meta: {
+                    title: '密码管理',
+                    icon: Key,
+                    showInNav: true,
+                  },
+                  path: '/system/profile/password',
+                  name: 'PasswordManagement',
+                  component: () => import('../views/app-management/index.vue'),
+                },
+              ],
             },
             {
               meta: {
-                title: '权限管理',
-                icon: Lock,
+                title: '团队管理',
+                icon: User,
                 showInNav: true,
               },
-              path: '/system/permissions',
-              name: 'PermissionManagement',
-              component: () => import('../views/app-management/index.vue'),
+              path: '/system/team',
+              name: 'TeamManagement',
+              component: () => import('../views/team-management/index.vue'),
             },
           ],
         },

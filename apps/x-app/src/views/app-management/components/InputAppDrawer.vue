@@ -534,7 +534,7 @@
             <el-input
               v-if="editingFields.gameAnalyticsGameKey"
               v-model="formData.gameAnalytics.gameKey"
-              placeholder="请输入GameAnalytics Game Key"
+              placeholder="请输入Game Analytics Game Key"
               maxlength="50"
               show-word-limit
               @focus="handleFieldFocus('gameAnalyticsGameKey')"
@@ -564,7 +564,7 @@
               <el-input
                 v-else
                 v-model="formData.gameAnalytics.gameKey"
-                placeholder="请输入GameAnalytics Game Key"
+                placeholder="请输入Game Analytics Game Key"
                 maxlength="50"
                 show-word-limit
                 @focus="handleFieldFocus('gameAnalyticsGameKey')"
@@ -580,7 +580,7 @@
             <el-input
               v-if="editingFields.gameAnalyticsSecretKey"
               v-model="formData.gameAnalytics.secretKey"
-              placeholder="请输入GameAnalytics Secret Key"
+              placeholder="请输入Game Analytics Secret Key"
               maxlength="50"
               show-word-limit
               @focus="handleFieldFocus('gameAnalyticsSecretKey')"
@@ -610,7 +610,7 @@
               <el-input
                 v-else
                 v-model="formData.gameAnalytics.secretKey"
-                placeholder="请输入GameAnalytics Secret Key"
+                placeholder="请输入Game Analytics Secret Key"
                 maxlength="50"
                 show-word-limit
                 @focus="handleFieldFocus('gameAnalyticsSecretKey')"
@@ -630,7 +630,7 @@
             <el-checkbox
               v-for="adn in availableADNs"
               :key="adn.value"
-              :value="adn.value"
+              :label="adn.value"
               class="adn-checkbox"
             >
               {{ adn.label }}
@@ -654,6 +654,7 @@
 import { reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
+import type { AppIdFormData } from '@/types/app';
 
 interface Props {
   modelValue: boolean;
@@ -662,7 +663,7 @@ interface Props {
 
 interface Emits {
   (e: 'update:modelValue', value: boolean): void;
-  (e: 'confirm', data: unknown): void;
+  (e: 'confirm', data: AppIdFormData): void;
 }
 
 const props = defineProps<Props>();
@@ -677,7 +678,7 @@ const appInfo = reactive({
 });
 
 // 表单数据
-const formData = reactive({
+const formData = reactive<AppIdFormData>({
   appsFlyer: {
     appId: 'id520754701', // 从创建应用时获取
     devKey: '',

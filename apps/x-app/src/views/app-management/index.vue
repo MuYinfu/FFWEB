@@ -5,15 +5,15 @@
       <div class="tabs">
         <div
           class="tab"
-          :class="{ active: activeTab === 'china' }"
-          @click="setActiveTab('china')"
+          :class="{ active: activeTab === RegionTab.CHINA }"
+          @click="setActiveTab(RegionTab.CHINA)"
         >
           中国
         </div>
         <div
           class="tab"
-          :class="{ active: activeTab === 'overseas' }"
-          @click="setActiveTab('overseas')"
+          :class="{ active: activeTab === RegionTab.OVERSEAS }"
+          @click="setActiveTab(RegionTab.OVERSEAS)"
         >
           海外
         </div>
@@ -34,8 +34,8 @@
           class="filter-select"
         >
           <el-option label="全部" value="" />
-          <el-option label="iOS" value="ios" />
-          <el-option label="Android" value="android" />
+          <el-option label="iOS" :value="AppType.IOS" />
+          <el-option label="Android" :value="AppType.ANDROID" />
         </el-select>
         <el-select
           v-model="searchForm.os"
@@ -43,8 +43,8 @@
           class="filter-select"
         >
           <el-option label="全部" value="" />
-          <el-option label="iOS" value="ios" />
-          <el-option label="Android" value="android" />
+          <el-option label="iOS" :value="OSType.IOS" />
+          <el-option label="Android" :value="OSType.ANDROID" />
         </el-select>
         <el-input
           v-model="searchForm.packageName"
@@ -82,7 +82,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="type" label="应用类型" min-width="100" />
-          <el-table-column prop="os" label="OS" wmin-idth="100" />
+          <el-table-column prop="os" label="OS" min-width="100" />
           <el-table-column label="包名" min-width="120">
             <template #default="{ row }">
               {{ row.packageName || '-' }}
@@ -155,8 +155,10 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateAppDrawer from './components/CreateAppDrawer.vue';
 import ViewAppDrawer from './components/ViewAppDrawer.vue';
 import InputAppDrawer from './components/InputAppDrawer.vue';
+import { AppType, OSType, RegionTab } from '@/types/app';
+import type { App, AppSearchForm, CreateAppFormData, AppIdFormData } from '@/types/app';
 
-const activeTab = ref('china');
+const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
 const pageSize = ref(10);
 const total = ref(0);
@@ -165,67 +167,65 @@ const viewAppDrawerVisible = ref(false);
 const inputAppDrawerVisible = ref(false);
 const selectedAppId = ref('');
 
-const searchForm = reactive({
+const searchForm = reactive<AppSearchForm>({
   appName: '',
   appType: '',
   os: '',
   packageName: '',
 });
 
-const appList = ref([
+const appList = ref<App[]>([
   {
     id: 'id520754701',
     name: '小说阅读',
-    type: 'iOS',
-    os: 'iOS',
+    type: AppType.IOS,
+    os: OSType.IOS,
     packageName: '',
     icon: '/src/assets/image/app-icon.svg',
   },
   {
     id: 'com.starttoday.android.wear',
     name: '小说阅读',
-    type: 'Android',
-    os: 'Android',
+    type: AppType.ANDROID,
+    os: OSType.ANDROID,
     packageName: 'com.starttoday.android.wear',
     icon: '/src/assets/image/app-icon.svg',
   },
   {
     id: 'id520754701',
     name: '小说阅读',
-    type: 'iOS',
-    os: 'iOS',
+    type: AppType.IOS,
+    os: OSType.IOS,
     packageName: '',
     icon: '/src/assets/image/app-icon.svg',
   },
   {
     id: 'com.starttoday.android.wear',
     name: '小说阅读',
-    type: 'Android',
-    os: 'Android',
+    type: AppType.ANDROID,
+    os: OSType.ANDROID,
     packageName: 'com.starttoday.android.wear',
     icon: '/src/assets/image/app-icon.svg',
   },
 ]);
 
-const setActiveTab = (tab: string) => {
+const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
 };
 
-const searchApps = () => {
-  ElMessage.success('搜索功能待实现');
-};
 
-const viewApp = (app: { id: string; name: string }) => {
+
+const viewApp = (app: App) => {
   selectedAppId.value = app.id;
   viewAppDrawerVisible.value = true;
 };
 
-const inputAppId = (app: { id: string; name: string }) => {
+const inputAppId = (app: App) => {
   selectedAppId.value = app.id;
   inputAppDrawerVisible.value = true;
 };
 
-const deleteApp = (app: { name: string }) => {
+const deleteApp = (app: App) => {
   // ElMessage.warning(`删除应用: ${app.name}`);
 
   ElMessageBox.confirm(
@@ -242,11 +242,11 @@ const deleteApp = (app: { name: string }) => {
   });
 };
 
-const downloadSDK = (app: { name: string }) => {
+const downloadSDK = (app: App) => {
   ElMessage.info(`下载SDK: ${app.name}`);
 };
 
-const integrationGuide = (app: { name: string }) => {
+const integrationGuide = (app: App) => {
   ElMessage.info(`集成方式: ${app.name}`);
 };
 
@@ -264,17 +264,27 @@ const openCreateAppDrawer = () => {
 };
 
 // 处理创建应用成功
-const handleCreateAppSuccess = (appData: any) => {
-  // 这里可以刷新应用列表或添加新应用到列表中
+const handleCreateAppSuccess = (appData: CreateAppFormData) => {
+  // 添加新应用到列表
+  const newApp: App = {
+    id: Date.now().toString(),
+    name: appData.appName,
+    type: appData.appType,
+    os: appData.os,
+    packageName: appData.packageName,
+    icon: appData.icon || '/src/assets/image/app-icon.svg',
+    createTime: new Date().toISOString(),
+  };
+  appList.value.unshift(newApp);
+  total.value = appList.value.length;
   ElMessage.success(`应用 "${appData.appName}" 创建成功`);
-  // 可以调用API刷新列表
-  // loadAppList();
 };
 
 // 处理输入应用ID确认
-const handleInputAppIdConfirm = (formData: any) => {
+const handleInputAppIdConfirm = (formData: AppIdFormData) => {
   // 这里可以调用API保存应用ID信息
   console.log('保存应用ID信息:', formData);
+  ElMessage.success('应用ID信息保存成功');
   // 可以调用API保存数据
   // saveAppIdInfo(selectedAppId.value, formData);
 };

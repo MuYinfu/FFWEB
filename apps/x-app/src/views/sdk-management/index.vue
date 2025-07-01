@@ -5,15 +5,15 @@
       <div class="tabs">
         <div
           class="tab"
-          :class="{ active: activeTab === 'china' }"
-          @click="setActiveTab('china')"
+          :class="{ active: activeTab === RegionTab.CHINA }"
+          @click="setActiveTab(RegionTab.CHINA)"
         >
           中国
         </div>
         <div
           class="tab"
-          :class="{ active: activeTab === 'overseas' }"
-          @click="setActiveTab('overseas')"
+          :class="{ active: activeTab === RegionTab.OVERSEAS }"
+          @click="setActiveTab(RegionTab.OVERSEAS)"
         >
           海外
         </div>
@@ -35,8 +35,8 @@
           class="filter-select"
           clearable
         >
-          <el-option label="iOS" value="iOS" />
-          <el-option label="Android" value="Android" />
+          <el-option label="iOS" :value="OSType.IOS" />
+          <el-option label="Android" :value="OSType.ANDROID" />
         </el-select>
         <el-select
           v-model="searchForm.status"
@@ -44,8 +44,8 @@
           class="filter-select"
           clearable
         >
-          <el-option label="上线" value="online" />
-          <el-option label="下线" value="offline" />
+          <el-option label="上线" :value="SDKStatus.ONLINE" />
+          <el-option label="下线" :value="SDKStatus.OFFLINE" />
         </el-select>
         <el-button type="primary" @click="searchSDKs">搜索</el-button>
       </div>
@@ -63,13 +63,23 @@
       <!-- 表格区域 -->
       <div class="table-section">
         <el-table :data="sdkList" style="width: 100%">
-          <el-table-column prop="region" label="国家地区" min-width="120" />
+          <el-table-column prop="region" label="国家地区" min-width="120">
+            <template #default="{ row }">
+              <el-tag
+                :type="row.region === RegionTab.CHINA ? 'primary' : 'success'"
+              >
+                {{ row.region === RegionTab.CHINA ? '中国' : '海外' }}
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column prop="os" label="OS" min-width="120" />
           <el-table-column prop="version" label="SDK版本号" min-width="120" />
           <el-table-column prop="status" label="状态" min-width="120">
             <template #default="{ row }">
-              <el-tag :type="row.status === 'online' ? 'success' : 'danger'">
-                {{ row.status === 'online' ? '上线' : '下线' }}
+              <el-tag
+                :type="row.status === SDKStatus.ONLINE ? 'success' : 'danger'"
+              >
+                {{ row.status === SDKStatus.ONLINE ? '上线' : '下线' }}
               </el-tag>
             </template>
           </el-table-column>
@@ -110,51 +120,57 @@
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import CreateSDKDrawer from './components/CreateSDKDrawer.vue';
+import {
+  SDKStatus,
+  OSType,
+  RegionTab,
+  type SDK,
+  type SDKSearchForm,
+  type CreateSDKFormData,
+} from '@/types/sdk';
 
-const activeTab = ref('china');
+const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
 const pageSize = ref(10);
 const total = ref(0);
 const createSDKDrawerVisible = ref(false);
 
-const searchForm = reactive({
+// 搜索表单
+const searchForm = reactive<SDKSearchForm>({
   version: '',
   os: '',
   status: '',
 });
 
-const sdkList = ref([
+// SDK列表数据
+const sdkList = ref<SDK[]>([
   {
-    id: 1,
-    region: '海外',
-    os: 'iOS',
-    version: '0.9',
-    status: 'online',
-  },
-  {
-    id: 2,
-    region: '海外',
-    os: 'iOS',
+    id: '1',
+    region: RegionTab.CHINA,
     version: '1.0',
-    status: 'offline',
+    os: OSType.IOS,
+    status: SDKStatus.ONLINE,
+    createTime: '2024-01-15T10:30:00Z',
   },
   {
-    id: 3,
-    region: '海外',
-    os: 'Android',
+    id: '2',
+    region: RegionTab.CHINA,
     version: '1.1',
-    status: 'offline',
+    os: OSType.IOS,
+    status: SDKStatus.OFFLINE,
+    createTime: '2024-01-20T14:20:00Z',
   },
   {
-    id: 4,
-    region: '海外',
-    os: 'Android',
+    id: '3',
+    region: RegionTab.OVERSEAS,
     version: '1.2',
-    status: 'online',
+    os: OSType.ANDROID,
+    status: SDKStatus.ONLINE,
+    createTime: '2024-01-25T09:15:00Z',
   },
 ]);
 
-const setActiveTab = (tab: string) => {
+const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
 };
 
@@ -166,7 +182,7 @@ const createNewSDK = () => {
   createSDKDrawerVisible.value = true;
 };
 
-const manageSDK = (sdk: { version: string; os: string }) => {
+const manageSDK = (sdk: SDK) => {
   ElMessage.info(`管理SDK: ${sdk.os} ${sdk.version}`);
 };
 
@@ -185,11 +201,20 @@ const loadSDKList = () => {
 };
 
 // 处理创建SDK成功
-const handleCreateSDKSuccess = (sdkData: any) => {
-  // 这里可以刷新SDK列表或添加新SDK到列表中
+const handleCreateSDKSuccess = (sdkData: CreateSDKFormData) => {
+  // 添加新SDK到列表
+  const newSDK: SDK = {
+    id: Date.now().toString(),
+    region: sdkData.region,
+    version: sdkData.version,
+    os: sdkData.os,
+    status: sdkData.status,
+    createTime: new Date().toISOString(),
+    description: sdkData.description,
+  };
+  sdkList.value.unshift(newSDK);
+  total.value = sdkList.value.length;
   ElMessage.success(`SDK "${sdkData.version}" 创建成功`);
-  // 可以调用API刷新列表
-  loadSDKList();
 };
 
 onMounted(() => {

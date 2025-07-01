@@ -290,21 +290,21 @@
           <label class="id-label">Admob App ID</label>
           <div class="id-value-container">
             <el-tooltip
-              v-if="appData.max.admobAppId && appData.max.admobAppId !== '-'"
-              :content="appData.max.admobAppId"
+              v-if="appData.max.admobUnitId && appData.max.admobUnitId !== '-'"
+              :content="appData.max.admobUnitId"
               placement="bottom-start"
-              :disabled="appData.max.admobAppId.length <= 5"
+              :disabled="appData.max.admobUnitId.length <= 5"
             >
               <span class="id-value ellipsis-text">{{
-                appData.max.admobAppId
+                appData.max.admobUnitId
               }}</span>
             </el-tooltip>
-            <span v-else class="id-value">{{ appData.max.admobAppId }}</span>
+            <span v-else class="id-value">{{ appData.max.admobUnitId }}</span>
             <el-button
               type="primary"
               size="small"
               class="copy-button"
-              @click="copyToClipboard(appData.max.admobAppId)"
+              @click="copyToClipboard(appData.max.admobUnitId)"
             >
               复制
             </el-button>
@@ -397,6 +397,7 @@
 import { reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
+import type { AppIdFormData } from '@/types/app';
 
 interface Props {
   modelValue: boolean;
@@ -411,7 +412,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 // 模拟应用数据
-const appData = reactive({
+const appData = reactive<AppIdFormData>({
   appsFlyer: {
     appId: 'ss.xxxx.xxx.xxx',
     devKey: '9dgaM...',
@@ -427,7 +428,7 @@ const appData = reactive({
     interstitialUnitId: '-',
     bannerUnitId: '-',
     nativeUnitId: 'e76d2...',
-    admobAppId: 'ca-ap...',
+    admobUnitId: 'ca-ap...',
   },
   gameAnalytics: {
     gameKey: '77d1f...',

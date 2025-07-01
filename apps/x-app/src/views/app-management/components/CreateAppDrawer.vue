@@ -27,8 +27,8 @@
         <!-- 国家地区 -->
         <el-form-item label="国家地区" prop="region" required>
           <el-radio-group v-model="formData.region">
-            <el-radio value="china">中国</el-radio>
-            <el-radio value="overseas">海外</el-radio>
+            <el-radio :value="RegionTab.CHINA">中国</el-radio>
+            <el-radio :value="RegionTab.OVERSEAS">海外</el-radio>
           </el-radio-group>
         </el-form-item>
 
@@ -80,28 +80,28 @@
         <!-- 应用类型 -->
         <el-form-item label="应用类型" prop="appType" required>
           <el-select v-model="formData.appType" placeholder="请选择应用类型">
-            <el-option label="游戏" value="game" />
-            <el-option label="阅读" value="reading" />
-            <el-option label="娱乐影音" value="entertainment" />
-            <el-option label="金融" value="finance" />
-            <el-option label="在线教育" value="education" />
-            <el-option label="电信增值" value="telecom" />
-            <el-option label="出行-网约车" value="ride-hailing" />
-            <el-option label="出行-酒旅" value="travel" />
-            <el-option label="出行-航空" value="aviation" />
+            <el-option label="游戏" :value="AppType.GAME" />
+            <el-option label="阅读" :value="AppType.READING" />
+            <el-option label="娱乐影音" :value="AppType.ENTERTAINMENT" />
+            <el-option label="金融" :value="AppType.FINANCE" />
+            <el-option label="在线教育" :value="AppType.EDUCATION" />
+            <el-option label="电信增值" :value="AppType.TELECOM" />
+            <el-option label="出行-网约车" :value="AppType.RIDE_HAILING" />
+            <el-option label="出行-酒旅" :value="AppType.TRAVEL" />
+            <el-option label="出行-航空" :value="AppType.AVIATION" />
           </el-select>
         </el-form-item>
 
         <!-- OS选择 -->
         <el-form-item label="OS" prop="os" required>
           <el-radio-group v-model="formData.os" @change="handleOSChange">
-            <el-radio value="ios">iOS</el-radio>
-            <el-radio value="android">Android</el-radio>
+            <el-radio :value="OSType.IOS">iOS</el-radio>
+            <el-radio :value="OSType.ANDROID">Android</el-radio>
           </el-radio-group>
         </el-form-item>
 
         <!-- iOS配置 -->
-        <template v-if="formData.os === 'ios'">
+        <template v-if="formData.os === OSType.IOS">
           <!-- 上架状态 -->
           <el-form-item label="上架状态" prop="iosStatus" required>
             <el-radio-group
@@ -183,7 +183,7 @@
         </template>
 
         <!-- Android配置 -->
-        <template v-if="formData.os === 'android'">
+        <template v-if="formData.os === OSType.ANDROID">
           <!-- 上架状态 -->
           <el-form-item label="上架状态" prop="androidStatus" required>
             <el-radio-group
@@ -305,6 +305,12 @@ import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Plus, Edit, Close } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules, UploadProps } from 'element-plus';
+import {
+  AppType,
+  OSType,
+  RegionTab,
+  type CreateAppFormData,
+} from '@/types/app';
 
 interface Props {
   modelValue: boolean;
@@ -312,7 +318,7 @@ interface Props {
 
 interface Emits {
   (e: 'update:modelValue', value: boolean): void;
-  (e: 'success', data: unknown): void;
+  (e: 'success', data: CreateAppFormData): void;
 }
 
 const props = defineProps<Props>();
@@ -331,12 +337,12 @@ const packageNameError = ref('');
 const appUrlError = ref('');
 
 // 表单数据
-const formData = reactive({
-  region: 'overseas', // 默认选择海外
+const formData = reactive<CreateAppFormData>({
+  region: RegionTab.OVERSEAS, // 默认选择海外
   icon: '',
   appName: '',
-  appType: '',
-  os: '',
+  appType: '' as AppType,
+  os: '' as OSType,
   // iOS相关
   iosStatus: '',
   appStoreUrl: '',
@@ -371,7 +377,7 @@ const formRules = computed<FormRules>(() => {
   };
 
   // iOS相关验证
-  if (formData.os === 'ios') {
+  if (formData.os === OSType.IOS) {
     rules.iosStatus = [
       { required: true, message: '请选择上架状态', trigger: 'change' },
     ];
@@ -395,7 +401,7 @@ const formRules = computed<FormRules>(() => {
   }
 
   // Android相关验证
-  if (formData.os === 'android') {
+  if (formData.os === OSType.ANDROID) {
     rules.androidStatus = [
       { required: true, message: '请选择上架状态', trigger: 'change' },
     ];

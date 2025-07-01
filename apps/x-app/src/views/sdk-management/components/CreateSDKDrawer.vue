@@ -26,16 +26,16 @@
         <!-- 国家地区 -->
         <el-form-item label="国家地区" prop="region">
           <el-radio-group v-model="formData.region">
-            <el-radio label="china">中国</el-radio>
-            <el-radio label="overseas">海外</el-radio>
+            <el-radio :value="RegionTab.CHINA">中国</el-radio>
+            <el-radio :value="RegionTab.OVERSEAS">海外</el-radio>
           </el-radio-group>
         </el-form-item>
 
         <!-- OS -->
         <el-form-item label="OS" prop="os">
           <el-radio-group v-model="formData.os">
-            <el-radio label="iOS">iOS</el-radio>
-            <el-radio label="Android">Android</el-radio>
+            <el-radio :value="OSType.IOS">iOS</el-radio>
+            <el-radio :value="OSType.ANDROID">Android</el-radio>
           </el-radio-group>
         </el-form-item>
 
@@ -66,8 +66,8 @@
         <!-- 上线状态 -->
         <el-form-item label="上线状态" prop="status">
           <el-radio-group v-model="formData.status">
-            <el-radio label="offline">下线</el-radio>
-            <el-radio label="online">上线</el-radio>
+            <el-radio :value="SDKStatus.ONLINE">上线</el-radio>
+            <el-radio :value="SDKStatus.OFFLINE">下线</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -96,8 +96,9 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Close, Upload } from '@element-plus/icons-vue';
+import { Close } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules } from 'element-plus';
+import { SDKStatus, OSType, RegionTab, type CreateSDKFormData } from '@/types/sdk';
 
 interface Props {
   modelValue: boolean;
@@ -105,7 +106,7 @@ interface Props {
 
 interface Emits {
   (e: 'update:modelValue', value: boolean): void;
-  (e: 'success', data: unknown): void;
+  (e: 'success', data: CreateSDKFormData): void;
 }
 
 const props = defineProps<Props>();
@@ -118,22 +119,22 @@ const versionError = ref('');
 const uploadedFileName = ref('');
 
 // 表单数据
-const formData = reactive({
-  region: 'overseas',
-  os: 'iOS',
+const formData = reactive<CreateSDKFormData>({
+  region: RegionTab.OVERSEAS,
+  os: OSType.IOS,
   version: '',
-  status: 'online',
+  status: SDKStatus.ONLINE,
 });
 
 // 模拟已存在的版本号数据
 const existingVersions = {
-  iOS: ['0.9', '1.0'],
-  Android: ['1.1', '1.2'],
+  [OSType.IOS]: ['0.9', '1.0'],
+  [OSType.ANDROID]: ['1.1', '1.2'],
 };
 
 // 根据选择的OS计算文件接受类型
 const fileAccept = computed(() => {
-  return formData.os === 'iOS' ? '.framework' : '.aar';
+  return formData.os === OSType.IOS ? '.framework' : '.aar';
 });
 
 // 表单验证规则
@@ -168,8 +169,7 @@ watch(
 const validateVersion = () => {
   versionError.value = '';
   if (formData.version && formData.os) {
-    const versions =
-      existingVersions[formData.os as keyof typeof existingVersions] || [];
+    const versions = existingVersions[formData.os] || [];
     if (versions.includes(formData.version)) {
       versionError.value = '该版本号已存在';
     }
@@ -193,7 +193,7 @@ const handleFileChange = (event: Event) => {
   if (file) {
     const fileName = file.name;
     const fileExtension = fileName.substring(fileName.lastIndexOf('.'));
-    const expectedExtension = formData.os === 'iOS' ? '.framework' : '.aar';
+    const expectedExtension = formData.os === OSType.IOS ? '.framework' : '.aar';
 
     if (fileExtension !== expectedExtension) {
       ElMessage.error(`${formData.os}平台请上传${expectedExtension}格式的文件`);
@@ -213,10 +213,10 @@ const handleClose = () => {
 
 // 重置表单
 const resetForm = () => {
-  formData.region = 'overseas';
-  formData.os = 'iOS';
+  formData.region = RegionTab.OVERSEAS;
+  formData.os = OSType.IOS;
   formData.version = '';
-  formData.status = 'online';
+  formData.status = SDKStatus.ONLINE;
   versionError.value = '';
   uploadedFileName.value = '';
   if (fileInputRef.value) {
