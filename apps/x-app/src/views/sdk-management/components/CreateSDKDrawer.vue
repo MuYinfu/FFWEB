@@ -96,7 +96,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Close } from '@element-plus/icons-vue';
+import { Close, Upload } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules } from 'element-plus';
 import { SDKStatus, OSType, RegionTab, type CreateSDKFormData } from '@/types/sdk';
 

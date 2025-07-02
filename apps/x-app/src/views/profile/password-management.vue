@@ -2,7 +2,7 @@
   <div class="password-management-container">
     <div class="page-header">
       <h2 class="page-title">密码管理</h2>
-      <p class="page-description">修改您的登录密码，确保账号安全</p>
+      <!--      <p class="page-description">修改您的登录密码，确保账号安全</p>-->
     </div>
 
     <div class="content-wrapper">

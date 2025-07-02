@@ -2,7 +2,7 @@
   <div class="account-info-container">
     <div class="page-header">
       <h2 class="page-title">账号信息</h2>
-      <p class="page-description">管理您的基本账号信息</p>
+      <!--      <p class="page-description">管理您的基本账号信息</p>-->
     </div>
 
     <div class="content-wrapper">
