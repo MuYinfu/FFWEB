@@ -15,7 +15,7 @@ import {
 } from '@element-plus/icons-vue';
 
 const router = createRouter({
-  history: createWebHistory('/x-app/'),
+  history: createWebHistory('/ff-web/'),
   routes: [
     {
       path: '/',
@@ -134,7 +134,8 @@ const router = createRouter({
                   },
                   path: '/system/profile/password',
                   name: 'PasswordManagement',
-                  component: () => import('../views/profile/password-management.vue'),
+                  component: () =>
+                    import('../views/profile/password-management.vue'),
                 },
               ],
             },
