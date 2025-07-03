@@ -531,3 +531,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // 下拉菜单通过CSS hover效果控制显示和隐藏
 });
+
+// 将createApp函数导出到全局作用域
+window.createApp = createApp;

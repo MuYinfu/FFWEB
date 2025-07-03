@@ -94,7 +94,7 @@
 
             <div class="agreement">
               <el-checkbox v-model="form.agree" class="agree-checkbox">
-                我已阅读并同意趣领智言
+                我已阅读并同意齐蜂智言
                 <a
                   href="javascript:void(0)"
                   class="link"

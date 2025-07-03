@@ -5,7 +5,7 @@
 // 确保在DOM加载完成后初始化Vue应用
 document.addEventListener('DOMContentLoaded', function() {
     // 获取Vue全局对象
-    const { createApp, ref, reactive, computed, onMounted, onUnmounted } = Vue;
+    const {  ref, computed } = Vue;
 
     // 创建Vue应用
     const imageCompressorApp = {
@@ -359,7 +359,7 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     // 获取Vue实例
-    const app = Vue.createApp(imageCompressorApp);
+    const app = createApp(imageCompressorApp);
     
     // 挂载到app元素
     app.mount('#app');
