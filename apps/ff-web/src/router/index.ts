@@ -13,6 +13,7 @@ import {
   Key,
   Cpu,
 } from '@element-plus/icons-vue';
+import { authManager } from '@/utils/auth';
 
 const router = createRouter({
   history: createWebHistory('/ff-web/'),
@@ -171,15 +172,48 @@ const router = createRouter({
     },
   ],
 });
-// 路由导航守卫  检测用户未登录或者登录过期时 重定向到登录页面, 如果检测到用户已登录&当前路由为登录,注册等页面直接重定向到应用列表
-router.beforeEach((to, _from, next) => {
-  const token = localStorage.getItem('token');
-  if (!token && to.name !== 'Login' && to.name !== 'Register' && to.name !== 'ResetPassword') {
-    next({ name: 'Login' });
-  } else if (token && (to.name === 'Login' || to.name === 'Register' || to.name === 'ResetPassword')) {
-    next({ name: 'AppList' });
-  } else {
-    next();
+
+// 路由导航守卫 - 检测用户登录状态
+router.beforeEach(async (to, _from, next) => {
+  const isLoggedIn = authManager.isLoggedIn();
+  const isAuthPage = ['Login', 'Register', 'ResetPassword'].includes(
+    to.name as string
+  );
+  const isPublicPage = isAuthPage;
+
+  // 如果用户未登录且访问的不是公开页面，重定向到登录页
+  if (!isLoggedIn && !isPublicPage) {
+    next({
+      name: 'Login',
+      query: { redirect: to.fullPath }, // 保存重定向路径
+    });
+    return;
   }
+
+  // 如果用户已登录且访问认证页面，重定向到应用列表
+  if (isLoggedIn && isAuthPage) {
+    next({ name: 'AppList' });
+    return;
+  }
+
+  // 检查token是否即将过期
+  if (isLoggedIn && authManager.isTokenExpiringSoon()) {
+    try {
+      // 这里可以尝试刷新token
+      // await refreshToken();
+      console.warn('Token即将过期，建议刷新');
+    } catch (error) {
+      console.error('Token刷新失败:', error);
+      // 如果刷新失败，清除登录状态并重定向到登录页
+      authManager.clearLoginState();
+      next({
+        name: 'Login',
+        query: { redirect: to.fullPath, expired: 'true' },
+      });
+      return;
+    }
+  }
+
+  next();
 });
 export default router;

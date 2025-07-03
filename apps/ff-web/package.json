@@ -9,7 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ai/cache": "workspace:^",
     "@ai/store": "workspace:^",
+    "@ai/request": "workspace:^",
     "@element-plus/icons-vue": "^2.3.1",
     "element-plus": "^2.9.11",
     "normalize.css": "^8.0.1",

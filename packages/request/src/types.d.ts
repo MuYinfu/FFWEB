@@ -6,4 +6,9 @@ declare module 'axios' {
     showLoading?: boolean;
     ignoreAuth?: boolean;
   }
+  
+  export interface InternalAxiosRequestConfig {
+    showLoading?: boolean;
+    ignoreAuth?: boolean;
+  }
 }

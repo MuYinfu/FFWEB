@@ -67,10 +67,11 @@
               type="primary"
               @click="onLogin"
               :disabled="!canLogin"
+              :loading="isLoading"
               size="large"
               class="login-button"
             >
-              登录
+              {{ isLoading ? '登录中...' : '登录' }}
             </el-button>
           </el-form>
 
@@ -93,9 +94,11 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUserStore } from '@ai/store/src/modules/user';
+import { useAuth } from '@/composables';
 import { ElMessage } from 'element-plus';
 
 const router = useRouter();
+const { login, isLoading } = useAuth();
 
 const form = ref({
   email: '',
@@ -137,17 +140,45 @@ const onLogin = async () => {
       return;
     }
 
-    // 这里可以调用实际的登录API
-    // const response = await loginApi(form.value);
+    // 这里应该调用实际的登录API
+    // const response = await loginApi({
+    //   email: form.value.email,
+    //   password: form.value.password
+    // });
 
-    // 模拟登录
-    userStore.setToken('mock-token');
-    ElMessage.success('登录成功！');
+    // 模拟登录响应数据
+    const mockLoginResponse = {
+      token: 'mock-jwt-token-' + Date.now(),
+      refreshToken: 'mock-refresh-token-' + Date.now(),
+      user: {
+        id: '1',
+        username: form.value.email.split('@')[0],
+        email: form.value.email,
+        avatar: '',
+        roles: ['user'],
+        permissions: ['read', 'write']
+      },
+      expiresIn: 7 * 24 * 60 * 60 // 7天
+    };
 
-    // 跳转到首页或之前的页面
-    // router.push('/');
+    // 使用新的认证系统登录
+    const success = await login(mockLoginResponse, form.value.autoLogin);
+    
+    if (success) {
+      // 同时更新旧的store（保持兼容性）
+      userStore.setToken(mockLoginResponse.token);
+      
+      ElMessage.success('登录成功！');
+      
+      // 跳转到首页或之前的页面
+      const redirect = router.currentRoute.value.query.redirect as string;
+      await router.push(redirect || '/');
+    } else {
+      ElMessage.error('登录失败，请重试');
+    }
   } catch (error) {
-    console.log('表单验证失败:', error);
+    console.log('登录失败:', error);
+    ElMessage.error('登录过程中发生错误');
   }
 };
 

@@ -27,32 +27,7 @@
       </div>
     </div>
     <div class="nav-right">
-      <el-dropdown
-        trigger="hover"
-        placement="bottom-end"
-        @command="handleMenuClick"
-      >
-        <div class="user-info">
-          <span class="username">开发者姓名</span>
-          <span class="user-email">zhuimi@zhuimi.com</span>
-        </div>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item command="profile">
-              <el-icon><InfoFilled /></el-icon>
-              基础信息
-            </el-dropdown-item>
-            <el-dropdown-item command="team">
-              <el-icon><UserFilled /></el-icon>
-              团队管理
-            </el-dropdown-item>
-            <el-dropdown-item command="logout" divided>
-              <el-icon><SwitchButton /></el-icon>
-              退出登录
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+      <UserProfile />
     </div>
   </div>
 </template>
@@ -60,12 +35,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  Menu,
-  InfoFilled,
-  UserFilled,
-  SwitchButton,
-} from '@element-plus/icons-vue';
+import { Menu } from '@element-plus/icons-vue';
+import UserProfile from './UserProfile.vue';
 
 // 定义事件
 const emit = defineEmits(['toggle-side-nav', 'primary-route-change']);
@@ -101,23 +72,7 @@ const toggleSideNav = () => {
   emit('toggle-side-nav');
 };
 
-// 处理下拉菜单点击事件
-const handleMenuClick = (command: string) => {
-  switch (command) {
-    case 'profile':
-      console.log('查看基础信息');
-      // 这里可以添加路由跳转或弹窗逻辑
-      break;
-    case 'team':
-      console.log('团队管理');
-      // 这里可以添加路由跳转逻辑
-      break;
-    case 'logout':
-      console.log('退出登录');
-      // 这里可以添加登出逻辑
-      break;
-  }
-};
+
 </script>
 
 <style scoped lang="scss">
