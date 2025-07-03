@@ -171,5 +171,15 @@ const router = createRouter({
     },
   ],
 });
-
+// 路由导航守卫  检测用户未登录或者登录过期时 重定向到登录页面, 如果检测到用户已登录&当前路由为登录,注册等页面直接重定向到应用列表
+router.beforeEach((to, _from, next) => {
+  const token = localStorage.getItem('token');
+  if (!token && to.name !== 'Login' && to.name !== 'Register' && to.name !== 'ResetPassword') {
+    next({ name: 'Login' });
+  } else if (token && (to.name === 'Login' || to.name === 'Register' || to.name === 'ResetPassword')) {
+    next({ name: 'AppList' });
+  } else {
+    next();
+  }
+});
 export default router;
