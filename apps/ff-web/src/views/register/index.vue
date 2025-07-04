@@ -155,10 +155,12 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import { sendVerificationCode, register } from '@/api';
+import type { RegisterFormData } from '@/types/user';
 
 const router = useRouter();
 const formRef = ref();
-const form = ref({
+const form = ref<RegisterFormData>({
   company: '',
   email: '',
   phone: '',
@@ -291,8 +293,8 @@ const sendCaptcha = async () => {
   captchaSending.value = true;
 
   try {
-    // 模拟发送验证码的API调用
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    // 调用发送验证码的API
+    await sendVerificationCode(form.value.email);
 
     captchaSent.value = true;
     countdown.value = 60;
@@ -305,6 +307,7 @@ const sendCaptcha = async () => {
     }, 1000);
     ElMessage.success('验证码已发送至邮箱');
   } catch (error) {
+    console.error('发送验证码失败:', error);
     ElMessage.error('验证码发送失败，请重试');
   } finally {
     captchaSending.value = false;
@@ -329,14 +332,22 @@ const onRegister = async () => {
       return;
     }
 
-    // 这里可以发起注册请求
-    // const response = await registerApi(form.value);
+    // 发起注册请求
+    await register({
+      user_info: {
+        phone_number: parseInt(form.value.phone),
+        email: form.value.email,
+        password: form.value.password,
+        company: form.value.company,
+        email_code: form.value.captcha,
+      },
+    });
 
     ElMessage.success('注册成功！');
-    // 跳转到登录页面或其他页面
-    // router.push('/login');
+    router.push('/login');
   } catch (error) {
-    console.log('表单验证失败:', error);
+    console.error('注册失败:', error);
+    ElMessage.error('注册失败，请重试');
   }
 };
 

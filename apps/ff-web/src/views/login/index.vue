@@ -67,11 +67,11 @@
               type="primary"
               @click="onLogin"
               :disabled="!canLogin"
-              :loading="isLoading"
+              :loading="auth.isLoading"
               size="large"
               class="login-button"
             >
-              {{ isLoading ? '登录中...' : '登录' }}
+              {{ auth.isLoading ? '登录中...' : '登录' }}
             </el-button>
 
             <!-- 开发环境下的模拟登录按钮 -->
@@ -104,22 +104,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, toRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUserStore } from '@ai/store/src/modules/user';
 import { useAuth } from '@/composables';
 import { ElMessage } from 'element-plus';
 import { simulateLogin } from '@/utils/auth';
+import { login } from '@/api';
 
 const router = useRouter();
-const { login, isLoading } = useAuth();
+const auth = toRef(useAuth());
 
 // 检测是否为开发环境
 const isDev = import.meta.env.DEV;
 
 const form = ref({
-  email: '',
-  password: '',
+  email: 'muyinfu@163.com',
+  password: 'qwer123',
   autoLogin: false,
   agree: false,
 });
@@ -157,6 +158,15 @@ const onLogin = async () => {
       return;
     }
 
+    login({
+      email: form.value.email,
+      password: form.value.password,
+      password_free: form.value.autoLogin,
+    }).then((res) => {
+      console.log(res);
+    });
+
+    return;
     // 这里应该调用实际的登录API
     // const response = await loginApi({
     //   email: form.value.email,
@@ -166,7 +176,7 @@ const onLogin = async () => {
     // 模拟登录响应数据
     const mockLoginResponse = {
       token: 'mock-jwt-token-' + Date.now(),
-      
+
       user: {
         id: '1',
         username: form.value.email.split('@')[0],
@@ -179,7 +189,10 @@ const onLogin = async () => {
     };
 
     // 使用新的认证系统登录
-    const success = await login(mockLoginResponse, form.value.autoLogin);
+    const success = await auth.value.login(
+      mockLoginResponse,
+      form.value.autoLogin
+    );
 
     if (success) {
       // 同时更新旧的store（保持兼容性）
@@ -220,15 +233,18 @@ const toPrivacy = (tag: string = 'userAgreement') => {
 const onSimulateLogin = async () => {
   try {
     // 调用混合存储的模拟登录函数，传递记住登录参数
-    const success = simulateLogin({
-      username: 'testuser',
-      email: 'test@example.com',
-    }, form.value.autoLogin);
+    const success = simulateLogin(
+      {
+        username: 'testuser',
+        email: 'test@example.com',
+      },
+      form.value.autoLogin
+    );
 
     if (success) {
       // 同时更新旧的store（保持兼容性）
       userStore.setToken('mock_token_' + Date.now());
-      
+
       ElMessage.success('🎉 模拟登录成功！（使用混合存储策略）');
 
       // 跳转到首页或之前的页面

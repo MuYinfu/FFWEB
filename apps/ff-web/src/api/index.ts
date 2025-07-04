@@ -1,15 +1,8 @@
 // 登录相关
-export {
-  login,
-  verifyToken,
-} from './login';
+export { login, verifyToken } from './login';
 
 // 注册相关
-export {
-  register,
-  resetPassword,
-  sendResetCode,
-} from './register';
+export { register, resetPassword, sendVerificationCode } from './register';
 
 // 用户信息相关
 export {

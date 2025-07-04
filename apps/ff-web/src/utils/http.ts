@@ -9,7 +9,7 @@ import router from '@/router';
 
 // 创建http实例，使用回调配置
 const http = createRequest({
-  baseURL: '/api',
+  baseURL: '/',
   timeout: 10000,
   
   // 自定义获取token的方法

@@ -141,6 +141,7 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import { sendVerificationCode, resetPassword as resetPasswordApi } from '@/api';
 
 const router = useRouter();
 
@@ -270,16 +271,13 @@ const sendResetCode = async () => {
     await emailFormRef.value.validate();
     sending.value = true;
 
-    // 这里调用发送验证码的API
-    // await sendResetCodeApi(emailForm.value.email);
+    // 调用发送验证码的API
+    await sendVerificationCode(emailForm.value.email);
 
-    // 模拟发送
-    setTimeout(() => {
-      sending.value = false;
-      currentStep.value = 2;
-      startCountdown();
-      ElMessage.success('验证码已发送到您的邮箱');
-    }, 1000);
+    sending.value = false;
+    currentStep.value = 2;
+    startCountdown();
+    ElMessage.success('验证码已发送到您的邮箱');
   } catch (error) {
     sending.value = false;
     console.log('表单验证失败:', error);
@@ -290,15 +288,18 @@ const sendResetCode = async () => {
 const resendCaptcha = async () => {
   captchaSending.value = true;
 
-  // 这里调用重新发送验证码的API
-  // await sendResetCodeApi(emailForm.value.email);
+  try {
+    // 调用重新发送验证码的API
+    await sendVerificationCode(emailForm.value.email);
 
-  // 模拟发送
-  setTimeout(() => {
-    captchaSending.value = false;
     startCountdown();
     ElMessage.success('验证码已重新发送');
-  }, 1000);
+  } catch (error) {
+    console.error('重新发送验证码失败:', error);
+    ElMessage.error('验证码发送失败，请重试');
+  } finally {
+    captchaSending.value = false;
+  }
 };
 
 // 开始倒计时
@@ -322,19 +323,16 @@ const resetPassword = async () => {
     await resetFormRef.value.validate();
     resetting.value = true;
 
-    // 这里调用重置密码的API
-    // await resetPasswordApi({
-    //   email: emailForm.value.email,
-    //   captcha: resetForm.value.captcha,
-    //   password: resetForm.value.password,
-    // });
+    // 调用重置密码的API
+    await resetPasswordApi({
+      email: emailForm.value.email,
+      email_code: resetForm.value.captcha,
+      new_password: resetForm.value.password,
+    });
 
-    // 模拟重置
-    setTimeout(() => {
-      resetting.value = false;
-      ElMessage.success('密码重置成功！');
-      router.push('/login');
-    }, 1000);
+    resetting.value = false;
+    ElMessage.success('密码重置成功！');
+    router.push('/login');
   } catch (error) {
     resetting.value = false;
     console.log('表单验证失败:', error);
@@ -353,7 +351,6 @@ const toRegister = () => {
 </script>
 
 <style scoped lang="scss">
-
 .reset-password-page {
   min-height: 100vh;
   @include flex-center-all;

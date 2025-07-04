@@ -29,13 +29,35 @@ export interface LoginRequest {
 }
 
 /**
+ * 注册用户信息
+ */
+export interface UserRegistrationInfo {
+  phone_number: number;
+  email: string;
+  password: string;
+  company: string;
+  email_code: string;
+}
+
+/**
  * 注册请求参数
  */
 export interface RegisterRequest {
+  user_info: UserRegistrationInfo;
+}
+
+/**
+ * 注册表单数据（前端使用）
+ */
+export interface RegisterFormData {
   email: string;
+  phone: string;
   password: string;
   confirmPassword: string;
-  username?: string;
+  company: string;
+  captcha: string;
+  agree: boolean;
+  countryCode: string;
 }
 
 /**
@@ -43,8 +65,8 @@ export interface RegisterRequest {
  */
 export interface ResetPasswordRequest {
   email: string;
-  newPassword: string;
-  code: string;
+  new_password: string;
+  email_code: string | number;
 }
 
 /**
