@@ -79,13 +79,11 @@ export function useAuth() {
       isLoading.value = true;
       loginError.value = null;
       
-      // 设置登录状态
-      authManager.setLoginState(loginData);
+      // 设置登录状态（包含remember参数）
+      authManager.setLoginState(loginData, remember);
       
-      // 设置记住登录
-      if (remember) {
-        authManager.setRememberLogin(true);
-      }
+      // 设置记住登录状态
+      authManager.setRememberLogin(remember);
       
       // 更新响应式状态
       updateAuthState();
@@ -212,7 +210,7 @@ export function useAuth() {
   /**
    * 获取认证头
    */
-  const getAuthHeader = (): Record<string, string> => {
+  const getAuthHeader = (): Record<string, string> | null => {
     return authManager.getAuthHeader();
   };
 

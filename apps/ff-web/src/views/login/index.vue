@@ -73,6 +73,19 @@
             >
               {{ isLoading ? '登录中...' : '登录' }}
             </el-button>
+
+            <!-- 开发环境下的模拟登录按钮 -->
+            <div>
+              <el-button
+                v-if="isDev"
+                type="success"
+                size="large"
+                class="simulate-login-btn"
+                @click="onSimulateLogin"
+              >
+                🚀 模拟登录（开发用）
+              </el-button>
+            </div>
           </el-form>
 
           <div class="register-section">
@@ -96,9 +109,13 @@ import { useRouter } from 'vue-router';
 import { useUserStore } from '@ai/store/src/modules/user';
 import { useAuth } from '@/composables';
 import { ElMessage } from 'element-plus';
+import { simulateLogin } from '@/utils/auth';
 
 const router = useRouter();
 const { login, isLoading } = useAuth();
+
+// 检测是否为开发环境
+const isDev = import.meta.env.DEV;
 
 const form = ref({
   email: '',
@@ -156,20 +173,20 @@ const onLogin = async () => {
         email: form.value.email,
         avatar: '',
         roles: ['user'],
-        permissions: ['read', 'write']
+        permissions: ['read', 'write'],
       },
-      expiresIn: 7 * 24 * 60 * 60 // 7天
+      expiresIn: 7 * 24 * 60 * 60, // 7天
     };
 
     // 使用新的认证系统登录
     const success = await login(mockLoginResponse, form.value.autoLogin);
-    
+
     if (success) {
       // 同时更新旧的store（保持兼容性）
       userStore.setToken(mockLoginResponse.token);
-      
+
       ElMessage.success('登录成功！');
-      
+
       // 跳转到首页或之前的页面
       const redirect = router.currentRoute.value.query.redirect as string;
       await router.push(redirect || '/');
@@ -197,6 +214,33 @@ const toPrivacy = (tag: string = 'userAgreement') => {
     `https://www.flowfusion.cn/website/privacy.html?tag=${tag}`,
     '_blank'
   );
+};
+
+// 模拟登录处理
+const onSimulateLogin = async () => {
+  try {
+    // 调用混合存储的模拟登录函数，传递记住登录参数
+    const success = simulateLogin({
+      username: 'testuser',
+      email: 'test@example.com',
+    }, form.value.autoLogin);
+
+    if (success) {
+      // 同时更新旧的store（保持兼容性）
+      userStore.setToken('mock_token_' + Date.now());
+      
+      ElMessage.success('🎉 模拟登录成功！（使用混合存储策略）');
+
+      // 跳转到首页或之前的页面
+      const redirect = router.currentRoute.value.query.redirect as string;
+      await router.push(redirect || '/');
+    } else {
+      ElMessage.error('模拟登录失败');
+    }
+  } catch (error) {
+    console.error('模拟登录失败:', error);
+    ElMessage.error('模拟登录失败，请检查控制台');
+  }
 };
 </script>
 
@@ -477,6 +521,23 @@ const toPrivacy = (tag: string = 'userAgreement') => {
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
+  }
+}
+
+.simulate-login-btn {
+  width: 100%;
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 8px;
+  margin-top: 12px;
+  background: linear-gradient(135deg, #67c23a, #85ce61);
+  border: none;
+
+  &:hover {
+    background: linear-gradient(135deg, #85ce61, #67c23a);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(103, 194, 58, 0.3);
   }
 }
 
