@@ -14,6 +14,58 @@ import {
   Cpu,
 } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
+import { routePreloader } from '@/utils/route-preloader';
+
+// 路由懒加载函数，支持预加载和错误处理
+const lazyLoad = (componentPath: string, chunkName?: string) => {
+  return () => {
+    const importPromise = chunkName 
+      ? import(/* webpackChunkName: "[request]" */ `../views/${componentPath}`)
+      : import(`../views/${componentPath}`);
+    
+    return importPromise.catch(error => {
+      console.error(`Failed to load component: ${componentPath}`, error);
+      // 返回一个错误组件
+      return import('@/components/ErrorComponent.vue').catch(() => ({
+        template: '<div>组件加载失败，请刷新页面重试</div>'
+      }));
+    });
+  };
+};
+
+// 预加载关键路由
+const preloadRoutes = () => {
+  // 使用智能预加载策略
+  routePreloader.setupIntelligentPreload();
+  
+  // 添加关键路由到预加载队列
+  routePreloader.addToQueue([
+    { 
+      path: 'app-management/index.vue', 
+      config: { 
+        priority: 'high', 
+        delay: 1000,
+        condition: () => authManager.isLoggedIn()
+      } 
+    },
+    { 
+      path: 'profile/account-info.vue', 
+      config: { 
+        priority: 'medium', 
+        delay: 2000,
+        condition: () => authManager.isLoggedIn()
+      } 
+    },
+    { 
+      path: 'team-management/index.vue', 
+      config: { 
+        priority: 'low', 
+        delay: 3000,
+        condition: () => authManager.isLoggedIn()
+      } 
+    }
+  ]);
+};
 
 const router = createRouter({
   history: createWebHistory('/ff-web/'),
@@ -21,7 +73,7 @@ const router = createRouter({
     {
       path: '/',
       redirect: '/app-management',
-      component: () => import('@/components/MainLayout.vue'),
+      component: lazyLoad('../components/MainLayout.vue', 'layout'),
       children: [
         {
           meta: {
@@ -41,7 +93,7 @@ const router = createRouter({
               },
               path: '/app-management/app-list',
               name: 'AppList',
-              component: () => import('../views/app-management/index.vue'),
+              component: lazyLoad('app-management/index.vue', 'management'),
             },
             {
               meta: {
@@ -51,7 +103,7 @@ const router = createRouter({
               },
               path: '/app-management/sdk-management',
               name: 'SdkManagement',
-              component: () => import('../views/sdk-management/index.vue'),
+              component: lazyLoad('sdk-management/index.vue', 'management'),
             },
           ],
         },
@@ -73,7 +125,7 @@ const router = createRouter({
               },
               path: '/data-analysis/growth',
               name: 'GrowthAnalysis',
-              component: () => import('../views/app-management/index.vue'),
+              component: lazyLoad('app-management/index.vue', 'analytics'),
             },
             {
               meta: {
@@ -83,7 +135,7 @@ const router = createRouter({
               },
               path: '/data-analysis/user-behavior',
               name: 'UserBehaviorAnalysis',
-              component: () => import('../views/app-management/index.vue'),
+              component: lazyLoad('app-management/index.vue', 'analytics'),
             },
             {
               meta: {
@@ -93,7 +145,7 @@ const router = createRouter({
               },
               path: '/data-analysis/conversion-funnel',
               name: 'ConversionFunnelAnalysis',
-              component: () => import('../views/app-management/index.vue'),
+              component: lazyLoad('app-management/index.vue', 'analytics'),
             },
           ],
         },
@@ -125,7 +177,7 @@ const router = createRouter({
                   },
                   path: '/system/profile/account',
                   name: 'AccountInfo',
-                  component: () => import('../views/profile/account-info.vue'),
+                  component: lazyLoad('profile/account-info.vue', 'profile'),
                 },
                 {
                   meta: {
@@ -135,8 +187,7 @@ const router = createRouter({
                   },
                   path: '/system/profile/password',
                   name: 'PasswordManagement',
-                  component: () =>
-                    import('../views/profile/password-management.vue'),
+                  component: lazyLoad('profile/password-management.vue', 'profile'),
                 },
               ],
             },
@@ -148,7 +199,7 @@ const router = createRouter({
               },
               path: '/system/team',
               name: 'TeamManagement',
-              component: () => import('../views/team-management/index.vue'),
+              component: lazyLoad('team-management/index.vue', 'management'),
             },
           ],
         },
@@ -158,17 +209,17 @@ const router = createRouter({
     {
       path: '/login',
       name: 'Login',
-      component: () => import('../views/login/index.vue'),
+      component: lazyLoad('login/index.vue', 'auth'),
     },
     {
       path: '/register',
       name: 'Register',
-      component: () => import('../views/register/index.vue'),
+      component: lazyLoad('register/index.vue', 'auth'),
     },
     {
       path: '/reset-password',
       name: 'ResetPassword',
-      component: () => import('../views/reset-password/index.vue'),
+      component: lazyLoad('reset-password/index.vue', 'auth'),
     },
   ],
 });
@@ -215,4 +266,10 @@ router.beforeEach(async (to, _from, next) => {
 
   next();
 });
+
+// 启动预加载
+if (typeof window !== 'undefined') {
+  preloadRoutes();
+}
+
 export default router;

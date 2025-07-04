@@ -15,6 +15,34 @@ export default defineConfig({
       resolvers: [ElementPlusResolver()],
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // 第三方库分包
+          'vendor-vue': ['vue', 'vue-router'],
+          'vendor-element': ['element-plus', '@element-plus/icons-vue'],
+          // 业务模块分包
+          'auth': [
+            './src/views/login/index.vue',
+            './src/views/register/index.vue', 
+            './src/views/reset-password/index.vue'
+          ],
+          'management': [
+            './src/views/app-management/index.vue',
+            './src/views/sdk-management/index.vue',
+            './src/views/team-management/index.vue'
+          ],
+          'profile': [
+            './src/views/profile/account-info.vue',
+            './src/views/profile/password-management.vue'
+          ]
+        }
+      }
+    },
+    // 启用代码分割
+    chunkSizeWarningLimit: 1000
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
