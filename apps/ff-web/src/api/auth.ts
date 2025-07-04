@@ -31,9 +31,7 @@ export interface ResetPasswordRequest {
 /**
  * 刷新Token请求参数
  */
-export interface RefreshTokenRequest {
-  refreshToken: string;
-}
+
 
 /**
  * 认证相关API
@@ -60,12 +58,7 @@ export const authApi = {
     await http.post('/auth/logout');
   },
 
-  /**
-   * 刷新Token
-   */
-  async refreshToken(data: RefreshTokenRequest): Promise<{ token: string; expiresIn: number }> {
-    return await http.post<{ token: string; expiresIn: number }>('/auth/refresh', data);
-  },
+
 
   /**
    * 获取当前用户信息

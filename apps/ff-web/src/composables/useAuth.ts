@@ -125,31 +125,7 @@ export function useAuth() {
     }
   };
 
-  /**
-   * 刷新token
-   */
-  const refreshToken = async () => {
-    try {
-      const refreshToken = authManager.getRefreshToken();
-      if (!refreshToken) {
-        throw new Error('没有刷新token');
-      }
-      
-      // 这里应该调用API刷新token
-      // const response = await api.refreshToken(refreshToken);
-      // authManager.updateToken(response.token, response.expiresIn);
-      
-      // 更新响应式状态
-      updateAuthState();
-      
-      return true;
-    } catch (error) {
-      console.error('刷新token失败:', error);
-      // 刷新失败，清除登录状态
-      await logout();
-      return false;
-    }
-  };
+
 
   /**
    * 更新用户信息
@@ -219,10 +195,8 @@ export function useAuth() {
    */
   const checkTokenExpiration = async () => {
     if (isTokenExpiringSoon.value) {
-      const success = await refreshToken();
-      if (!success) {
-        await logout();
-      }
+      // 由于不再使用refreshToken，直接登出
+      await logout();
     }
   };
 
@@ -253,7 +227,7 @@ export function useAuth() {
     initAuth,
     login,
     logout,
-    refreshToken,
+
     updateUser,
     hasPermission,
     hasRole,

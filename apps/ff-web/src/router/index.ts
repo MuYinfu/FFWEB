@@ -199,8 +199,7 @@ router.beforeEach(async (to, _from, next) => {
   // 检查token是否即将过期
   if (isLoggedIn && authManager.isTokenExpiringSoon()) {
     try {
-      // 这里可以尝试刷新token
-      // await refreshToken();
+      // Token过期，直接重定向到登录页
       console.warn('Token即将过期，建议刷新');
     } catch (error) {
       console.error('Token刷新失败:', error);

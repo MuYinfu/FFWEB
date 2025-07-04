@@ -18,7 +18,6 @@ export interface UserInfo {
  */
 export interface LoginResponse {
   token: string;
-  refreshToken: string;
   user: UserInfo;
   expiresIn: number;
 }
@@ -42,7 +41,6 @@ interface HybridStorageConfig {
 class HybridAuthManager {
   private config: HybridStorageConfig;
   private readonly TOKEN_KEY = 'token';
-  private readonly REFRESH_TOKEN_KEY = 'refresh_token';
   private readonly USER_INFO_KEY = 'user_info';
   private readonly LOGIN_TIME_KEY = 'login_time';
   private readonly REMEMBER_LOGIN_KEY = 'remember_login';
@@ -151,15 +149,7 @@ class HybridAuthManager {
       expires: tokenExpires,
     });
 
-    // 存储refresh token（加密）
-    const refreshTokenSuccess = this.setDualStorage(
-      this.REFRESH_TOKEN_KEY,
-      loginData.refreshToken,
-      {
-        encrypt: this.config.enableEncryption,
-        expires: tokenExpires,
-      }
-    );
+
 
     // 存储用户信息（不加密，便于前端使用）
     const userInfoSuccess = this.setDualStorage(
@@ -181,9 +171,7 @@ class HybridAuthManager {
       }
     );
 
-    return (
-      tokenSuccess && refreshTokenSuccess && userInfoSuccess && loginTimeSuccess
-    );
+    return tokenSuccess && userInfoSuccess && loginTimeSuccess;
   }
 
   /**
@@ -196,15 +184,7 @@ class HybridAuthManager {
     );
   }
 
-  /**
-   * 获取refresh token
-   */
-  getRefreshToken(): string | null {
-    return this.getDualStorage<string>(
-      this.REFRESH_TOKEN_KEY,
-      this.config.enableEncryption
-    );
-  }
+
 
   /**
    * 获取用户信息
@@ -261,23 +241,10 @@ class HybridAuthManager {
   /**
    * 更新token
    */
-  updateToken(token: string, refreshToken?: string): boolean {
-    const tokenSuccess = this.setDualStorage(this.TOKEN_KEY, token, {
+  updateToken(token: string): boolean {
+    return this.setDualStorage(this.TOKEN_KEY, token, {
       encrypt: this.config.enableEncryption,
     });
-
-    let refreshTokenSuccess = true;
-    if (refreshToken) {
-      refreshTokenSuccess = this.setDualStorage(
-        this.REFRESH_TOKEN_KEY,
-        refreshToken,
-        {
-          encrypt: this.config.enableEncryption,
-        }
-      );
-    }
-
-    return tokenSuccess && refreshTokenSuccess;
   }
 
   /**
@@ -285,13 +252,10 @@ class HybridAuthManager {
    */
   clearLoginState(): boolean {
     const tokenSuccess = this.removeDualStorage(this.TOKEN_KEY);
-    const refreshTokenSuccess = this.removeDualStorage(this.REFRESH_TOKEN_KEY);
     const userInfoSuccess = this.removeDualStorage(this.USER_INFO_KEY);
     const loginTimeSuccess = this.removeDualStorage(this.LOGIN_TIME_KEY);
 
-    return (
-      tokenSuccess && refreshTokenSuccess && userInfoSuccess && loginTimeSuccess
-    );
+    return tokenSuccess && userInfoSuccess && loginTimeSuccess;
   }
 
   /**
@@ -402,7 +366,6 @@ export const simulateLogin = (
 ) => {
   const mockLoginData: LoginResponse = {
     token: `mock_token_${Date.now()}`,
-    refreshToken: `mock_refresh_${Date.now()}`,
     user: {
       id: '1',
       username: 'testuser',

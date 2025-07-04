@@ -166,7 +166,7 @@ const onLogin = async () => {
     // 模拟登录响应数据
     const mockLoginResponse = {
       token: 'mock-jwt-token-' + Date.now(),
-      refreshToken: 'mock-refresh-token-' + Date.now(),
+      
       user: {
         id: '1',
         username: form.value.email.split('@')[0],
