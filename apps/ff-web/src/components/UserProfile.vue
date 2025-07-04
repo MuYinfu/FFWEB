@@ -4,8 +4,8 @@
     <div v-if="isAuthenticated" class="user-info">
       <el-dropdown trigger="click" @command="handleCommand">
         <div class="user-avatar-section">
-          <el-avatar 
-            :size="32" 
+          <el-avatar
+            :size="32"
             :src="userAvatar || undefined"
             class="user-avatar"
           >
@@ -17,16 +17,16 @@
           </div>
           <el-icon class="dropdown-icon"><ArrowDown /></el-icon>
         </div>
-        
+
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item command="profile">
               <el-icon><User /></el-icon>
               个人中心
             </el-dropdown-item>
-            <el-dropdown-item command="settings">
+            <el-dropdown-item command="team">
               <el-icon><Setting /></el-icon>
-              设置
+              团队管理
             </el-dropdown-item>
             <el-dropdown-item divided command="logout">
               <el-icon><SwitchButton /></el-icon>
@@ -35,49 +35,32 @@
           </el-dropdown-menu>
         </template>
       </el-dropdown>
-      
-      <!-- Token过期警告 -->
-      <el-alert
-        v-if="isTokenExpiringSoon"
-        title="登录即将过期"
-        description="您的登录状态即将过期，请及时刷新"
-        type="warning"
-        :closable="false"
-        class="token-warning"
-        show-icon
-      />
     </div>
-    
+
     <!-- 未登录状态 -->
     <div v-else class="login-prompt">
-      <el-button type="primary" @click="goToLogin">
-        登录
-      </el-button>
+      <el-button type="primary" @click="goToLogin"> 登录 </el-button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-// import { computed } from 'vue'; // 暂时注释掉未使用的导入
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '@/composables';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { 
-  User, 
-  Setting, 
-  SwitchButton, 
-  ArrowDown 
+import {
+  User,
+  Setting,
+  SwitchButton,
+  ArrowDown,
 } from '@element-plus/icons-vue';
 
 const router = useRouter();
-const {
-  isAuthenticated,
-  userName,
-  userEmail,
-  userAvatar,
-  isTokenExpiringSoon,
-  logout
-} = useAuth();
+const { isAuthenticated, userName, userEmail, userInfo, logout } = useAuth();
+
+// 计算头像
+const userAvatar = computed(() => userInfo.value?.avatar || '');
 
 // 处理下拉菜单命令
 const handleCommand = async (command: string) => {
@@ -85,11 +68,11 @@ const handleCommand = async (command: string) => {
     case 'profile':
       await router.push('/system/profile/account');
       break;
-      
-    case 'settings':
-      await router.push('/system/profile');
+
+    case 'team':
+      await router.push('/system/team');
       break;
-      
+
     case 'logout':
       await handleLogout();
       break;
@@ -99,16 +82,12 @@ const handleCommand = async (command: string) => {
 // 处理登出
 const handleLogout = async () => {
   try {
-    await ElMessageBox.confirm(
-      '确定要退出登录吗？',
-      '退出确认',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    );
-    
+    await ElMessageBox.confirm('确定要退出登录吗？', '退出确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
     const success = await logout();
     if (success) {
       ElMessage.success('已退出登录');
@@ -146,7 +125,7 @@ const goToLogin = () => {
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
-  
+
   &:hover {
     background-color: var(--el-fill-color-light);
   }
@@ -203,7 +182,7 @@ const goToLogin = () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  
+
   .el-icon {
     font-size: 14px;
   }
@@ -214,7 +193,7 @@ const goToLogin = () => {
   .user-details {
     display: none;
   }
-  
+
   .user-name {
     max-width: 80px;
   }

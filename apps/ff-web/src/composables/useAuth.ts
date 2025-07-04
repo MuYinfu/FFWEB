@@ -1,9 +1,11 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { authManager, type UserInfo, type LoginResponse } from '../utils/auth';
+import { authManager } from '../utils/auth';
+import type { UserInfo, LoginResponse } from '@/types/user';
 
 /**
  * 登录状态管理组合式函数
+ * 简化版本：移除RefreshToken相关复杂逻辑
  */
 export function useAuth() {
   const router = useRouter();
@@ -11,27 +13,13 @@ export function useAuth() {
   // 响应式状态
   const isLoggedIn = ref(false);
   const userInfo = ref<UserInfo | null>(null);
-  const token = ref<string | null>(null);
   const isLoading = ref(false);
   const loginError = ref<string | null>(null);
 
   // 计算属性
-  const isAuthenticated = computed(() => isLoggedIn.value && !!token.value);
+  const isAuthenticated = computed(() => isLoggedIn.value);
   const userName = computed(() => userInfo.value?.username || '');
   const userEmail = computed(() => userInfo.value?.email || '');
-  const userAvatar = computed(() => userInfo.value?.avatar || '');
-  const userRoles = computed(() => userInfo.value?.roles || []);
-  const userPermissions = computed(() => userInfo.value?.permissions || []);
-  
-  // 检查token是否即将过期
-  const isTokenExpiringSoon = computed(() => {
-    return isLoggedIn.value && authManager.isTokenExpiringSoon();
-  });
-  
-  // 获取登录持续时间
-  const loginDuration = computed(() => {
-    return isLoggedIn.value ? authManager.getLoginDuration() : 0;
-  });
 
   /**
    * 初始化认证状态
@@ -57,7 +45,6 @@ export function useAuth() {
   const updateAuthState = () => {
     isLoggedIn.value = authManager.isLoggedIn();
     userInfo.value = authManager.getUserInfo();
-    token.value = authManager.getToken();
     loginError.value = null;
   };
 
@@ -67,7 +54,6 @@ export function useAuth() {
   const clearAuthState = () => {
     isLoggedIn.value = false;
     userInfo.value = null;
-    token.value = null;
     loginError.value = null;
   };
 
@@ -156,48 +142,10 @@ export function useAuth() {
   };
 
   /**
-   * 检查多个权限（需要全部拥有）
-   */
-  const hasAllPermissions = (permissions: string[]): boolean => {
-    return permissions.every(permission => hasPermission(permission));
-  };
-
-  /**
-   * 检查多个权限（拥有其中一个即可）
-   */
-  const hasAnyPermission = (permissions: string[]): boolean => {
-    return permissions.some(permission => hasPermission(permission));
-  };
-
-  /**
-   * 检查多个角色（需要全部拥有）
-   */
-  const hasAllRoles = (roles: string[]): boolean => {
-    return roles.every(role => hasRole(role));
-  };
-
-  /**
-   * 检查多个角色（拥有其中一个即可）
-   */
-  const hasAnyRole = (roles: string[]): boolean => {
-    return roles.some(role => hasRole(role));
-  };
-
-  /**
    * 获取认证头
    */
   const getAuthHeader = (): Record<string, string> | null => {
     return authManager.getAuthHeader();
-  };
-
-  /**
-   * 检查并处理token过期
-   */
-  const checkTokenExpiration = async () => {
-    if (isTokenExpiringSoon.value) {
-      // 由于不再使用refreshToken，直接登出
-      await logout();
-    }
   };
 
   // 组件挂载时初始化
@@ -210,32 +158,20 @@ export function useAuth() {
     isLoggedIn,
     isAuthenticated,
     userInfo,
-    token,
     isLoading,
     loginError,
     
     // 计算属性
     userName,
     userEmail,
-    userAvatar,
-    userRoles,
-    userPermissions,
-    isTokenExpiringSoon,
-    loginDuration,
     
     // 方法
     initAuth,
     login,
     logout,
-
     updateUser,
     hasPermission,
     hasRole,
-    hasAllPermissions,
-    hasAnyPermission,
-    hasAllRoles,
-    hasAnyRole,
     getAuthHeader,
-    checkTokenExpiration,
   };
 }

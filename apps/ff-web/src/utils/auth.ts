@@ -3,12 +3,7 @@ import {
   hybridAuthManager,
   simulateLogin as hybridSimulateLogin,
   simulateLogout as hybridSimulateLogout,
-  type UserInfo,
-  type LoginResponse,
 } from './hybrid-auth';
-
-// 重新导出类型
-export type { UserInfo, LoginResponse };
 
 // 使用混合存储认证管理器作为默认导出
 export const authManager = hybridAuthManager;

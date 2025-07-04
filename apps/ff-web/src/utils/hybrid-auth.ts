@@ -1,26 +1,6 @@
 import { cookie } from '@ai/cache';
 import type { CookieOptions } from '@ai/cache';
-
-/**
- * 用户信息接口
- */
-export interface UserInfo {
-  id: string;
-  username: string;
-  email: string;
-  avatar?: string;
-  roles: string[];
-  permissions: string[];
-}
-
-/**
- * 登录响应接口
- */
-export interface LoginResponse {
-  token: string;
-  user: UserInfo;
-  expiresIn: number;
-}
+import type { UserInfo, LoginResponse } from '@/types/user';
 
 /**
  * 混合存储策略配置
