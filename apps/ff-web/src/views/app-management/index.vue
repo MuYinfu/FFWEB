@@ -93,7 +93,13 @@
               <el-button link size="small" @click="viewApp(row)" type="primary"
                 >查看</el-button
               >
-              <el-button link size="small" type="primary" @click="inputAppId(row)">输入应用ID</el-button>
+              <el-button
+                link
+                size="small"
+                type="primary"
+                @click="inputAppId(row)"
+                >输入应用ID</el-button
+              >
             </template>
           </el-table-column>
           <el-table-column label="操作" width="300">
@@ -156,7 +162,12 @@ import CreateAppDrawer from './components/CreateAppDrawer.vue';
 import ViewAppDrawer from './components/ViewAppDrawer.vue';
 import InputAppDrawer from './components/InputAppDrawer.vue';
 import { AppType, OSType, RegionTab } from '@/types/app';
-import type { App, AppSearchForm, CreateAppFormData, AppIdFormData } from '@/types/app';
+import type {
+  App,
+  AppSearchForm,
+  CreateAppFormData,
+  AppIdFormData,
+} from '@/types/app';
 
 const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
@@ -212,8 +223,6 @@ const appList = ref<App[]>([
 const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
 };
-
-
 
 const viewApp = (app: App) => {
   selectedAppId.value = app.id;

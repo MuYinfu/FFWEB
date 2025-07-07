@@ -156,6 +156,7 @@ const goToLogin = () => {
   font-size: 12px;
   color: var(--el-color-success);
   line-height: 1;
+  margin-top: 5px;
 }
 
 .dropdown-icon {
