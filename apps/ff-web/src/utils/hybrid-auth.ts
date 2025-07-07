@@ -129,12 +129,10 @@ class HybridAuthManager {
       expires: tokenExpires,
     });
 
-
-
     // 存储用户信息（不加密，便于前端使用）
     const userInfoSuccess = this.setDualStorage(
       this.USER_INFO_KEY,
-      loginData.user,
+      loginData.user_info,
       {
         encrypt: false,
         expires: tokenExpires,
@@ -163,8 +161,6 @@ class HybridAuthManager {
       this.config.enableEncryption
     );
   }
-
-
 
   /**
    * 获取用户信息
@@ -344,26 +340,28 @@ export const simulateLogin = (
   customUserInfo?: Partial<UserInfo>,
   remember = false
 ) => {
+  const token = `mock_token_${Date.now()}`;
   const mockLoginData: LoginResponse = {
-    token: `mock_token_${Date.now()}`,
-    user: {
+    token: token,
+    user_info: {
       id: '1',
       username: 'testuser',
       email: 'test@example.com',
       avatar: 'https://via.placeholder.com/100x100',
+      phone_number: 15097386441,
+      cookie: token,
       roles: ['user', 'admin'],
       permissions: ['read', 'write', 'delete'],
       ...customUserInfo,
     },
-    expiresIn: 7 * 24 * 60 * 60 * 1000, // 7天
   };
 
   // 设置登录状态并记住登录
   const loginSuccess = hybridAuthManager.setLoginState(mockLoginData, remember);
-  
+
   // 设置记住登录状态
   hybridAuthManager.setRememberLogin(remember);
-  
+
   return loginSuccess;
 };
 

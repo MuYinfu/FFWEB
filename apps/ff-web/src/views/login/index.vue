@@ -120,7 +120,7 @@ const isDev = import.meta.env.DEV;
 
 const form = ref({
   email: 'muyinfu@163.com',
-  password: 'qwer123',
+  password: 'qwer1234',
   autoLogin: false,
   agree: false,
 });
@@ -149,67 +149,105 @@ const canLogin = computed(() => {
 const onLogin = async () => {
   if (!formRef.value) return;
 
-  try {
-    // 使用 el-form 的验证方法
-    await formRef.value.validate();
-
-    if (!canLogin.value) {
-      ElMessage.warning('请完善表单信息');
-      return;
-    }
-
-    login({
-      email: form.value.email,
-      password: form.value.password,
-      password_free: form.value.autoLogin,
-    }).then((res) => {
-      console.log(res);
-    });
-
-    return;
-    // 这里应该调用实际的登录API
-    // const response = await loginApi({
-    //   email: form.value.email,
-    //   password: form.value.password
-    // });
-
-    // 模拟登录响应数据
-    const mockLoginResponse = {
-      token: 'mock-jwt-token-' + Date.now(),
-
-      user: {
-        id: '1',
-        username: form.value.email.split('@')[0],
+  formRef.value.validate(async (valid: boolean) => {
+    if (valid) {
+      await login({
         email: form.value.email,
-        avatar: '',
-        roles: ['user'],
-        permissions: ['read', 'write'],
-      },
-      expiresIn: 7 * 24 * 60 * 60, // 7天
-    };
+        password: form.value.password,
+        password_free: form.value.autoLogin,
+      }).then(async (res) => {
+        const loginResponse = {
+          token: res?.user_info?.cookie,
+          user_info: {
+            id: res.user_info.id,
+            username: res.user_info.email.split('@')[0],
+            email: res.user_info.email,
+            phone_number: res.user_info.phone_number,
+            roles: ['user'],
+            permissions: [],
+            cookie: res.user_info.cookie,
+          },
+        };
+        const success = await auth.value.login(
+          loginResponse,
+          form.value.autoLogin
+        );
+        if (success) {
+          // 同时更新旧的store（保持兼容性）
+          userStore.setToken(loginResponse.token);
+          ElMessage.success('登录成功！');
 
-    // 使用新的认证系统登录
-    const success = await auth.value.login(
-      mockLoginResponse,
-      form.value.autoLogin
-    );
-
-    if (success) {
-      // 同时更新旧的store（保持兼容性）
-      userStore.setToken(mockLoginResponse.token);
-
-      ElMessage.success('登录成功！');
-
-      // 跳转到首页或之前的页面
-      const redirect = router.currentRoute.value.query.redirect as string;
-      await router.push(redirect || '/');
-    } else {
-      ElMessage.error('登录失败，请重试');
+          // 跳转到首页或之前的页面
+          const redirect = router.currentRoute.value.query.redirect as string;
+          router.push(redirect || '/');
+        } else {
+          ElMessage.error('登录失败，请重试');
+        }
+      });
     }
-  } catch (error) {
-    console.log('登录失败:', error);
-    ElMessage.error('登录过程中发生错误');
-  }
+  });
+
+  // try {
+  //   // 使用 el-form 的验证方法
+  //   await formRef.value.validate();
+  //
+  //   if (!canLogin.value) {
+  //     ElMessage.warning('请完善表单信息');
+  //     return;
+  //   }
+  //
+  //   login({
+  //     email: form.value.email,
+  //     password: form.value.password,
+  //     password_free: form.value.autoLogin,
+  //   }).then((res) => {
+  //     console.log(res);
+  //   });
+  //
+  //   return;
+  //   // 这里应该调用实际的登录API
+  //   // const response = await loginApi({
+  //   //   email: form.value.email,
+  //   //   password: form.value.password
+  //   // });
+  //
+  //   // 模拟登录响应数据
+  //   const mockLoginResponse = {
+  //     token: 'mock-jwt-token-' + Date.now(),
+  //
+  //     user: {
+  //       id: '1',
+  //       username: form.value.email.split('@')[0],
+  //       email: form.value.email,
+  //       avatar: '',
+  //       roles: ['user'],
+  //       permissions: ['read', 'write'],
+  //     },
+  //     expiresIn: 7 * 24 * 60 * 60, // 7天
+  //   };
+  //
+  //   // 使用新的认证系统登录
+  //   const success = await auth.value.login(
+  //     mockLoginResponse,
+  //     form.value.autoLogin
+  //   );
+  //
+  //   if (success) {
+  //     // 同时更新旧的store（保持兼容性）
+  //     userStore.setToken(mockLoginResponse.token);
+  //
+  //     ElMessage.success('登录成功！');
+  //
+  //     // 跳转到首页或之前的页面
+  //     const redirect = router.currentRoute.value.query.redirect as string;
+  //     await router.push(redirect || '/');
+  //   } else {
+  //     ElMessage.error('登录失败，请重试');
+  //   }
+  // } catch (error) {
+  //   console.log('登录失败:', error);
+  //   ElMessage.error('登录过程中发生错误');
+  // }
 };
 
 const toRegister = () => {

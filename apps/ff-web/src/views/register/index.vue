@@ -292,63 +292,43 @@ const sendCaptcha = async () => {
 
   captchaSending.value = true;
 
-  try {
-    // 调用发送验证码的API
-    await sendVerificationCode(form.value.email);
-
-    captchaSent.value = true;
-    countdown.value = 60;
-    timer = setInterval(() => {
-      countdown.value--;
-      if (countdown.value <= 0) {
-        captchaSent.value = false;
-        clearInterval(timer);
-      }
-    }, 1000);
-    ElMessage.success('验证码已发送至邮箱');
-  } catch (error) {
-    console.error('发送验证码失败:', error);
-    ElMessage.error('验证码发送失败，请重试');
-  } finally {
-    captchaSending.value = false;
-  }
+  // 调用发送验证码的API
+  sendVerificationCode(form.value.email)
+    .then(() => {
+      captchaSent.value = true;
+      countdown.value = 60;
+      timer = setInterval(() => {
+        countdown.value--;
+        if (countdown.value <= 0) {
+          captchaSent.value = false;
+          clearInterval(timer);
+        }
+      }, 1000);
+      ElMessage.success('验证码已发送至邮箱');
+    })
+    .catch(() => {
+      captchaSending.value = false;
+    });
 };
 
 const onRegister = async () => {
   if (!formRef.value) return;
-
-  try {
-    // 使用 el-form 的验证方法
-    await formRef.value.validate();
-
-    if (!canRegister.value) {
-      ElMessage.warning('请完善表单信息');
-      return;
+  formRef.value.validate(async (valid: boolean) => {
+    if (valid) {
+      await register({
+        user_info: {
+          phone_number: parseInt(form.value.phone),
+          email: form.value.email,
+          password: form.value.password,
+          company: form.value.company,
+          email_code: form.value.captcha,
+        },
+      }).then(() => {
+        ElMessage.success('注册成功！');
+        router.push('/login');
+      });
     }
-
-    // 假设公司已存在，弹窗提示
-    if (form.value.company === '追觅科技') {
-      companyExists.value = true;
-      return;
-    }
-
-    // 发起注册请求
-    await register({
-      user_info: {
-        phone_number: parseInt(form.value.phone),
-        email: form.value.email,
-        password: form.value.password,
-        company: form.value.company,
-        email_code: form.value.captcha,
-      },
-    });
-
-    ElMessage.success('注册成功！');
-    router.push('/login');
-  } catch (error) {
-    console.error('注册失败:', error);
-    ElMessage.error('注册失败，请重试');
-  }
+  });
 };
 
 const toLogin = () => {

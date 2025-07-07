@@ -36,7 +36,7 @@ class RoutePreloader {
     }
 
     try {
-      await import(/* webpackChunkName: "preload-[request]" */ `../views/${path}`);
+      await import(/* @vite-ignore */ `../views/${path}`);
       this.preloadedRoutes.add(path);
       console.log(`✅ 预加载成功: ${path}`);
     } catch (error) {

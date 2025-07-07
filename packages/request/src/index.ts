@@ -12,6 +12,9 @@ export interface ResponseData<T = unknown> {
   data: T;
 }
 
+export {
+  AxiosResponse,
+}
 // 扩展配置接口，支持自定义回调
 export interface RequestOptions extends AxiosRequestConfig {
   // 自定义认证处理函数
@@ -23,9 +26,14 @@ export interface RequestOptions extends AxiosRequestConfig {
   // 请求结束时的回调（可用于隐藏loading）
   onRequestEnd?: (config: InternalAxiosRequestConfig) => void;
   // 自定义token设置回调
-  onSetToken?: (config: InternalAxiosRequestConfig, token: string | null) => void;
+  onSetToken?: (
+    config: InternalAxiosRequestConfig,
+    token: string | null
+  ) => void;
   // 响应成功时的回调
-  onResponseSuccess?: <T>(response: AxiosResponse<ResponseData<T>>) => T | undefined;
+  onResponseSuccess?: <T>(
+    response: AxiosResponse<ResponseData<T>>
+  ) => T | undefined;
 }
 
 class HttpRequest {
@@ -34,22 +42,22 @@ class HttpRequest {
 
   constructor(config: RequestOptions = {}) {
     // 分离自定义选项和axios配置
-    const { 
-      getToken, 
-      onResponseError, 
-      onRequestStart, 
-      onRequestEnd, 
-      onSetToken, 
-      onResponseSuccess, 
-      ...axiosConfig 
+    const {
+      getToken,
+      onResponseError,
+      onRequestStart,
+      onRequestEnd,
+      onSetToken,
+      onResponseSuccess,
+      ...axiosConfig
     } = config;
-    this.customOptions = { 
-      getToken, 
-      onResponseError, 
-      onRequestStart, 
-      onRequestEnd, 
-      onSetToken, 
-      onResponseSuccess 
+    this.customOptions = {
+      getToken,
+      onResponseError,
+      onRequestStart,
+      onRequestEnd,
+      onSetToken,
+      onResponseSuccess,
     };
     this.instance = axios.create({
       // baseURL: import.meta.env.VITE_API_BASE_URL
@@ -71,17 +79,17 @@ class HttpRequest {
         if (this.customOptions.onRequestStart) {
           this.customOptions.onRequestStart(config);
         }
-        
+
         // 显示 loading（可选）
         if (config.showLoading) {
           // 这里可以触发全局 loading 状态
         }
-        
+
         // 使用自定义getToken函数或默认方式
         const token = this.customOptions.getToken
           ? this.customOptions.getToken()
           : localStorage.getItem('token');
-        
+
         // 自定义token设置或默认设置
         if (this.customOptions.onSetToken) {
           this.customOptions.onSetToken(config, token);
@@ -107,7 +115,7 @@ class HttpRequest {
         if (this.customOptions.onRequestEnd) {
           this.customOptions.onRequestEnd(response.config);
         }
-        
+
         // 响应成功回调
         if (this.customOptions.onResponseSuccess) {
           const result = this.customOptions.onResponseSuccess(response);
@@ -115,7 +123,7 @@ class HttpRequest {
             return result;
           }
         }
-        
+
         // 默认响应处理
         const res = response.data;
         if (res.code !== 200) {
@@ -128,7 +136,7 @@ class HttpRequest {
         if (this.customOptions.onRequestEnd) {
           this.customOptions.onRequestEnd(error.config);
         }
-        
+
         // 使用自定义错误处理或默认处理
         if (this.customOptions.onResponseError) {
           return this.customOptions.onResponseError(error);
@@ -142,11 +150,19 @@ class HttpRequest {
     return this.instance.get<T>(url, config) as Promise<T>;
   }
 
-  post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+  post<T = unknown>(
+    url: string,
+    data?: unknown,
+    config?: AxiosRequestConfig
+  ): Promise<T> {
     return this.instance.post<T>(url, data, config) as Promise<T>;
   }
 
-  put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+  put<T = unknown>(
+    url: string,
+    data?: unknown,
+    config?: AxiosRequestConfig
+  ): Promise<T> {
     return this.instance.put<T>(url, data, config) as Promise<T>;
   }
 
@@ -154,7 +170,11 @@ class HttpRequest {
     return this.instance.delete<T>(url, config) as Promise<T>;
   }
 
-  patch<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+  patch<T = unknown>(
+    url: string,
+    data?: unknown,
+    config?: AxiosRequestConfig
+  ): Promise<T> {
     return this.instance.put<T>(url, data, config) as Promise<T>;
   }
 }

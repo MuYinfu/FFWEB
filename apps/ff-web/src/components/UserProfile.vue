@@ -139,6 +139,7 @@ const goToLogin = () => {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin-top: 5px;
 }
 
 .user-name {

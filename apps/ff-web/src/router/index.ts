@@ -20,8 +20,8 @@ import { routePreloader } from '@/utils/route-preloader';
 const lazyLoad = (componentPath: string, chunkName?: string) => {
   return () => {
     const importPromise = chunkName 
-      ? import(/* webpackChunkName: "[request]" */ `../views/${componentPath}`)
-      : import(`../views/${componentPath}`);
+      ? import(/* @vite-ignore */ `../views/${componentPath}`)
+      : import(/* @vite-ignore */ `../views/${componentPath}`);
     
     return importPromise.catch(error => {
       console.error(`Failed to load component: ${componentPath}`, error);

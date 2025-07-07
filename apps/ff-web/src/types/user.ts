@@ -2,21 +2,38 @@
  * 用户信息接口
  */
 export interface UserInfo {
-  id: string;
+  id: string | number;
   username: string;
   email: string;
+  phone_number: number;
+  password?: string;
+  company?: string;
+  cookie: string;
   avatar?: string;
   roles: string[];
   permissions: string[];
 }
 
 /**
+ *
+ *
+ *
+ * {
+ *     "id": 3,
+ *     "email": "muyinfu@163.com",
+ *     "phone_number": 15097386441,
+ *     "password": "",
+ *     "company": "追觅科技",
+ *     "cookie": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibXV5aW5mdUAxNjMuY29tIiwiZXhwIjoxNzUyMTE0NzMzLCJpYXQiOjE3NTE4NTU1MzN9.zlyqISvgVf9HXA_mGnrVAjkE-PTAkCYrj9didpifiUM"
+ * }
+ */
+
+/**
  * 登录响应接口
  */
 export interface LoginResponse {
   token: string;
-  user: UserInfo;
-  expiresIn: number;
+  user_info: UserInfo;
 }
 
 /**
