@@ -455,10 +455,10 @@ const createApp = (options) => {
             window.open('./home.html');
             break;
           case '5':
-            // window.open('register');
+            window.open('https://www.flowfusion.cn/ff-web/register');
             break;
           case '6':
-            // window.open('login');
+            window.open('https://www.flowfusion.cn/ff-web/login');
             break;
           default:
             break;

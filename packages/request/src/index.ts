@@ -12,9 +12,7 @@ export interface ResponseData<T = unknown> {
   data: T;
 }
 
-export {
-  AxiosResponse,
-}
+export type { AxiosResponse };
 // 扩展配置接口，支持自定义回调
 export interface RequestOptions extends AxiosRequestConfig {
   // 自定义认证处理函数

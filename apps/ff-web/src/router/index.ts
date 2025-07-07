@@ -68,7 +68,7 @@ const preloadRoutes = () => {
 };
 
 const router = createRouter({
-  history: createWebHistory('/ff-web/'),
+  history: createWebHistory(import.meta.env.VITE_APP_BASE_PATH || '/'),
   routes: [
     {
       path: '/',

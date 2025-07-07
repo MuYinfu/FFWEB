@@ -14,7 +14,7 @@ import { ElMessage } from 'element-plus';
 
 // 创建http实例，使用回调配置
 const http = createRequest({
-  baseURL: '/',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/',
   timeout: 10000,
 
   // 自定义获取token的方法
