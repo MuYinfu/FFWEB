@@ -286,20 +286,14 @@ const sendResetCode = async () => {
 
 // 重新发送验证码
 const resendCaptcha = async () => {
-  captchaSending.value = true;
-
-  try {
-    // 调用重新发送验证码的API
-    await sendVerificationCode(emailForm.value.email);
-
-    startCountdown();
-    ElMessage.success('验证码已重新发送');
-  } catch (error) {
-    console.error('重新发送验证码失败:', error);
-    ElMessage.error('验证码发送失败，请重试');
-  } finally {
-    captchaSending.value = false;
-  }
+  await sendVerificationCode(emailForm.value.email)
+    .then(() => {
+      startCountdown();
+      ElMessage.success('验证码已重新发送');
+    })
+    .finally(() => {
+      captchaSending.value = false;
+    });
 };
 
 // 开始倒计时
@@ -319,24 +313,24 @@ const startCountdown = () => {
 const resetPassword = async () => {
   if (!resetFormRef.value) return;
 
-  try {
-    await resetFormRef.value.validate();
-    resetting.value = true;
-
-    // 调用重置密码的API
-    await resetPasswordApi({
-      email: emailForm.value.email,
-      email_code: resetForm.value.captcha,
-      new_password: resetForm.value.password,
-    });
-
-    resetting.value = false;
-    ElMessage.success('密码重置成功！');
-    router.push('/login');
-  } catch (error) {
-    resetting.value = false;
-    console.log('表单验证失败:', error);
-  }
+  await resetFormRef.value.validate((valid: boolean) => {
+    if (valid) {
+      resetting.value = true;
+      resetPasswordApi({
+        email: emailForm.value.email,
+        email_code: resetForm.value.captcha,
+        new_password: resetForm.value.password,
+      })
+        .then(() => {
+          resetting.value = false;
+          ElMessage.success('密码重置成功！');
+          router.push('/login');
+        })
+        .catch(() => {
+          resetting.value = false;
+        });
+    }
+  });
 };
 
 // 跳转到登录页面

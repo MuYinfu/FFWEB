@@ -60,7 +60,6 @@ const http = createRequest({
       response.status === 200 &&
       (response.data.code === 200 || response.data.code === 0)
     ) {
-      ElMessage.success(response.data.message);
       return response.data.data;
     } else {
       ElMessage.error(response.data.message);

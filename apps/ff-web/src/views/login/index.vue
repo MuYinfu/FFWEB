@@ -175,6 +175,7 @@ const onLogin = async () => {
         if (success) {
           // 同时更新旧的store（保持兼容性）
           userStore.setToken(loginResponse.token);
+          ElMessage.success('登录成功！');
           // 跳转到首页或之前的页面
           const redirect = router.currentRoute.value.query.redirect as string;
           router.push(redirect || '/');

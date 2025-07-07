@@ -95,17 +95,20 @@ document.addEventListener('DOMContentLoaded', () => {
         this.hideContactModal();
       },
     },
-    created() {
-      console.log('Vue app created, checking URL params...');
+    mounted() {
+      console.log('Vue app mounted, checking URL params...');
       console.log(window.location);
-      
+
       // 检查URL参数中是否包含tag参数
       const urlParams = new URLSearchParams(window.location.search);
       const tagParam = urlParams.get('tag');
       console.log('Tag parameter:', tagParam);
-      
+
       // 如果tag参数存在且是activePolicies中的有效属性名，则自动调用togglePolicy
-      if (tagParam && this.activePolicies.hasOwnProperty(tagParam)) {
+      if (
+        tagParam &&
+        Object.prototype.hasOwnProperty.call(this.activePolicies, tagParam)
+      ) {
         console.log('Auto-toggling policy:', tagParam);
         this.togglePolicy(tagParam);
       }
