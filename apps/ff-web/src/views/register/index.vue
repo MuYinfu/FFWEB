@@ -306,7 +306,7 @@ const sendCaptcha = async () => {
       }, 1000);
       ElMessage.success('验证码已发送至邮箱');
     })
-    .catch(() => {
+    .finally(() => {
       captchaSending.value = false;
     });
 };
