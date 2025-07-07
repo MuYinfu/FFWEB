@@ -460,6 +460,11 @@ const createApp = (options) => {
           case '6':
             window.open('https://www.flowfusion.cn/ff-web/login');
             break;
+          case '7':
+            if (!window.location.href.includes('home.html')) {
+              window.open('https://www.flowfusion.cn', '_self');
+            }
+            break;
           default:
             break;
         }
