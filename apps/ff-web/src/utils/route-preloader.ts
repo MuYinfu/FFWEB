@@ -86,10 +86,10 @@ class RoutePreloader {
   setupIntelligentPreload() {
     // 鼠标悬停预加载
     this.setupHoverPreload();
-    
+
     // 空闲时间预加载
     this.setupIdlePreload();
-    
+
     // 网络状态感知预加载
     this.setupNetworkAwarePreload();
   }
@@ -101,7 +101,7 @@ class RoutePreloader {
     document.addEventListener('mouseover', (event) => {
       const target = event.target as HTMLElement;
       const link = target.closest('a[href], [data-preload]');
-      
+
       if (link) {
         const href = link.getAttribute('href') || link.getAttribute('data-preload');
         if (href && href.startsWith('/')) {
@@ -128,7 +128,7 @@ class RoutePreloader {
           ]);
         });
       };
-      
+
       // 页面加载完成后开始空闲预加载
       if (document.readyState === 'complete') {
         preloadOnIdle();
@@ -144,7 +144,7 @@ class RoutePreloader {
   private setupNetworkAwarePreload() {
     if ('connection' in navigator) {
       const connection = (navigator as any).connection;
-      
+
       // 只在良好网络条件下预加载
       const shouldPreload = () => {
         return connection.effectiveType === '4g' && !connection.saveData;
@@ -152,12 +152,12 @@ class RoutePreloader {
 
       if (shouldPreload()) {
         this.addToQueue([
-          { 
-            path: 'app-management/index.vue', 
-            config: { 
+          {
+            path: 'app-management/index.vue',
+            config: {
               priority: 'high',
               condition: shouldPreload
-            } 
+            }
           }
         ]);
       }
