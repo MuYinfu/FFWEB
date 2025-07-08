@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mermaid 图表生成器</title>
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <script src="/website/js/mermaid.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -209,12 +209,12 @@
             .main-content {
                 grid-template-columns: 1fr;
             }
-            
+
             .editor-panel {
                 border-right: none;
                 border-bottom: 1px solid #e9ecef;
             }
-            
+
             .header h1 {
                 font-size: 2em;
             }
@@ -242,18 +242,18 @@
             <h1>🎨 Mermaid 图表生成器</h1>
             <p>输入 Mermaid 代码，实时生成精美图表</p>
         </div>
-        
+
         <div class="main-content">
             <div class="editor-panel">
                 <div class="panel-title">📝 代码编辑器</div>
                 <textarea id="mermaidInput" placeholder="在这里输入你的 Mermaid 代码...\n\n例如：\nflowchart TD\n    A[开始] --> B{判断条件}\n    B -->|是| C[执行操作]\n    B -->|否| D[结束]\n    C --> D"></textarea>
-                
+
                 <div class="controls">
                     <button class="btn btn-primary" onclick="renderDiagram()">🚀 生成图表</button>
                     <button class="btn btn-secondary" onclick="clearAll()">🗑️ 清空</button>
                     <button class="btn btn-success" onclick="downloadSVG()">💾 下载 SVG</button>
                 </div>
-                
+
                 <div class="examples">
                     <div class="panel-title">📚 示例模板</div>
                     <button class="example-btn" onclick="loadExample('flowchart')">🔄 流程图示例</button>
@@ -263,7 +263,7 @@
                     <button class="example-btn" onclick="loadExample('gitgraph')">🌳 Git图示例</button>
                 </div>
             </div>
-            
+
             <div class="preview-panel">
                 <div class="panel-title">👁️ 图表预览</div>
                 <div id="mermaidOutput">
@@ -296,24 +296,24 @@
     B -->|否| D[执行操作B]
     C --> E[结束]
     D --> E
-    
+
     style A fill:#e1f5fe
     style E fill:#c8e6c9
     style B fill:#fff3e0`,
-            
+
             sequence: `sequenceDiagram
     participant 用户
     participant 前端
     participant 后端
     participant 数据库
-    
+
     用户->>前端: 登录请求
     前端->>后端: 验证用户信息
     后端->>数据库: 查询用户
     数据库-->>后端: 返回用户数据
     后端-->>前端: 验证结果
     前端-->>用户: 登录成功`,
-            
+
             gantt: `gantt
     title 项目开发计划
     dateFormat YYYY-MM-DD
@@ -326,14 +326,14 @@
     section 开发阶段
     前端开发           :dev1, 2024-02-06, 2024-03-15
     后端开发           :dev2, 2024-02-06, 2024-03-10`,
-            
+
             pie: `pie title 份额分析
     "产品A" : 35
     "产品B" : 25
     "产品C" : 20
     "产品D" : 15
     "其他" : 5`,
-            
+
             gitgraph: `gitGraph
                 commit id: "初始提交"
                 branch develop
@@ -358,34 +358,34 @@
             const input = document.getElementById('mermaidInput').value.trim();
             const output = document.getElementById('mermaidOutput');
             const errorContainer = document.getElementById('errorContainer');
-            
+
             // 清除之前的错误信息
             errorContainer.innerHTML = '';
-            
+
             if (!input) {
                 output.innerHTML = '<div><p style="font-size: 1.2em; margin-bottom: 10px;">⚠️ 请输入代码</p><p>请在左侧输入 Mermaid 代码</p></div>';
                 output.classList.remove('has-content');
                 return;
             }
-            
+
             // 显示加载状态
             output.innerHTML = '<div><div class="loading"></div><p style="margin-top: 10px;">正在生成图表...</p></div>';
-            
+
             try {
                 // 生成唯一ID
                 const diagramId = `mermaid-diagram-${++diagramCounter}`;
-                
+
                 // 验证和渲染
                 const { svg } = await mermaid.render(diagramId, input);
-                
+
                 output.innerHTML = svg;
                 output.classList.add('has-content');
-                
+
             } catch (error) {
                 console.error('Mermaid渲染错误:', error);
                 output.innerHTML = '<div><p style="font-size: 1.2em; margin-bottom: 10px;">❌ 渲染失败</p><p>请检查代码语法是否正确</p></div>';
                 output.classList.remove('has-content');
-                
+
                 // 显示详细错误信息
                 errorContainer.innerHTML = `
                     <div class="error-message">
@@ -416,16 +416,16 @@
         function downloadSVG() {
             const output = document.getElementById('mermaidOutput');
             const svg = output.querySelector('svg');
-            
+
             if (!svg) {
                 alert('请先生成图表再下载');
                 return;
             }
-            
+
             const svgData = new XMLSerializer().serializeToString(svg);
             const blob = new Blob([svgData], { type: 'image/svg+xml' });
             const url = URL.createObjectURL(blob);
-            
+
             const a = document.createElement('a');
             a.href = url;
             a.download = `mermaid-diagram-${new Date().getTime()}.svg`;

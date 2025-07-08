@@ -402,7 +402,7 @@ const createApp = (options) => {
           return;
         }
         if (!this.contactForm.agreePolicy) {
-          message.warning('请阅读并同意隐私政策');
+          message.warning('请阅读并同意法律协议');
           return;
         }
 
