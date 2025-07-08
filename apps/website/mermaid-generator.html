@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mermaid 图表生成器</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 70vh;
+        }
+
+        .editor-panel {
+            background: #f8f9fa;
+            padding: 30px;
+            border-right: 1px solid #e9ecef;
+        }
+
+        .preview-panel {
+            padding: 30px;
+            background: white;
+        }
+
+        .panel-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 2px;
+        }
+
+        #mermaidInput {
+            width: 100%;
+            height: 400px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+            background: white;
+        }
+
+        #mermaidInput:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        #mermaidOutput {
+            min-height: 400px;
+            border: 2px dashed #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            background: #fafafa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #6c757d;
+            transition: all 0.3s ease;
+        }
+
+        #mermaidOutput.has-content {
+            border-style: solid;
+            border-color: #4facfe;
+            background: white;
+        }
+
+        .examples {
+            margin-top: 20px;
+        }
+
+        .example-btn {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            text-align: left;
+            background: white;
+            border: 1px solid #e9ecef;
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+        }
+
+        .example-btn:hover {
+            background: #f8f9fa;
+            border-color: #4facfe;
+            transform: translateX(5px);
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #dc3545;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .editor-panel {
+                border-right: none;
+                border-bottom: 1px solid #e9ecef;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4facfe;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 Mermaid 图表生成器</h1>
+            <p>输入 Mermaid 代码，实时生成精美图表</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="editor-panel">
+                <div class="panel-title">📝 代码编辑器</div>
+                <textarea id="mermaidInput" placeholder="在这里输入你的 Mermaid 代码...\n\n例如：\nflowchart TD\n    A[开始] --> B{判断条件}\n    B -->|是| C[执行操作]\n    B -->|否| D[结束]\n    C --> D"></textarea>
+                
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="renderDiagram()">🚀 生成图表</button>
+                    <button class="btn btn-secondary" onclick="clearAll()">🗑️ 清空</button>
+                    <button class="btn btn-success" onclick="downloadSVG()">💾 下载 SVG</button>
+                </div>
+                
+                <div class="examples">
+                    <div class="panel-title">📚 示例模板</div>
+                    <button class="example-btn" onclick="loadExample('flowchart')">🔄 流程图示例</button>
+                    <button class="example-btn" onclick="loadExample('sequence')">📊 时序图示例</button>
+                    <button class="example-btn" onclick="loadExample('gantt')">📅 甘特图示例</button>
+                    <button class="example-btn" onclick="loadExample('pie')">🥧 饼图示例</button>
+                    <button class="example-btn" onclick="loadExample('gitgraph')">🌳 Git图示例</button>
+                </div>
+            </div>
+            
+            <div class="preview-panel">
+                <div class="panel-title">👁️ 图表预览</div>
+                <div id="mermaidOutput">
+                    <div>
+                        <p style="font-size: 1.2em; margin-bottom: 10px;">📋 等待输入</p>
+                        <p>在左侧输入 Mermaid 代码，点击"生成图表"按钮查看效果</p>
+                    </div>
+                </div>
+                <div id="errorContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化 Mermaid
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'default',
+            securityLevel: 'loose',
+            fontFamily: 'Arial, sans-serif'
+        });
+
+        let diagramCounter = 0;
+
+        // 示例代码模板
+        const examples = {
+            flowchart: `flowchart TD
+    A[开始] --> B{判断条件}
+    B -->|是| C[执行操作A]
+    B -->|否| D[执行操作B]
+    C --> E[结束]
+    D --> E
+    
+    style A fill:#e1f5fe
+    style E fill:#c8e6c9
+    style B fill:#fff3e0`,
+            
+            sequence: `sequenceDiagram
+    participant 用户
+    participant 前端
+    participant 后端
+    participant 数据库
+    
+    用户->>前端: 登录请求
+    前端->>后端: 验证用户信息
+    后端->>数据库: 查询用户
+    数据库-->>后端: 返回用户数据
+    后端-->>前端: 验证结果
+    前端-->>用户: 登录成功`,
+            
+            gantt: `gantt
+    title 项目开发计划
+    dateFormat YYYY-MM-DD
+    section 需求分析
+    需求收集           :done, req1, 2024-01-01, 2024-01-07
+    需求分析           :done, req2, 2024-01-08, 2024-01-14
+    section 设计阶段
+    UI设计            :active, design1, 2024-01-15, 2024-01-28
+    架构设计           :design2, 2024-01-22, 2024-02-05
+    section 开发阶段
+    前端开发           :dev1, 2024-02-06, 2024-03-15
+    后端开发           :dev2, 2024-02-06, 2024-03-10`,
+            
+            pie: `pie title 份额分析
+    "产品A" : 35
+    "产品B" : 25
+    "产品C" : 20
+    "产品D" : 15
+    "其他" : 5`,
+            
+            gitgraph: `gitGraph
+                commit id: "初始提交"
+                branch develop
+                checkout develop
+                commit id: "添加功能A"
+                commit id: "修复bug"
+                checkout main
+                merge develop
+                commit id: "发布v1.0"
+                branch feature
+                checkout feature
+                commit id: "新功能开发"
+                checkout develop
+                merge feature
+                checkout main
+                merge develop
+                commit id: "发布v1.1"`
+        };
+
+        // 渲染图表
+        async function renderDiagram() {
+            const input = document.getElementById('mermaidInput').value.trim();
+            const output = document.getElementById('mermaidOutput');
+            const errorContainer = document.getElementById('errorContainer');
+            
+            // 清除之前的错误信息
+            errorContainer.innerHTML = '';
+            
+            if (!input) {
+                output.innerHTML = '<div><p style="font-size: 1.2em; margin-bottom: 10px;">⚠️ 请输入代码</p><p>请在左侧输入 Mermaid 代码</p></div>';
+                output.classList.remove('has-content');
+                return;
+            }
+            
+            // 显示加载状态
+            output.innerHTML = '<div><div class="loading"></div><p style="margin-top: 10px;">正在生成图表...</p></div>';
+            
+            try {
+                // 生成唯一ID
+                const diagramId = `mermaid-diagram-${++diagramCounter}`;
+                
+                // 验证和渲染
+                const { svg } = await mermaid.render(diagramId, input);
+                
+                output.innerHTML = svg;
+                output.classList.add('has-content');
+                
+            } catch (error) {
+                console.error('Mermaid渲染错误:', error);
+                output.innerHTML = '<div><p style="font-size: 1.2em; margin-bottom: 10px;">❌ 渲染失败</p><p>请检查代码语法是否正确</p></div>';
+                output.classList.remove('has-content');
+                
+                // 显示详细错误信息
+                errorContainer.innerHTML = `
+                    <div class="error-message">
+                        <strong>错误详情：</strong><br>
+                        ${error.message || '未知错误'}
+                    </div>
+                `;
+            }
+        }
+
+        // 加载示例
+        function loadExample(type) {
+            const input = document.getElementById('mermaidInput');
+            input.value = examples[type] || '';
+            renderDiagram();
+        }
+
+        // 清空所有内容
+        function clearAll() {
+            document.getElementById('mermaidInput').value = '';
+            const output = document.getElementById('mermaidOutput');
+            output.innerHTML = '<div><p style="font-size: 1.2em; margin-bottom: 10px;">📋 等待输入</p><p>在左侧输入 Mermaid 代码，点击"生成图表"按钮查看效果</p></div>';
+            output.classList.remove('has-content');
+            document.getElementById('errorContainer').innerHTML = '';
+        }
+
+        // 下载SVG
+        function downloadSVG() {
+            const output = document.getElementById('mermaidOutput');
+            const svg = output.querySelector('svg');
+            
+            if (!svg) {
+                alert('请先生成图表再下载');
+                return;
+            }
+            
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const blob = new Blob([svgData], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mermaid-diagram-${new Date().getTime()}.svg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // 键盘快捷键
+        document.getElementById('mermaidInput').addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + Enter 快速渲染
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                renderDiagram();
+            }
+        });
+
+        // 页面加载完成后加载默认示例
+        window.addEventListener('load', function() {
+            loadExample('flowchart');
+        });
+    </script>
+</body>
+</html>
