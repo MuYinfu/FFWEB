@@ -273,18 +273,19 @@ watch(
   background: #fff;
 
   .drawer-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #1f2937;
+    font-size: $font-size-large;
+    font-weight: 500;
+    color: $text-primary;
   }
 
   .close-button {
     padding: 4px;
-    color: #6b7280;
+    color: $text-medium;
+    font-size: $font-size-large;
     transition: color 0.2s;
 
     &:hover {
-      color: #374151;
+      color: $color-primary;
     }
 
     .el-icon {

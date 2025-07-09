@@ -28,6 +28,38 @@
           </div>
 
           <div class="form-item">
+            <label class="form-label">栏目名称</label>
+            <div class="form-control">
+              <el-input
+                v-model="configForm.columnName"
+                placeholder="请输入栏目名称"
+                maxlength="2"
+                show-word-limit
+                @blur="validateColumnName"
+              />
+              <div v-if="columnNameError" class="error-message">
+                {{ columnNameError }}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-item">
+            <label class="form-label">栏目排序</label>
+            <div class="form-control">
+              <el-input-number
+                v-model="configForm.columnSort"
+                :min="1"
+                :max="999"
+                placeholder="请输入排序"
+                @change="validateColumnSort"
+              />
+              <div v-if="columnSortError" class="error-message">
+                {{ columnSortError }}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-item">
             <label class="form-label">品牌名称</label>
             <div class="form-control">
               <el-input
@@ -61,6 +93,8 @@
                   placeholder="开始时间"
                   format="YYYY-MM-DD HH:mm:ss"
                   value-format="YYYY-MM-DD HH:mm:ss"
+                  :disabled-date="disabledStartDate"
+                  @change="validateTimeRange"
                 />
                 <span class="time-separator">至</span>
                 <el-date-picker
@@ -69,7 +103,12 @@
                   placeholder="结束时间"
                   format="YYYY-MM-DD HH:mm:ss"
                   value-format="YYYY-MM-DD HH:mm:ss"
+                  :disabled-date="disabledEndDate"
+                  @change="validateTimeRange"
                 />
+              </div>
+              <div v-if="timeRangeError" class="error-message">
+                {{ timeRangeError }}
               </div>
             </div>
           </div>
@@ -206,6 +245,8 @@ const columnOptions = ref([
 // 配置表单
 const configForm = reactive({
   columnId: '',
+  columnName: '',
+  columnSort: 1,
   brandName: '',
   brandSort: 1,
   startTime: '',
@@ -216,6 +257,69 @@ const configForm = reactive({
   jumpUrl: '',
   pageUrl: '',
 });
+
+// 错误状态
+const columnNameError = ref('');
+const columnSortError = ref('');
+const timeRangeError = ref('');
+
+// 模拟线上栏目数据（实际项目中应从API获取）
+const onlineColumns = ref([
+  { name: '推荐', sort: 1 },
+  { name: '热门', sort: 2 },
+  { name: '新品', sort: 3 },
+]);
+
+// 校验栏目名称
+const validateColumnName = () => {
+  columnNameError.value = '';
+  if (configForm.columnName) {
+    const exists = onlineColumns.value.some(col => col.name === configForm.columnName);
+    if (exists) {
+      columnNameError.value = '栏目名称已存在，请确认';
+    }
+  }
+};
+
+// 校验栏目排序
+const validateColumnSort = () => {
+  columnSortError.value = '';
+  if (configForm.columnSort) {
+    // 确保排序值不超过999
+    if (configForm.columnSort > 999) {
+      configForm.columnSort = 999;
+    }
+    const exists = onlineColumns.value.some(col => col.sort === configForm.columnSort);
+    if (exists) {
+      columnSortError.value = '该排序已有其他栏目，请确认';
+    }
+  }
+};
+
+// 禁用开始时间（不能早于当前时间）
+const disabledStartDate = (time: Date) => {
+  return time.getTime() < Date.now() - 24 * 60 * 60 * 1000;
+};
+
+// 禁用结束时间（不能早于开始时间）
+const disabledEndDate = (time: Date) => {
+  if (!configForm.startTime) {
+    return time.getTime() < Date.now() - 24 * 60 * 60 * 1000;
+  }
+  return time.getTime() < new Date(configForm.startTime).getTime();
+};
+
+// 校验时间范围
+const validateTimeRange = () => {
+  timeRangeError.value = '';
+  if (configForm.startTime && configForm.endTime) {
+    const startTime = new Date(configForm.startTime);
+    const endTime = new Date(configForm.endTime);
+    if (startTime >= endTime) {
+      timeRangeError.value = '结束时间不能早于或等于开始时间';
+    }
+  }
+};
 
 // 图片上传前验证
 const beforeImageUpload = (file: File) => {
@@ -248,10 +352,15 @@ const handleCancel = () => {
 const isFormValid = computed(() => {
   return (
     configForm.columnId &&
+    configForm.columnName &&
+    configForm.columnSort &&
     configForm.brandName &&
     configForm.startTime &&
     configForm.endTime &&
-    new Date(configForm.startTime) < new Date(configForm.endTime)
+    new Date(configForm.startTime) < new Date(configForm.endTime) &&
+    !columnNameError.value &&
+    !columnSortError.value &&
+    !timeRangeError.value
   );
 });
 
@@ -333,24 +442,31 @@ const handleConfirm = () => {
           }
 
           .form-control {
-            .form-select {
-              width: 100%;
-            }
-
-            .time-range {
-              display: flex;
-              align-items: center;
-              gap: 12px;
-
-              .time-separator {
-                color: $text-secondary;
-                font-size: 14px;
+              .form-select {
+                width: 100%;
               }
 
-              .el-date-editor {
-                flex: 1;
+              .error-message {
+                color: $color-danger;
+                font-size: 12px;
+                margin-top: 4px;
+                line-height: 1.4;
               }
-            }
+
+              .time-range {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+
+                .time-separator {
+                  color: $text-secondary;
+                  font-size: 14px;
+                }
+
+                .el-date-editor {
+                  flex: 1;
+                }
+              }
 
             .image-uploader {
               .uploaded-image {

@@ -83,9 +83,12 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" min-width="150" align="center">
+          <el-table-column label="操作" min-width="200" align="center">
             <template #default="{ row }">
               <div class="page-actions">
+                <el-button type="primary" link @click="handleViewDetail(row)">
+                  查看详情
+                </el-button>
                 <el-button type="danger" link @click="handleOffline(row)">
                   下线
                 </el-button>
@@ -107,6 +110,15 @@
         />
       </div>
     </div>
+
+    <!-- 查看详情抽屉 -->
+    <ViewPageDrawer
+      v-model="drawerVisible"
+      :page-data="selectedPageData"
+      :all-pages="pageList"
+      :column-options="columnOptions"
+      @confirm="handlePageUpdate"
+    />
   </div>
 </template>
 
@@ -114,6 +126,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useRouter } from 'vue-router';
+import ViewPageDrawer from './components/ViewPageDrawer.vue';
 
 const router = useRouter();
 
@@ -245,6 +258,25 @@ const handleBrandSearch = () => {
 // 配置页面
 const handleConfigPage = () => {
   router.push('/super-app/landing-page/page-config');
+};
+
+// 查看详情抽屉相关
+const drawerVisible = ref(false);
+const selectedPageData = ref(null);
+
+// 查看详情
+const handleViewDetail = (row: any) => {
+  selectedPageData.value = row;
+  drawerVisible.value = true;
+};
+
+// 处理页面更新
+const handlePageUpdate = (updateData: any) => {
+  const targetItem = pageList.value.find((item) => item.id === updateData.id);
+  if (targetItem) {
+    Object.assign(targetItem, updateData);
+    ElMessage.success('更新成功');
+  }
 };
 
 // 下线操作
