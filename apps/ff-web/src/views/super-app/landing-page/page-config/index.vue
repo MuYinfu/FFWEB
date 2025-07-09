@@ -232,7 +232,10 @@ const beforeImageUpload = (file: File) => {
 };
 
 // 图片上传成功
-const handleImageSuccess = (_response: { url: string }, file: { raw: File }) => {
+const handleImageSuccess = (
+  _response: { url: string },
+  file: { raw: File }
+) => {
   configForm.brandImage = URL.createObjectURL(file.raw);
 };
 

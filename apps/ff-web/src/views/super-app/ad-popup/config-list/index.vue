@@ -55,13 +55,28 @@
           <el-table-column label="操作" width="200">
             <template #default="{ row }">
               <div class="config-actions">
-                <el-button link size="small" @click="editConfig(row)" type="primary">
+                <el-button
+                  link
+                  size="small"
+                  @click="editConfig(row)"
+                  type="primary"
+                >
                   编辑
                 </el-button>
-                <el-button link size="small" @click="copyConfig(row)" type="primary">
+                <el-button
+                  link
+                  size="small"
+                  @click="copyConfig(row)"
+                  type="primary"
+                >
                   复制
                 </el-button>
-                <el-button link size="small" @click="deleteConfig(row)" type="danger">
+                <el-button
+                  link
+                  size="small"
+                  @click="deleteConfig(row)"
+                  type="danger"
+                >
                   删除
                 </el-button>
               </div>

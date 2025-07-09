@@ -57,16 +57,36 @@
           <el-table-column label="操作" width="250">
             <template #default="{ row }">
               <div class="popup-actions">
-                <el-button link size="small" @click="previewPopup(row)" type="primary">
+                <el-button
+                  link
+                  size="small"
+                  @click="previewPopup(row)"
+                  type="primary"
+                >
                   预览
                 </el-button>
-                <el-button link size="small" @click="editPopup(row)" type="primary">
+                <el-button
+                  link
+                  size="small"
+                  @click="editPopup(row)"
+                  type="primary"
+                >
                   编辑
                 </el-button>
-                <el-button link size="small" @click="copyPopup(row)" type="primary">
+                <el-button
+                  link
+                  size="small"
+                  @click="copyPopup(row)"
+                  type="primary"
+                >
                   复制
                 </el-button>
-                <el-button link size="small" @click="deletePopup(row)" type="danger">
+                <el-button
+                  link
+                  size="small"
+                  @click="deletePopup(row)"
+                  type="danger"
+                >
                   删除
                 </el-button>
               </div>
@@ -255,6 +275,7 @@ onMounted(() => {
   // 操作按钮样式
   .popup-actions {
     display: flex;
+
     .el-button {
       color: $primary-color;
       transition: color 0.3s ease;
