@@ -221,7 +221,17 @@ watch(() => route.path, checkAndExpand);
     &.active {
       background: rgba(102, 126, 234, 0.15);
       color: #667eea;
-      border-left: 3px solid #667eea;
+      position: relative;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: #667eea;
+      }
 
       .menu-icon {
         color: $primary-color;
@@ -271,7 +281,17 @@ watch(() => route.path, checkAndExpand);
       &.active {
         background: rgba(102, 126, 234, 0.15);
         color: $primary-color;
-        border-left: 3px solid $primary-color;
+        position: relative;
+
+        &::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 3px;
+          background: $primary-color;
+        }
 
         .menu-icon {
           color: $primary-color;
