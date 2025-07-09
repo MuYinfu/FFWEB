@@ -99,7 +99,7 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { WarningFilled } from '@element-plus/icons-vue';
-import CreateMemberDrawer from '@/views/team-management/components/CreateMemberDrawer.vue'
+import CreateMemberDrawer from '@/views/system/team-management/components/createMemberDrawer.vue';
 import { UserRole } from '@/types/team';
 import type { Member, SearchForm, MemberFormData } from '@/types/team';
 

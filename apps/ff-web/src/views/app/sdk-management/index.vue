@@ -109,7 +109,7 @@
     </div>
 
     <!-- 新建SDK抽屉 -->
-    <CreateSDKDrawer
+    <CreateSdkDrawer
       v-model="createSDKDrawerVisible"
       @success="handleCreateSDKSuccess"
     />
@@ -119,7 +119,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import CreateSDKDrawer from './components/CreateSDKDrawer.vue';
+import CreateSdkDrawer from './components/createSdkDrawer.vue';
 import {
   SDKStatus,
   OSType,

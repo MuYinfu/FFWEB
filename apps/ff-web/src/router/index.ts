@@ -31,23 +31,23 @@ const router = createRouter({
       children: [
         {
           meta: {
-            title: '应用管理',
+            title: '应用',
             icon: Management,
             showInNav: true,
           },
-          path: '/app-management',
-          name: 'AppManagement',
-          redirect: '/app-management/app-list',
+          path: '/app',
+          name: 'App',
+          redirect: '/app/app-management',
           children: [
             {
               meta: {
-                title: '应用列表',
+                title: '应用管理',
                 icon: Grid,
                 showInNav: true,
               },
-              path: '/app-management/app-list',
-              name: 'AppList',
-              component: () => import('../views/app-management/index.vue'),
+              path: '/app/app-management',
+              name: 'AppManagement',
+              component: () => import('../views/app/app-management/index.vue'),
             },
             {
               meta: {
@@ -55,9 +55,9 @@ const router = createRouter({
                 icon: Cpu,
                 showInNav: true,
               },
-              path: '/app-management/sdk-management',
+              path: '/app/sdk-management',
               name: 'SdkManagement',
-              component: () => import('../views/sdk-management/index.vue'),
+              component: () => import('../views/app/sdk-management/index.vue'),
             },
           ],
         },
@@ -79,7 +79,8 @@ const router = createRouter({
               },
               path: '/data-analysis/growth',
               name: 'GrowthAnalysis',
-              component: () => import('../views/app-management/index.vue'),
+              component: () =>
+                import('../views/data-analysis/growth/index.vue'),
             },
             {
               meta: {
@@ -89,7 +90,8 @@ const router = createRouter({
               },
               path: '/data-analysis/user-behavior',
               name: 'UserBehaviorAnalysis',
-              component: () => import('../views/app-management/index.vue'),
+              component: () =>
+                import('../views/data-analysis/user-behavior/index.vue'),
             },
             {
               meta: {
@@ -99,7 +101,8 @@ const router = createRouter({
               },
               path: '/data-analysis/conversion-funnel',
               name: 'ConversionFunnelAnalysis',
-              component: () => import('../views/app-management/index.vue'),
+              component: () =>
+                import('../views/data-analysis/conversion-funnel/index.vue'),
             },
           ],
         },
@@ -131,7 +134,8 @@ const router = createRouter({
                   },
                   path: '/system/profile/account',
                   name: 'AccountInfo',
-                  component: () => import('../views/profile/account-info.vue'),
+                  component: () =>
+                    import('../views/system/profile/account-info/index.vue'),
                 },
                 {
                   meta: {
@@ -142,7 +146,9 @@ const router = createRouter({
                   path: '/system/profile/password',
                   name: 'PasswordManagement',
                   component: () =>
-                    import('../views/profile/password-management.vue'),
+                    import(
+                      '../views/system/profile/password-management/index.vue'
+                    ),
                 },
               ],
             },
@@ -154,7 +160,8 @@ const router = createRouter({
               },
               path: '/system/team',
               name: 'TeamManagement',
-              component: () => import('../views/team-management/index.vue'),
+              component: () =>
+                import('../views/system/team-management/index.vue'),
             },
           ],
         },
@@ -186,7 +193,8 @@ const router = createRouter({
                   },
                   path: '/super-app/ad-popup/config-list',
                   name: 'AdPopupConfigList',
-                  component: () => import('../views/super-app/ad-popup/config-list.vue'),
+                  component: () =>
+                    import('../views/super-app/ad-popup/config-list/index.vue'),
                 },
                 {
                   meta: {
@@ -196,7 +204,10 @@ const router = createRouter({
                   },
                   path: '/super-app/ad-popup/popup-config',
                   name: 'AdPopupConfig',
-                  component: () => import('../views/super-app/ad-popup/popup-config.vue'),
+                  component: () =>
+                    import(
+                      '../views/super-app/ad-popup/popup-config/index.vue'
+                    ),
                 },
               ],
             },
@@ -218,7 +229,10 @@ const router = createRouter({
                   },
                   path: '/super-app/landing-page/column-list',
                   name: 'ColumnList',
-                  component: () => import('../views/super-app/landing-page/column-list.vue'),
+                  component: () =>
+                    import(
+                      '../views/super-app/landing-page/column-list/index.vue'
+                    ),
                 },
                 {
                   meta: {
@@ -228,7 +242,10 @@ const router = createRouter({
                   },
                   path: '/super-app/landing-page/column-config',
                   name: 'ColumnConfig',
-                  component: () => import('../views/super-app/landing-page/column-config.vue'),
+                  component: () =>
+                    import(
+                      '../views/super-app/landing-page/column-config/index.vue'
+                    ),
                 },
                 {
                   meta: {
@@ -238,7 +255,10 @@ const router = createRouter({
                   },
                   path: '/super-app/landing-page/page-list',
                   name: 'PageList',
-                  component: () => import('../views/super-app/landing-page/page-list.vue'),
+                  component: () =>
+                    import(
+                      '../views/super-app/landing-page/page-list/index.vue'
+                    ),
                 },
                 {
                   meta: {
@@ -248,7 +268,10 @@ const router = createRouter({
                   },
                   path: '/super-app/landing-page/page-config',
                   name: 'PageConfig',
-                  component: () => import('../views/super-app/landing-page/page-config.vue'),
+                  component: () =>
+                    import(
+                      '../views/super-app/landing-page/page-config/index.vue'
+                    ),
                 },
               ],
             },
