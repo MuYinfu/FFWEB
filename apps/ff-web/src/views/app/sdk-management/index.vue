@@ -223,12 +223,8 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-// 页面特定变量
-$app-primary-color: #1890ff;
-$app-text-color: #666;
-$app-text-dark: #333;
-$app-border-color: #f0f0f0;
-$app-bg-lighter: #f9f9f9;
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
 
 // 混入定义
 @mixin area-padding($size: 16px 24px) {
@@ -236,7 +232,7 @@ $app-bg-lighter: #f9f9f9;
 }
 
 @mixin border-bottom {
-  border-bottom: 1px solid $app-border-color;
+  border-bottom: 1px solid $border-color-app;
 }
 
 @mixin button-reset {
@@ -246,12 +242,6 @@ $app-bg-lighter: #f9f9f9;
 }
 
 // 页面特定混合器
-@mixin flex-between {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 @mixin card-shadow {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -276,7 +266,7 @@ $app-bg-lighter: #f9f9f9;
         padding: 8px 16px;
         cursor: pointer;
         border: 1px solid #d9d9d9;
-        color: $app-text-color;
+        color: $text-medium;
         font-size: 14px;
         transition: all 0.3s ease;
 
@@ -290,9 +280,9 @@ $app-bg-lighter: #f9f9f9;
         }
 
         &.active {
-          background: $app-primary-color;
+          background: $primary-color;
           color: $bg-white;
-          border-color: $app-primary-color;
+          border-color: $primary-color;
         }
       }
     }
@@ -357,7 +347,7 @@ $app-bg-lighter: #f9f9f9;
   height: 48px;
   border-radius: $border-radius-xs;
   overflow: hidden;
-  background: $app-border-color;
+  background: $border-color-app;
   @include flex-center;
   justify-content: center;
 
@@ -370,13 +360,13 @@ $app-bg-lighter: #f9f9f9;
 
 .app-name {
   font-weight: 500;
-  color: $app-text-dark;
+  color: $text-dark;
 }
 
 .app-actions {
   display: flex;
   .el-button {
-    color: $app-primary-color;
+    color: $primary-color;
     transition: color 0.3s ease;
   }
 }
@@ -385,7 +375,7 @@ $app-bg-lighter: #f9f9f9;
   @include area-padding;
   display: flex;
   justify-content: center;
-  border-top: 1px solid $app-border-color;
+  border-top: 1px solid $border-color-app;
   background: $bg-white;
 }
 

@@ -912,7 +912,6 @@ watch(visible, (newVal) => {
   @include display-flex;
   justify-content: flex-end;
   gap: 12px;
-  background: $bg-white;
 }
 
 // 响应式设计

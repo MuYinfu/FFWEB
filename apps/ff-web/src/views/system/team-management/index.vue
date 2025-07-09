@@ -68,44 +68,18 @@
       v-model="createMemberDrawerVisible"
       @success="handleCreateMemberSuccess"
     />
-
-    <!-- 删除确认对话框 -->
-    <el-dialog
-      v-model="deleteDialogVisible"
-      title="删除"
-      width="500px"
-      :show-close="false"
-      class="delete-dialog"
-    >
-      <div class="delete-content">
-        <div class="warning-icon">
-          <el-icon size="24"><WarningFilled /></el-icon>
-        </div>
-        <div class="delete-message">
-          确定删除账户{{ selectedMember?.email }}吗？
-        </div>
-      </div>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="deleteDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="confirmDelete">确定</el-button>
-        </div>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { ElMessage } from 'element-plus';
-import { WarningFilled } from '@element-plus/icons-vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+
 import CreateMemberDrawer from '@/views/system/team-management/components/createMemberDrawer.vue';
 import { UserRole } from '@/types/team';
 import type { Member, SearchForm, MemberFormData } from '@/types/team';
 
 const createMemberDrawerVisible = ref(false);
-const deleteDialogVisible = ref(false);
-const selectedMember = ref<Member | null>(null);
 
 const searchForm = reactive<SearchForm>({
   keyword: '',
@@ -169,23 +143,22 @@ const editMember = (member: Member) => {
 
 // 删除成员
 const deleteMember = (member: Member) => {
-  selectedMember.value = member;
-  deleteDialogVisible.value = true;
-};
-
-// 确认删除
-const confirmDelete = () => {
-  if (selectedMember.value) {
-    const index = memberList.value.findIndex(
-      (member) => member.id === selectedMember.value!.id
-    );
-    if (index > -1) {
-      memberList.value.splice(index, 1);
-      ElMessage.success(`已删除成员: ${selectedMember.value.accountName}`);
-    }
-  }
-  deleteDialogVisible.value = false;
-  selectedMember.value = null;
+  ElMessageBox.confirm(`确定删除账户 "${member.email}" 吗？`, '删除确认', {
+    type: 'warning',
+    showCancelButton: true,
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+  })
+    .then(() => {
+      const index = memberList.value.findIndex((item) => item.id === member.id);
+      if (index > -1) {
+        memberList.value.splice(index, 1);
+        ElMessage.success(`已删除成员: ${member.accountName}`);
+      }
+    })
+    .catch(() => {
+      // 用户取消操作，不需要处理
+    });
 };
 
 // 处理创建成员成功
@@ -251,7 +224,7 @@ $team-border-color: #f0f0f0;
       gap: 12px;
 
       .filter-input {
-        width: 300px;
+        width: 200px;
       }
     }
   }

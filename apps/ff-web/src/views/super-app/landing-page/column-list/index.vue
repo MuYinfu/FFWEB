@@ -1,121 +1,101 @@
 <template>
   <div class="column-list-container">
-    <div class="page-header">
-      <h2>栏目列表</h2>
+    <!-- 筛选区 -->
+    <div class="filter-area">
+      <div class="filter-controls">
+        <el-select
+          v-model="filterForm.columnId"
+          placeholder="栏目：请选择栏目"
+          clearable
+          class="filter-select"
+        >
+          <el-option
+            v-for="column in columnOptions"
+            :key="column.id"
+            :label="column.name"
+            :value="column.id"
+          />
+        </el-select>
+      </div>
     </div>
 
-    <!-- 筛选区域 -->
-    <div class="filter-section">
-      <el-form :model="filterForm" inline>
-        <el-form-item>
-          <el-select
-            v-model="filterForm.columnId"
-            placeholder="请选择栏目"
-            clearable
-            style="width: 200px"
-          >
-            <template #prefix>
-              <span class="filter-label">栏目：</span>
+    <!-- 操作区 -->
+    <div class="operation-area">
+      <div class="operation-controls">
+        <el-button type="primary" @click="handleCreateColumn">
+          新建栏目
+        </el-button>
+      </div>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="content-area">
+      <!-- 表格区域 -->
+      <div class="table-section">
+        <el-table
+          :data="tableData"
+          v-loading="loading"
+          class="column-table"
+          style="width: 100%"
+        >
+          <el-table-column prop="name" label="栏目名称" min-width="150" />
+          <el-table-column prop="sort" label="栏目排序" min-width="100" />
+          <el-table-column prop="onlineTime" label="上线时间" min-width="180" />
+          <el-table-column label="是否在线" min-width="100">
+            <template #default="{ row }">
+              <span>{{ row.isOnline ? '是' : '否' }}</span>
             </template>
-            <el-option
-              v-for="column in columnOptions"
-              :key="column.id"
-              :label="column.name"
-              :value="column.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+          </el-table-column>
+          <el-table-column label="操作" width="150">
+            <template #default="{ row }">
+              <div class="column-actions">
+                <el-button type="primary" link @click="handleView(row)">
+                  查看
+                </el-button>
+                <el-button type="danger" link @click="handleOffline(row)">
+                  下线
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-    <!-- 操作区域 -->
-    <div class="action-section">
-      <el-button type="primary" @click="handleCreateColumn">
-        新建栏目
-      </el-button>
-    </div>
-
-    <!-- 表格区域 -->
-    <div class="table-section">
-      <el-table :data="tableData" v-loading="loading">
-        <el-table-column prop="name" label="栏目名称" />
-        <el-table-column prop="sort" label="栏目排序" />
-        <el-table-column prop="onlineTime" label="上线时间" />
-        <el-table-column label="操作" width="150">
-          <template #default="{ row }">
-            <el-button type="primary" link @click="handleView(row)">
-              查看
-            </el-button>
-            <el-button type="danger" link @click="handleOffline(row)">
-              下线
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <!-- 分页区域 -->
+      <div class="pagination-section">
+        <el-pagination
+          v-model:current-page="currentPage"
+          :page-size="pageSize"
+          :total="total"
+          layout="prev, pager, next, sizes"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+      </div>
     </div>
 
     <!-- 查看详情抽屉 -->
-    <el-drawer
+    <ViewColumnDrawer
       v-model="drawerVisible"
-      title="栏目详情"
-      direction="rtl"
-      size="50%"
-    >
-      <div v-if="currentColumn">
-        <el-descriptions :column="1" border>
-          <el-descriptions-item label="栏目名称">
-            {{ currentColumn.name }}
-          </el-descriptions-item>
-          <el-descriptions-item label="栏目排序">
-            {{ currentColumn.sort }}
-          </el-descriptions-item>
-          <el-descriptions-item label="上线时间">
-            {{ currentColumn.onlineTime }}
-          </el-descriptions-item>
-          <el-descriptions-item label="创建时间">
-            {{ currentColumn.createTime }}
-          </el-descriptions-item>
-          <el-descriptions-item label="更新时间">
-            {{ currentColumn.updateTime }}
-          </el-descriptions-item>
-        </el-descriptions>
-      </div>
-    </el-drawer>
-
-    <!-- 下线确认对话框 -->
-    <el-dialog
-      v-model="offlineDialogVisible"
-      title="栏目下线"
-      width="400px"
-      align-center
-    >
-      <p>
-        确定下线栏目
-        <strong>{{ currentColumn?.name }}</strong>
-        吗？下线后，该栏目下的配置页面也将自动下线，且再次上线栏目后，配置页面也无法自动恢复，需重新配置。
-      </p>
-      <template #footer>
-        <el-button @click="offlineDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmOffline">确认</el-button>
-      </template>
-    </el-dialog>
+      :column-data="currentColumn"
+      :all-columns="tableData"
+      @confirm="handleDrawerConfirm"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import ViewColumnDrawer from './components/ViewColumnDrawer.vue';
 
 interface Column {
   id: string;
   name: string;
   sort: number;
   onlineTime: string;
+  isOnline: boolean;
   createTime: string;
   updateTime: string;
 }
@@ -125,8 +105,10 @@ const router = useRouter();
 // 响应式数据
 const loading = ref(false);
 const drawerVisible = ref(false);
-const offlineDialogVisible = ref(false);
 const currentColumn = ref<Column | null>(null);
+const currentPage = ref(1);
+const pageSize = ref(10);
+const total = ref(0);
 
 // 筛选表单
 const filterForm = reactive({
@@ -137,32 +119,62 @@ const filterForm = reactive({
 const columnOptions = ref<Column[]>([
   {
     id: '1',
-    name: '首页推荐',
+    name: '推荐',
     sort: 1,
-    onlineTime: '2024-01-01 10:00:00',
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    isOnline: true,
     createTime: '2024-01-01 09:00:00',
     updateTime: '2024-01-01 10:00:00',
   },
   {
     id: '2',
-    name: '热门活动',
+    name: '推荐',
     sort: 2,
-    onlineTime: '2024-01-02 10:00:00',
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    isOnline: true,
     createTime: '2024-01-02 09:00:00',
     updateTime: '2024-01-02 10:00:00',
   },
   {
     id: '3',
-    name: '新品发布',
+    name: '推荐',
     sort: 3,
-    onlineTime: '2024-01-03 10:00:00',
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    isOnline: true,
     createTime: '2024-01-03 09:00:00',
     updateTime: '2024-01-03 10:00:00',
+  },
+  {
+    id: '4',
+    name: '推荐',
+    sort: 4,
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    isOnline: true,
+    createTime: '2024-01-04 09:00:00',
+    updateTime: '2024-01-04 10:00:00',
+  },
+  {
+    id: '5',
+    name: '推荐',
+    sort: 5,
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    isOnline: true,
+    createTime: '2024-01-05 09:00:00',
+    updateTime: '2024-01-05 10:00:00',
+  },
+  {
+    id: '6',
+    name: '推荐',
+    sort: 6,
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    isOnline: true,
+    createTime: '2024-01-06 09:00:00',
+    updateTime: '2024-01-06 10:00:00',
   },
 ]);
 
 // 表格数据
-const tableData = ref<Column[]>([]);
+const tableData = ref<Column[]>([...columnOptions.value]);
 
 // 方法
 const handleSearch = () => {
@@ -176,13 +188,9 @@ const handleSearch = () => {
     } else {
       tableData.value = [...columnOptions.value];
     }
+    total.value = tableData.value.length;
     loading.value = false;
   }, 500);
-};
-
-const handleReset = () => {
-  filterForm.columnId = '';
-  handleSearch();
 };
 
 const handleCreateColumn = () => {
@@ -195,24 +203,69 @@ const handleView = (row: Column) => {
 };
 
 const handleOffline = (row: Column) => {
-  currentColumn.value = row;
-  offlineDialogVisible.value = true;
+  ElMessageBox.confirm(
+    `确定下线栏目 "${row.name}" 吗？下线后，该栏目下的配置页面也将自动下线，且再次上线栏目后，配置页面也无法自动恢复，需重新配置。`,
+    '栏目下线',
+    {
+      type: 'warning',
+      showCancelButton: true,
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+    }
+  )
+    .then(() => {
+      // 模拟下线操作
+      const index = tableData.value.findIndex((item) => item.id === row.id);
+      if (index > -1) {
+        tableData.value[index].isOnline = false;
+      }
+      ElMessage.success(`栏目 ${row.name} 已下线`);
+    })
+    .catch(() => {
+      // 用户取消操作，不需要处理
+    });
 };
 
-const confirmOffline = () => {
-  if (currentColumn.value) {
-    // 模拟下线操作
-    const index = tableData.value.findIndex(
-      (item) => item.id === currentColumn.value!.id
+const handleDrawerConfirm = (updateData: Partial<Column>) => {
+  const index = tableData.value.findIndex((item) => item.id === updateData.id);
+  if (index > -1) {
+    tableData.value[index] = {
+      ...tableData.value[index],
+      ...updateData,
+      updateTime: new Date().toLocaleString(),
+    };
+    // 同步更新栏目选项
+    const optionIndex = columnOptions.value.findIndex(
+      (item) => item.id === updateData.id
     );
-    if (index > -1) {
-      tableData.value.splice(index, 1);
+    if (optionIndex > -1) {
+      columnOptions.value[optionIndex] = {
+        ...columnOptions.value[optionIndex],
+        ...updateData,
+        updateTime: new Date().toLocaleString(),
+      };
     }
-    ElMessage.success(`栏目 ${currentColumn.value.name} 已下线`);
-    offlineDialogVisible.value = false;
-    currentColumn.value = null;
   }
+  ElMessage.success('修改成功');
 };
+
+const handleSizeChange = (size: number) => {
+  pageSize.value = size;
+  handleSearch();
+};
+
+const handleCurrentChange = (page: number) => {
+  currentPage.value = page;
+  handleSearch();
+};
+
+// 监听筛选条件变化
+watch(
+  () => filterForm.columnId,
+  () => {
+    handleSearch();
+  }
+);
 
 // 初始化数据
 onMounted(() => {
@@ -220,44 +273,185 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+// 混入定义
+@mixin area-padding($size: 16px 24px) {
+  padding: $size;
+}
+
+@mixin border-bottom {
+  border-bottom: 1px solid $border-color-app;
+}
+
+@mixin button-reset {
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+// 页面特定混合器
+@mixin card-shadow {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+// 页面整体样式
 .column-list-container {
-  padding: 20px;
+  background: $bg-white;
+  border-radius: $border-radius-xs;
+  overflow: hidden;
+  height: 100%;
+
+  // 筛选区样式
+  .filter-area {
+    @include area-padding;
+    @include border-bottom;
+
+    .filter-controls {
+      @include display-flex;
+      gap: 12px;
+      flex-wrap: wrap;
+
+      .filter-select {
+        width: 200px;
+      }
+    }
+  }
+
+  // 操作区样式
+  .operation-area {
+    @include area-padding;
+    @include border-bottom;
+    background: $bg-white;
+
+    .operation-controls {
+      @include flex-center;
+      gap: 12px;
+    }
+  }
+
+  // 内容区样式
+  .content-area {
+    background: $bg-white;
+    padding: 24px;
+
+    .table-section {
+      min-height: 400px;
+      padding: 0;
+    }
+  }
 }
 
-.page-header {
-  margin-bottom: 20px;
+// 表格相关样式
+.column-table {
+  border-radius: $border-radius-xs;
 }
 
-.filter-section {
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  margin-bottom: 20px;
+.column-actions {
+  display: flex;
+  .el-button {
+    color: $primary-color;
+    transition: color 0.3s ease;
+  }
 }
 
-.filter-label {
-  color: #606266;
-  font-size: 14px;
+.pagination-section {
+  @include area-padding;
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid $border-color-app;
+  background: $bg-white;
 }
 
-.action-section {
-  margin-bottom: 20px;
+// 响应式设计
+@include tablet {
+  .column-list-container {
+    .filter-area,
+    .operation-area {
+      @include area-padding(12px 20px);
+    }
+
+    .filter-controls {
+      flex-wrap: wrap;
+      gap: 8px;
+
+      .filter-select {
+        flex: 1;
+        min-width: 200px;
+      }
+    }
+
+    .operation-controls {
+      justify-content: center;
+    }
+  }
 }
 
-.table-section {
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+@include mobile {
+  .column-list-container {
+    .filter-area,
+    .operation-area {
+      @include area-padding(12px 16px);
+    }
+
+    .filter-controls {
+      flex-direction: column;
+      gap: 8px;
+      align-items: stretch;
+
+      .filter-select {
+        width: 100%;
+      }
+    }
+
+    .operation-controls {
+      justify-content: center;
+    }
+
+    // 移动端表格优化
+    .column-table {
+      font-size: 12px;
+    }
+
+    .column-actions {
+      flex-wrap: wrap;
+      gap: 4px;
+
+      .el-button {
+        font-size: 11px;
+        padding: 2px 6px;
+      }
+    }
+
+    .pagination-section {
+      @include area-padding(12px 16px);
+    }
+  }
 }
 
-:deep(.el-select .el-input__wrapper) {
-  padding-left: 50px;
-}
+@include small-mobile {
+  .column-list-container {
+    .filter-area,
+    .operation-area {
+      @include area-padding(8px 12px);
+    }
 
-:deep(.el-select .el-input__prefix) {
-  left: 11px;
+    .column-table {
+      font-size: 11px;
+    }
+
+    .column-actions {
+      .el-button {
+        font-size: 10px;
+        padding: 1px 4px;
+      }
+    }
+
+    .pagination-section {
+      @include area-padding(8px 12px);
+    }
+  }
 }
 </style>
