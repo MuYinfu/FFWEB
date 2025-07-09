@@ -23,20 +23,35 @@ export default defineConfig(({ mode }) => ({
           // 第三方库分包
           'vendor-vue': ['vue', 'vue-router'],
           'vendor-element': ['element-plus', '@element-plus/icons-vue'],
+          'vendor-workspace': ['@ai/cache', '@ai/store', '@ai/request'],
+          
           // 业务模块分包
           'auth': [
             './src/views/login/index.vue',
             './src/views/register/index.vue', 
             './src/views/reset-password/index.vue'
           ],
-          'management': [
-            './src/views/app-management/index.vue',
-            './src/views/sdk-management/index.vue',
-            './src/views/team-management/index.vue'
+          'app-management': [
+            './src/views/app/app-management/index.vue',
+            './src/views/app/sdk-management/index.vue'
           ],
-          'profile': [
-            './src/views/profile/account-info.vue',
-            './src/views/profile/password-management.vue'
+          'data-analysis': [
+            './src/views/data-analysis/growth/index.vue',
+            './src/views/data-analysis/user-behavior/index.vue',
+            './src/views/data-analysis/conversion-funnel/index.vue'
+          ],
+          'super-app': [
+            './src/views/super-app/ad-popup/config-list/index.vue',
+            './src/views/super-app/ad-popup/popup-config/index.vue',
+            './src/views/super-app/landing-page/column-list/index.vue',
+            './src/views/super-app/landing-page/column-config/index.vue',
+            './src/views/super-app/landing-page/page-list/index.vue',
+            './src/views/super-app/landing-page/page-config/index.vue'
+          ],
+          'system': [
+            './src/views/system/profile/account-info/index.vue',
+            './src/views/system/profile/password-management/index.vue',
+            './src/views/system/team-management/index.vue'
           ]
         }
       }
