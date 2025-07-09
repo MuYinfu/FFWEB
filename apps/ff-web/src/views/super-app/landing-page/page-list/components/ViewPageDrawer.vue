@@ -433,7 +433,7 @@ const beforeUpload = (file: File) => {
 };
 
 // 上传成功
-const handleUploadSuccess = (response: any, file: File) => {
+const handleUploadSuccess = (_response: { url?: string }, _file: File) => {
   ElMessage.success('图片上传成功');
   // 这里应该更新图片URL
 };

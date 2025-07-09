@@ -147,18 +147,6 @@ const popupList = ref([
   },
 ]);
 
-// 搜索弹窗
-const searchPopups = () => {
-  ElMessage.info('搜索功能开发中...');
-};
-
-// 重置搜索
-const resetSearch = () => {
-  searchForm.popupName = '';
-  searchForm.type = '';
-  ElMessage.success('搜索条件已重置');
-};
-
 // 新建弹窗
 const openCreatePopupDrawer = () => {
   ElMessage.info('新建弹窗功能开发中...');

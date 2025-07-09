@@ -126,7 +126,7 @@ onUnmounted(() => {
 
 .content-body {
   padding: $spacing-large;
-  height: 100%;
+  // height: 100%;
 }
 
 // 响应式设计

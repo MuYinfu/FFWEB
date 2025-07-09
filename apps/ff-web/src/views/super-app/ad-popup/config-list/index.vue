@@ -17,8 +17,6 @@
           <el-option label="启用" value="enabled" />
           <el-option label="禁用" value="disabled" />
         </el-select>
-        <!-- <el-button type="primary" @click="searchConfigs">搜索</el-button>
-        <el-button @click="resetSearch">重置</el-button> -->
       </div>
     </div>
 
@@ -104,6 +102,16 @@
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 
+// 配置项接口定义
+interface ConfigItem {
+  id: string;
+  name: string;
+  type: string;
+  status: 'enabled' | 'disabled';
+  createTime: string;
+  updateTime: string;
+}
+
 // 搜索表单
 const searchForm = reactive({
   configName: '',
@@ -116,7 +124,7 @@ const pageSize = ref(10);
 const total = ref(0);
 
 // 配置列表
-const configList = ref([
+const configList = ref<ConfigItem[]>([
   {
     id: '1',
     name: '首页弹窗配置',
@@ -135,35 +143,23 @@ const configList = ref([
   },
 ]);
 
-// 搜索配置
-const searchConfigs = () => {
-  ElMessage.info('搜索功能开发中...');
-};
-
-// 重置搜索
-const resetSearch = () => {
-  searchForm.configName = '';
-  searchForm.status = '';
-  ElMessage.success('搜索条件已重置');
-};
-
 // 新建配置
 const openCreateConfigDrawer = () => {
   ElMessage.info('新建配置功能开发中...');
 };
 
 // 编辑配置
-const editConfig = (config: any) => {
+const editConfig = (config: ConfigItem) => {
   ElMessage.info(`编辑配置: ${config.name}`);
 };
 
 // 复制配置
-const copyConfig = (config: any) => {
+const copyConfig = (config: ConfigItem) => {
   ElMessage.success(`配置 "${config.name}" 已复制`);
 };
 
 // 删除配置
-const deleteConfig = (config: any) => {
+const deleteConfig = (config: ConfigItem) => {
   ElMessageBox.confirm(`确定要删除配置 "${config.name}" 吗？`, '确认删除', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',

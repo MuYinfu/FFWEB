@@ -398,7 +398,6 @@ const handleConfirm = () => {
   background: $bg-white;
   border-radius: $border-radius-xs;
   overflow: hidden;
-  height: 100%;
   display: flex;
   flex-direction: column;
 
