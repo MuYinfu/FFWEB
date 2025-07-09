@@ -12,6 +12,11 @@ import {
   Avatar,
   Key,
   Cpu,
+  Iphone,
+  Bell,
+  Document,
+  List,
+  Files,
 } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
 
@@ -150,6 +155,102 @@ const router = createRouter({
               path: '/system/team',
               name: 'TeamManagement',
               component: () => import('../views/team-management/index.vue'),
+            },
+          ],
+        },
+        {
+          meta: {
+            title: '超级App',
+            icon: Iphone,
+            showInNav: true,
+          },
+          path: '/super-app',
+          name: 'SuperApp',
+          redirect: '/super-app/ad-popup/config-list',
+          children: [
+            {
+              meta: {
+                title: '广告弹窗',
+                icon: Bell,
+                showInNav: true,
+              },
+              path: '/super-app/ad-popup',
+              name: 'AdPopup',
+              redirect: '/super-app/ad-popup/config-list',
+              children: [
+                {
+                  meta: {
+                    title: '配置列表',
+                    icon: List,
+                    showInNav: true,
+                  },
+                  path: '/super-app/ad-popup/config-list',
+                  name: 'AdPopupConfigList',
+                  component: () => import('../views/super-app/ad-popup/config-list.vue'),
+                },
+                {
+                  meta: {
+                    title: '弹窗配置',
+                    icon: Setting,
+                    showInNav: true,
+                  },
+                  path: '/super-app/ad-popup/popup-config',
+                  name: 'AdPopupConfig',
+                  component: () => import('../views/super-app/ad-popup/popup-config.vue'),
+                },
+              ],
+            },
+            {
+              meta: {
+                title: '落地页页面',
+                icon: Document,
+                showInNav: true,
+              },
+              path: '/super-app/landing-page',
+              name: 'LandingPage',
+              redirect: '/super-app/landing-page/column-list',
+              children: [
+                {
+                  meta: {
+                    title: '栏目列表',
+                    icon: List,
+                    showInNav: true,
+                  },
+                  path: '/super-app/landing-page/column-list',
+                  name: 'ColumnList',
+                  component: () => import('../views/super-app/landing-page/column-list.vue'),
+                },
+                {
+                  meta: {
+                    title: '栏目配置',
+                    icon: Setting,
+                    showInNav: true,
+                  },
+                  path: '/super-app/landing-page/column-config',
+                  name: 'ColumnConfig',
+                  component: () => import('../views/super-app/landing-page/column-config.vue'),
+                },
+                {
+                  meta: {
+                    title: '页面列表',
+                    icon: Files,
+                    showInNav: true,
+                  },
+                  path: '/super-app/landing-page/page-list',
+                  name: 'PageList',
+                  component: () => import('../views/super-app/landing-page/page-list.vue'),
+                },
+                {
+                  meta: {
+                    title: '页面配置',
+                    icon: Setting,
+                    showInNav: true,
+                  },
+                  path: '/super-app/landing-page/page-config',
+                  name: 'PageConfig',
+                  component: () => import('../views/super-app/landing-page/page-config.vue'),
+                },
+              ],
             },
           ],
         },
