@@ -565,7 +565,6 @@ watch(
     @include display-flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: $spacing-large;
 
     .edit-btn {
       font-size: 12px;
