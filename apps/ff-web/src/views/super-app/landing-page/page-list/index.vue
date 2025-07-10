@@ -49,18 +49,8 @@
         >
           <el-table-column prop="columnName" label="推荐栏目" min-width="120" />
           <el-table-column prop="brandName" label="品牌名称" min-width="150" />
-          <el-table-column
-            prop="brandSort"
-            label="品牌排序"
-            width="100"
-            align="center"
-          />
-          <el-table-column
-            prop="onlineTime"
-            label="上线时间"
-            min-width="180"
-            align="center"
-          >
+          <el-table-column prop="brandSort" label="品牌排序" min-width="100" />
+          <el-table-column prop="onlineTime" label="上线时间" min-width="180">
             <template #default="{ row }">
               <div class="time-range">
                 <div>{{ formatDateTime(row.startTime) }}</div>
@@ -69,12 +59,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column
-            prop="isOnline"
-            label="是否在线"
-            min-width="100"
-            align="center"
-          >
+          <el-table-column prop="isOnline" label="是否在线" min-width="100">
             <template #default="{ row }">
               <span
                 :class="['status-badge', row.isOnline ? 'online' : 'offline']"
@@ -83,7 +68,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" min-width="200" align="center">
+          <el-table-column label="操作" min-width="200">
             <template #default="{ row }">
               <div class="page-actions">
                 <el-button type="primary" link @click="handleViewDetail(row)">
@@ -414,13 +399,11 @@ onMounted(() => {
 .page-actions {
   display: flex;
   gap: 8px;
-  justify-content: center;
 }
 
 // 表格内容样式
 .time-range {
   display: flex;
-  justify-content: center;
   gap: 3px;
   font-size: 12px;
   line-height: 1.4;

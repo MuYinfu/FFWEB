@@ -3,19 +3,33 @@
     <!-- 筛选区 -->
     <div class="filter-area">
       <div class="filter-controls">
+        <el-select
+          v-model="searchForm.type"
+          placeholder="类型：请选择类型"
+          clearable
+          class="filter-select"
+        >
+          <el-option label="弹窗-品专" value="popup-brand" />
+          <el-option label="弹窗-独占" value="popup-exclusive" />
+        </el-select>
         <el-input
-          v-model="searchForm.configName"
-          placeholder="配置名称：请输入配置名称"
+          v-model="searchForm.title"
+          placeholder="标题：请输入广告标题"
+          clearable
           class="filter-input"
         />
         <el-select
-          v-model="searchForm.status"
-          placeholder="状态：请选择状态"
+          v-model="searchForm.channel"
+          placeholder="频道：请选择频道"
+          clearable
           class="filter-select"
         >
-          <el-option label="全部" value="" />
-          <el-option label="启用" value="enabled" />
-          <el-option label="禁用" value="disabled" />
+          <el-option
+            v-for="channel in channelOptions"
+            :key="channel.value"
+            :label="channel.label"
+            :value="channel.value"
+          />
         </el-select>
       </div>
     </div>
@@ -23,10 +37,7 @@
     <!-- 操作区 -->
     <div class="operation-area">
       <div class="operation-controls">
-        <el-button type="primary" @click="openCreateConfigDrawer">
-          新建配置
-        </el-button>
-        <el-button type="primary">批量操作</el-button>
+        <el-button type="primary" @click="handleCreateAd"> 新建广告 </el-button>
       </div>
     </div>
 
@@ -34,48 +45,54 @@
     <div class="content-area">
       <!-- 表格区域 -->
       <div class="table-section">
-        <el-table :data="configList" class="config-table" style="width: 100%">
-          <el-table-column label="配置名称" min-width="150">
+        <el-table
+          :data="configList"
+          v-loading="loading"
+          class="config-table"
+          style="width: 100%"
+        >
+          <el-table-column prop="type" label="广告类型" min-width="120">
             <template #default="{ row }">
-              <div class="config-name">{{ row.name }}</div>
+              <span>{{ getTypeLabel(row.type) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="type" label="配置类型" min-width="120" />
-          <el-table-column label="状态" min-width="100">
+          <el-table-column prop="title" label="广告标题" min-width="150" />
+          <el-table-column prop="channel" label="上线频道" min-width="120">
             <template #default="{ row }">
-              <el-tag :type="row.status === 'enabled' ? 'success' : 'danger'">
-                {{ row.status === 'enabled' ? '启用' : '禁用' }}
-              </el-tag>
+              <span>{{ getChannelLabel(row.channel) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="createTime" label="创建时间" min-width="180" />
-          <el-table-column prop="updateTime" label="更新时间" min-width="180" />
-          <el-table-column label="操作" width="200">
+          <el-table-column prop="onlineTime" label="上线时间" min-width="200" />
+          <el-table-column prop="frequency" label="展现频次" min-width="100" />
+          <el-table-column prop="deviceType" label="设备属性" min-width="100">
+            <template #default="{ row }">
+              <span>{{ getDeviceTypeLabel(row.deviceType) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="是否在线" min-width="100">
+            <template #default="{ row }">
+              <span>{{ row.isOnline ? '是' : '否' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="150">
             <template #default="{ row }">
               <div class="config-actions">
                 <el-button
                   link
                   size="small"
-                  @click="editConfig(row)"
+                  @click="handleView(row)"
                   type="primary"
                 >
-                  编辑
+                  查看
                 </el-button>
                 <el-button
                   link
                   size="small"
-                  @click="copyConfig(row)"
-                  type="primary"
-                >
-                  复制
-                </el-button>
-                <el-button
-                  link
-                  size="small"
-                  @click="deleteConfig(row)"
+                  @click="handleOffline(row)"
                   type="danger"
+                  :disabled="!row.isOnline"
                 >
-                  删除
+                  下线
                 </el-button>
               </div>
             </template>
@@ -95,28 +112,66 @@
         />
       </div>
     </div>
+
+    <!-- 查看详情抽屉 -->
+    <ViewAdDrawer
+      v-model="drawerVisible"
+      :ad-data="currentConfig"
+      @confirm="handleDrawerConfirm"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import ViewAdDrawer from '@/views/super-app/ad-popup/config-list/components/ViewAdDrawer.vue';
 
-// 配置项接口定义
-interface ConfigItem {
+// 广告配置项接口定义
+interface AdConfigItem {
   id: string;
-  name: string;
-  type: string;
-  status: 'enabled' | 'disabled';
+  type: 'popup-brand' | 'popup-exclusive';
+  title: string;
+  channel: string;
+  onlineTime: string;
+  frequency: string;
+  frequencyRate: string;
+  locationTarget: string;
+  genderTarget: string;
+  ageTarget: string;
+  deviceType: 'unlimited' | 'ios' | 'android';
+  paymentLevel: string;
+  interestTarget: string;
+  popupImage: string;
+  jumpLink: string;
+  isOnline: boolean;
   createTime: string;
   updateTime: string;
 }
 
+const router = useRouter();
+
+// 响应式数据
+const loading = ref(false);
+const drawerVisible = ref(false);
+const currentConfig = ref<AdConfigItem | null>(null);
+
 // 搜索表单
 const searchForm = reactive({
-  configName: '',
-  status: '',
+  type: '',
+  title: '',
+  channel: '',
 });
+
+// 频道选项（模拟API获取）
+const channelOptions = ref([
+  { label: '全频道', value: 'all' },
+  { label: '首页', value: 'home' },
+  { label: '推荐', value: 'recommend' },
+  { label: '热门', value: 'hot' },
+  { label: '新闻', value: 'news' },
+]);
 
 // 分页信息
 const currentPage = ref(1);
@@ -124,62 +179,242 @@ const pageSize = ref(10);
 const total = ref(0);
 
 // 配置列表
-const configList = ref<ConfigItem[]>([
+const configList = ref<AdConfigItem[]>([
   {
     id: '1',
-    name: '首页弹窗配置',
-    type: '广告弹窗',
-    status: 'enabled',
+    type: 'popup-brand',
+    title: '我是广告标题',
+    channel: 'all',
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    frequency: '1次',
+    frequencyRate: '180 分钟',
+    locationTarget: '北京',
+    genderTarget: '不限',
+    ageTarget: '不限',
+    deviceType: 'unlimited',
+    paymentLevel: '0～1000',
+    interestTarget: '不限',
+    popupImage:
+      'https://via.placeholder.com/400x300/4285f4/ffffff?text=广告图片1',
+    jumpLink: 'https://www.baidu.com/',
+    isOnline: true,
     createTime: '2024-01-15 10:30:00',
     updateTime: '2024-01-20 14:20:00',
   },
   {
     id: '2',
-    name: '活动推广弹窗',
-    type: '广告弹窗',
-    status: 'disabled',
+    type: 'popup-exclusive',
+    title: '我是广告标题',
+    channel: 'all',
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    frequency: '1次',
+    frequencyRate: '120 分钟',
+    locationTarget: '上海',
+    genderTarget: '男',
+    ageTarget: '18-35岁',
+    deviceType: 'unlimited',
+    paymentLevel: '1000～5000',
+    interestTarget: '科技数码',
+    popupImage:
+      'https://via.placeholder.com/400x300/34a853/ffffff?text=广告图片2',
+    jumpLink: 'https://www.google.com/',
+    isOnline: true,
     createTime: '2024-01-10 09:15:00',
     updateTime: '2024-01-18 16:45:00',
   },
+  {
+    id: '3',
+    type: 'popup-brand',
+    title: '我是广告标题',
+    channel: 'all',
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    frequency: '1次',
+    frequencyRate: '240 分钟',
+    locationTarget: '广州',
+    genderTarget: '女',
+    ageTarget: '25-45岁',
+    deviceType: 'unlimited',
+    paymentLevel: '5000以上',
+    interestTarget: '时尚美妆',
+    popupImage:
+      'https://via.placeholder.com/400x300/ea4335/ffffff?text=广告图片3',
+    jumpLink: 'https://www.taobao.com/',
+    isOnline: true,
+    createTime: '2024-01-12 09:15:00',
+    updateTime: '2024-01-22 16:45:00',
+  },
+  {
+    id: '4',
+    type: 'popup-exclusive',
+    title: '我是广告标题',
+    channel: 'all',
+    onlineTime: '2025.06.01 12:00:00 至 2025.06.02 23:59:59',
+    frequency: '1次',
+    frequencyRate: '60 分钟',
+    locationTarget: '深圳',
+    genderTarget: '不限',
+    ageTarget: '18岁以上',
+    deviceType: 'unlimited',
+    paymentLevel: '不限',
+    interestTarget: '游戏娱乐',
+    popupImage:
+      'https://via.placeholder.com/400x300/fbbc04/ffffff?text=广告图片4',
+    jumpLink: 'https://www.jd.com/',
+    isOnline: false,
+    createTime: '2024-01-08 09:15:00',
+    updateTime: '2024-01-25 16:45:00',
+  },
 ]);
 
-// 新建配置
-const openCreateConfigDrawer = () => {
-  ElMessage.info('新建配置功能开发中...');
+// 原始数据备份（用于筛选）
+const originalConfigList = ref<AdConfigItem[]>([...configList.value]);
+
+// 标签转换方法
+const getTypeLabel = (type: string) => {
+  const typeMap: Record<string, string> = {
+    'popup-brand': '弹窗-品专',
+    'popup-exclusive': '弹窗-独占',
+  };
+  return typeMap[type] || type;
 };
 
-// 编辑配置
-const editConfig = (config: ConfigItem) => {
-  ElMessage.info(`编辑配置: ${config.name}`);
+const getChannelLabel = (channel: string) => {
+  const channelOption = channelOptions.value.find(
+    (item) => item.value === channel
+  );
+  return channelOption?.label || channel;
 };
 
-// 复制配置
-const copyConfig = (config: ConfigItem) => {
-  ElMessage.success(`配置 "${config.name}" 已复制`);
+const getDeviceTypeLabel = (deviceType: string) => {
+  const deviceMap: Record<string, string> = {
+    unlimited: '不限',
+    ios: 'iOS',
+    android: 'Android',
+  };
+  return deviceMap[deviceType] || deviceType;
 };
 
-// 删除配置
-const deleteConfig = (config: ConfigItem) => {
-  ElMessageBox.confirm(`确定要删除配置 "${config.name}" 吗？`, '确认删除', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(() => {
-    ElMessage.success(`配置 "${config.name}" 已删除`);
-  });
+// 筛选方法
+const handleSearch = () => {
+  loading.value = true;
+  // 模拟搜索
+  setTimeout(() => {
+    let filteredList = [...originalConfigList.value];
+
+    if (searchForm.type) {
+      filteredList = filteredList.filter(
+        (item) => item.type === searchForm.type
+      );
+    }
+
+    if (searchForm.title) {
+      filteredList = filteredList.filter((item) =>
+        item.title.toLowerCase().includes(searchForm.title.toLowerCase())
+      );
+    }
+
+    if (searchForm.channel) {
+      filteredList = filteredList.filter(
+        (item) => item.channel === searchForm.channel
+      );
+    }
+
+    configList.value = filteredList;
+    total.value = filteredList.length;
+    loading.value = false;
+  }, 500);
+};
+
+// 新建广告
+const handleCreateAd = () => {
+  router.push('/super-app/ad-popup/popup-config');
+};
+
+// 查看详情
+const handleView = (config: AdConfigItem) => {
+  currentConfig.value = config;
+  drawerVisible.value = true;
+};
+
+// 下线操作
+const handleOffline = (config: AdConfigItem) => {
+  ElMessageBox.confirm(
+    '确定下线当前弹窗广告吗？下线后，不可恢复，需重新配置。',
+    '弹窗下线',
+    {
+      type: 'warning',
+      showCancelButton: true,
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+    }
+  )
+    .then(() => {
+      // 模拟下线操作
+      const index = configList.value.findIndex((item) => item.id === config.id);
+      if (index > -1) {
+        configList.value[index].isOnline = false;
+        // 同步更新原始数据
+        const originalIndex = originalConfigList.value.findIndex(
+          (item) => item.id === config.id
+        );
+        if (originalIndex > -1) {
+          originalConfigList.value[originalIndex].isOnline = false;
+        }
+      }
+      ElMessage.success('弹窗广告已下线');
+    })
+    .catch(() => {
+      // 用户取消操作，不需要处理
+    });
+};
+
+// 抽屉确认处理
+const handleDrawerConfirm = (updateData: Partial<AdConfigItem>) => {
+  const index = configList.value.findIndex((item) => item.id === updateData.id);
+  if (index > -1) {
+    configList.value[index] = {
+      ...configList.value[index],
+      ...updateData,
+      updateTime: new Date().toLocaleString(),
+    };
+    // 同步更新原始数据
+    const originalIndex = originalConfigList.value.findIndex(
+      (item) => item.id === updateData.id
+    );
+    if (originalIndex > -1) {
+      originalConfigList.value[originalIndex] = {
+        ...originalConfigList.value[originalIndex],
+        ...updateData,
+        updateTime: new Date().toLocaleString(),
+      };
+    }
+  }
+  ElMessage.success('修改成功');
 };
 
 // 分页处理
 const handleSizeChange = (size: number) => {
   pageSize.value = size;
+  handleSearch();
 };
 
 const handleCurrentChange = (page: number) => {
   currentPage.value = page;
+  handleSearch();
 };
 
+// 监听筛选条件变化
+watch(
+  [() => searchForm.type, () => searchForm.title, () => searchForm.channel],
+  () => {
+    currentPage.value = 1; // 重置到第一页
+    handleSearch();
+  }
+);
+
+// 初始化数据
 onMounted(() => {
-  total.value = configList.value.length;
+  handleSearch();
 });
 </script>
 
