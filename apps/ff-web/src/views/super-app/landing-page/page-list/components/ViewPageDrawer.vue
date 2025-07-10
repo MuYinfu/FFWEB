@@ -566,6 +566,14 @@ watch(
     align-items: center;
     justify-content: space-between;
 
+    span {
+      flex: 1;
+      max-width: 330px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
     .edit-btn {
       font-size: 12px;
       padding: $border-radius-tiny $spacing-medium;

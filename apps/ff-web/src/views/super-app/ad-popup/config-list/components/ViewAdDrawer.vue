@@ -282,6 +282,10 @@ const handleClose = () => {
   .el-form-item__content {
     font-size: 14px;
     color: $text-dark;
+    max-width: 330px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 </style>

@@ -26,7 +26,7 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: '/app-management',
+      redirect: '/app/app-management',
       component: () => import('../components/MainLayout.vue'),
       children: [
         {
