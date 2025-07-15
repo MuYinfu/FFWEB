@@ -75,9 +75,13 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 
-import CreateMemberDrawer from '@/views/system/team-management/components/createMemberDrawer.vue';
-import { UserRole } from '@/types/team';
-import type { Member, SearchForm, MemberFormData } from '@/types/team';
+import CreateMemberDrawer from './components/CreateMemberDrawer.vue';
+import {
+  UserRole,
+  type Member,
+  type SearchForm,
+  type MemberFormData,
+} from '@/types/team';
 
 const createMemberDrawerVisible = ref(false);
 

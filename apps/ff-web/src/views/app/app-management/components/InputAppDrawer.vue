@@ -36,587 +36,81 @@
         </div>
       </div>
 
-      <!-- AppsFlyer -->
-      <div class="platform-section">
-        <h3 class="platform-title">AppsFlyer</h3>
-        <div class="id-item">
-          <label class="id-label">应用ID/包名</label>
+      <!-- 动态平台配置 -->
+      <div
+        v-for="platform in filteredPlatformConfigs"
+        :key="platform.id"
+        class="platform-section"
+      >
+        <h3 class="platform-title">{{ platform.name }}</h3>
+        <div v-for="field in platform.fields" :key="field.key" class="id-item">
+          <label class="id-label">{{ field.label }}</label>
           <div class="id-value-container">
-            <el-tooltip
-              :content="formData.appsFlyer.appId"
-              placement="bottom-start"
-              :disabled="false"
-            >
-              <span class="id-value ellipsis-text">{{
-                formData.appsFlyer.appId
-              }}</span>
-            </el-tooltip>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Dev Key</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.appsFlyerDevKey"
-              v-model="formData.appsFlyer.devKey"
-              placeholder="请输入AppsFlyer Dev Key"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('appsFlyerDevKey')"
-              @blur="handleFieldBlur('appsFlyerDevKey')"
-              @keyup.enter="handleFieldBlur('appsFlyerDevKey')"
-            />
-            <template v-else>
-              <template v-if="formData.appsFlyer.devKey">
-                <el-tooltip
-                  :content="formData.appsFlyer.devKey"
-                  placement="bottom-start"
-                  :disabled="formData.appsFlyer.devKey.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.appsFlyer.devKey
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('appsFlyerDevKey')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.appsFlyer.devKey"
-                placeholder="请输入AppsFlyer Dev Key"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('appsFlyerDevKey')"
-                @blur="handleFieldBlur('appsFlyerDevKey')"
-                @keyup.enter="handleFieldBlur('appsFlyerDevKey')"
-              />
+            <!-- 只读字段 -->
+            <template v-if="field.readonly">
+              <el-tooltip
+                :content="getFieldValue(platform.id, field.key)"
+                placement="bottom-start"
+                :disabled="false"
+              >
+                <span class="id-value ellipsis-text">{{
+                  getFieldValue(platform.id, field.key)
+                }}</span>
+              </el-tooltip>
             </template>
-          </div>
-        </div>
-      </div>
-
-      <!-- Facebook -->
-      <div class="platform-section">
-        <h3 class="platform-title">Facebook</h3>
-        <div class="id-item">
-          <label class="id-label">App ID</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.facebookAppId"
-              v-model="formData.facebook.appId"
-              placeholder="请输入Facebook App ID"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('facebookAppId')"
-              @blur="handleFieldBlur('facebookAppId')"
-              @keyup.enter="handleFieldBlur('facebookAppId')"
-            />
+            <!-- 可编辑字段 -->
             <template v-else>
-              <template v-if="formData.facebook.appId">
-                <el-tooltip
-                  :content="formData.facebook.appId"
-                  placement="bottom-start"
-                  :disabled="formData.facebook.appId.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.facebook.appId
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('facebookAppId')"
-                >
-                  修改
-                </el-button>
-              </template>
               <el-input
-                v-else
-                v-model="formData.facebook.appId"
-                placeholder="请输入Facebook App ID"
-                maxlength="50"
+                v-if="editingFields[field.editingKey]"
+                :model-value="getFieldValue(platform.id, field.key)"
+                :placeholder="field.placeholder"
+                :maxlength="field.maxlength"
                 show-word-limit
-                @focus="handleFieldFocus('facebookAppId')"
-                @blur="handleFieldBlur('facebookAppId')"
-                @keyup.enter="handleFieldBlur('facebookAppId')"
+                @input="
+                  (value: string) =>
+                    setFieldValue(platform.id, field.key, value)
+                "
+                @focus="handleFieldFocus(field.editingKey)"
+                @blur="handleFieldBlur(field.editingKey)"
+                @keyup.enter="handleFieldBlur(field.editingKey)"
               />
-            </template>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Token</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.facebookToken"
-              v-model="formData.facebook.token"
-              placeholder="请输入Facebook Token"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('facebookToken')"
-              @blur="handleFieldBlur('facebookToken')"
-              @keyup.enter="handleFieldBlur('facebookToken')"
-            />
-            <template v-else>
-              <template v-if="formData.facebook.token">
-                <el-tooltip
-                  :content="formData.facebook.token"
-                  placement="bottom-start"
-                  :disabled="formData.facebook.token.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.facebook.token
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('facebookToken')"
-                >
-                  修改
-                </el-button>
+              <template v-else>
+                <template v-if="getFieldValue(platform.id, field.key)">
+                  <el-tooltip
+                    :content="getFieldValue(platform.id, field.key)"
+                    placement="bottom-start"
+                    :disabled="
+                      getFieldValue(platform.id, field.key).length <= 5
+                    "
+                  >
+                    <span class="id-value ellipsis-text">{{
+                      getFieldValue(platform.id, field.key)
+                    }}</span>
+                  </el-tooltip>
+                  <el-button
+                    type="primary"
+                    size="small"
+                    class="edit-button"
+                    @click="handleEdit(field.editingKey)"
+                  >
+                    修改
+                  </el-button>
+                </template>
+                <el-input
+                  v-else
+                  :model-value="getFieldValue(platform.id, field.key)"
+                  :placeholder="field.placeholder"
+                  :maxlength="field.maxlength"
+                  show-word-limit
+                  @input="
+                    (value: string) =>
+                      setFieldValue(platform.id, field.key, value)
+                  "
+                  @focus="handleFieldFocus(field.editingKey)"
+                  @blur="handleFieldBlur(field.editingKey)"
+                  @keyup.enter="handleFieldBlur(field.editingKey)"
+                />
               </template>
-              <el-input
-                v-else
-                v-model="formData.facebook.token"
-                placeholder="请输入Facebook Token"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('facebookToken')"
-                @blur="handleFieldBlur('facebookToken')"
-                @keyup.enter="handleFieldBlur('facebookToken')"
-              />
-            </template>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Install Referrer Decryption Key</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.facebookInstallReferrerKey"
-              v-model="formData.facebook.installReferrerKey"
-              placeholder="请输入Install Referrer Decryption Key"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('facebookInstallReferrerKey')"
-              @blur="handleFieldBlur('facebookInstallReferrerKey')"
-              @keyup.enter="handleFieldBlur('facebookInstallReferrerKey')"
-            />
-            <template v-else>
-              <template v-if="formData.facebook.installReferrerKey">
-                <el-tooltip
-                  :content="formData.facebook.installReferrerKey"
-                  placement="bottom-start"
-                  :disabled="formData.facebook.installReferrerKey.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.facebook.installReferrerKey
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('facebookInstallReferrerKey')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.facebook.installReferrerKey"
-                placeholder="请输入Install Referrer Decryption Key"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('facebookInstallReferrerKey')"
-                @blur="handleFieldBlur('facebookInstallReferrerKey')"
-                @keyup.enter="handleFieldBlur('facebookInstallReferrerKey')"
-              />
-            </template>
-          </div>
-        </div>
-      </div>
-
-      <!-- MAX -->
-      <div class="platform-section">
-        <h3 class="platform-title">MAX</h3>
-        <div class="id-item">
-          <label class="id-label">SDK Key</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.maxSdkKey"
-              v-model="formData.max.sdkKey"
-              placeholder="请输入MAX SDK Key"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('maxSdkKey')"
-              @blur="handleFieldBlur('maxSdkKey')"
-              @keyup.enter="handleFieldBlur('maxSdkKey')"
-            />
-            <template v-else>
-              <template v-if="formData.max.sdkKey">
-                <el-tooltip
-                  :content="formData.max.sdkKey"
-                  placement="bottom-start"
-                  :disabled="formData.max.sdkKey.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.max.sdkKey
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('maxSdkKey')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.max.sdkKey"
-                placeholder="请输入MAX SDK Key"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('maxSdkKey')"
-                @blur="handleFieldBlur('maxSdkKey')"
-                @keyup.enter="handleFieldBlur('maxSdkKey')"
-              />
-            </template>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">激励 Unit ID</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.maxRewardUnitId"
-              v-model="formData.max.rewardUnitId"
-              placeholder="请输入MAX 激励 Unit ID"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('maxRewardUnitId')"
-              @blur="handleFieldBlur('maxRewardUnitId')"
-              @keyup.enter="handleFieldBlur('maxRewardUnitId')"
-            />
-            <template v-else>
-              <template v-if="formData.max.rewardUnitId">
-                <el-tooltip
-                  :content="formData.max.rewardUnitId"
-                  placement="bottom-start"
-                  :disabled="formData.max.rewardUnitId.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.max.rewardUnitId
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('maxRewardUnitId')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.max.rewardUnitId"
-                placeholder="请输入MAX 激励 Unit ID"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('maxRewardUnitId')"
-                @blur="handleFieldBlur('maxRewardUnitId')"
-                @keyup.enter="handleFieldBlur('maxRewardUnitId')"
-              />
-            </template>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">插屏 Unit ID</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.maxInterstitialUnitId"
-              v-model="formData.max.interstitialUnitId"
-              placeholder="请输入MAX 插屏 Unit ID"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('maxInterstitialUnitId')"
-              @blur="handleFieldBlur('maxInterstitialUnitId')"
-              @keyup.enter="handleFieldBlur('maxInterstitialUnitId')"
-            />
-            <template v-else>
-              <template v-if="formData.max.interstitialUnitId">
-                <el-tooltip
-                  :content="formData.max.interstitialUnitId"
-                  placement="bottom-start"
-                  :disabled="formData.max.interstitialUnitId.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.max.interstitialUnitId
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('maxInterstitialUnitId')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.max.interstitialUnitId"
-                placeholder="请输入MAX 插屏 Unit ID"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('maxInterstitialUnitId')"
-                @blur="handleFieldBlur('maxInterstitialUnitId')"
-                @keyup.enter="handleFieldBlur('maxInterstitialUnitId')"
-              />
-            </template>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Banner Unit ID</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.maxBannerUnitId"
-              v-model="formData.max.bannerUnitId"
-              placeholder="请输入MAX Banner Unit ID"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('maxBannerUnitId')"
-              @blur="handleFieldBlur('maxBannerUnitId')"
-              @keyup.enter="handleFieldBlur('maxBannerUnitId')"
-            />
-            <template v-else>
-              <template v-if="formData.max.bannerUnitId">
-                <el-tooltip
-                  :content="formData.max.bannerUnitId"
-                  placement="bottom-start"
-                  :disabled="formData.max.bannerUnitId.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.max.bannerUnitId
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('maxBannerUnitId')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.max.bannerUnitId"
-                placeholder="请输入MAX Banner Unit ID"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('maxBannerUnitId')"
-                @blur="handleFieldBlur('maxBannerUnitId')"
-                @keyup.enter="handleFieldBlur('maxBannerUnitId')"
-              />
-            </template>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Native Unit ID</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.maxNativeUnitId"
-              v-model="formData.max.nativeUnitId"
-              placeholder="请输入MAX Native Unit ID"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('maxNativeUnitId')"
-              @blur="handleFieldBlur('maxNativeUnitId')"
-              @keyup.enter="handleFieldBlur('maxNativeUnitId')"
-            />
-            <template v-else>
-              <template v-if="formData.max.nativeUnitId">
-                <el-tooltip
-                  :content="formData.max.nativeUnitId"
-                  placement="bottom-start"
-                  :disabled="formData.max.nativeUnitId.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.max.nativeUnitId
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('maxNativeUnitId')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.max.nativeUnitId"
-                placeholder="请输入MAX Native Unit ID"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('maxNativeUnitId')"
-                @blur="handleFieldBlur('maxNativeUnitId')"
-                @keyup.enter="handleFieldBlur('maxNativeUnitId')"
-              />
-            </template>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Admob Unit ID</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.maxAdmobUnitId"
-              v-model="formData.max.admobUnitId"
-              placeholder="请输入MAX Admob Unit ID"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('maxAdmobUnitId')"
-              @blur="handleFieldBlur('maxAdmobUnitId')"
-              @keyup.enter="handleFieldBlur('maxAdmobUnitId')"
-            />
-            <template v-else>
-              <template v-if="formData.max.admobUnitId">
-                <el-tooltip
-                  :content="formData.max.admobUnitId"
-                  placement="bottom-start"
-                  :disabled="formData.max.admobUnitId.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.max.admobUnitId
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('maxAdmobUnitId')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.max.admobUnitId"
-                placeholder="请输入MAX Admob Unit ID"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('maxAdmobUnitId')"
-                @blur="handleFieldBlur('maxAdmobUnitId')"
-                @keyup.enter="handleFieldBlur('maxAdmobUnitId')"
-              />
-            </template>
-          </div>
-        </div>
-      </div>
-
-      <!-- GameAnalytics -->
-      <div class="platform-section">
-        <h3 class="platform-title">GameAnalytics</h3>
-        <div class="id-item">
-          <label class="id-label">Game Key</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.gameAnalyticsGameKey"
-              v-model="formData.gameAnalytics.gameKey"
-              placeholder="请输入Game Analytics Game Key"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('gameAnalyticsGameKey')"
-              @blur="handleFieldBlur('gameAnalyticsGameKey')"
-              @keyup.enter="handleFieldBlur('gameAnalyticsGameKey')"
-            />
-            <template v-else>
-              <template v-if="formData.gameAnalytics.gameKey">
-                <el-tooltip
-                  :content="formData.gameAnalytics.gameKey"
-                  placement="bottom-start"
-                  :disabled="formData.gameAnalytics.gameKey.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.gameAnalytics.gameKey
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('gameAnalyticsGameKey')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.gameAnalytics.gameKey"
-                placeholder="请输入Game Analytics Game Key"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('gameAnalyticsGameKey')"
-                @blur="handleFieldBlur('gameAnalyticsGameKey')"
-                @keyup.enter="handleFieldBlur('gameAnalyticsGameKey')"
-              />
-            </template>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Secret Key</label>
-          <div class="id-value-container">
-            <el-input
-              v-if="editingFields.gameAnalyticsSecretKey"
-              v-model="formData.gameAnalytics.secretKey"
-              placeholder="请输入Game Analytics Secret Key"
-              maxlength="50"
-              show-word-limit
-              @focus="handleFieldFocus('gameAnalyticsSecretKey')"
-              @blur="handleFieldBlur('gameAnalyticsSecretKey')"
-              @keyup.enter="handleFieldBlur('gameAnalyticsSecretKey')"
-            />
-            <template v-else>
-              <template v-if="formData.gameAnalytics.secretKey">
-                <el-tooltip
-                  :content="formData.gameAnalytics.secretKey"
-                  placement="bottom-start"
-                  :disabled="formData.gameAnalytics.secretKey.length <= 5"
-                >
-                  <span class="id-value ellipsis-text">{{
-                    formData.gameAnalytics.secretKey
-                  }}</span>
-                </el-tooltip>
-                <el-button
-                  type="primary"
-                  size="small"
-                  class="edit-button"
-                  @click="handleEdit('gameAnalyticsSecretKey')"
-                >
-                  修改
-                </el-button>
-              </template>
-              <el-input
-                v-else
-                v-model="formData.gameAnalytics.secretKey"
-                placeholder="请输入Game Analytics Secret Key"
-                maxlength="50"
-                show-word-limit
-                @focus="handleFieldFocus('gameAnalyticsSecretKey')"
-                @blur="handleFieldBlur('gameAnalyticsSecretKey')"
-                @keyup.enter="handleFieldBlur('gameAnalyticsSecretKey')"
-              />
             </template>
           </div>
         </div>
@@ -626,7 +120,7 @@
       <div class="platform-section">
         <h3 class="platform-title">集成ADN</h3>
         <div class="adn-container">
-          <el-checkbox-group v-model="formData.integratedADN">
+          <el-checkbox-group v-model="currentIntegratedADN">
             <el-checkbox
               v-for="adn in availableADNs"
               :key="adn.value"
@@ -651,14 +145,21 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, computed } from 'vue';
+import { reactive, computed, inject } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
-import type { AppIdFormData } from '@/types/app';
+import {
+  RegionTab,
+  type AppIdFormData,
+  type InputPlatformConfig,
+  type PlatformData,
+  type AppIdPlatformKey,
+} from '@/types/app';
 
 interface Props {
   modelValue: boolean;
   appId?: string;
+  region?: RegionTab;
 }
 
 interface Emits {
@@ -669,6 +170,18 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
+// 当前区域
+const currentRegion = computed(() => {
+  return props.region || inject('currentRegion', RegionTab.OVERSEAS);
+});
+
+// 根据当前区域过滤平台配置
+const filteredPlatformConfigs = computed(() => {
+  return platformConfigs.filter((config) =>
+    config.region.includes(currentRegion.value)
+  );
+});
+
 // 应用信息
 const appInfo = reactive({
   icon: '/src/assets/app-icon.svg', // 默认应用图标
@@ -677,10 +190,225 @@ const appInfo = reactive({
   os: 'iOS',
 });
 
+// 统一的平台配置数据
+const platformConfigs = reactive<InputPlatformConfig[]>([
+  {
+    id: 'appsFlyer',
+    name: 'AppsFlyer',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      {
+        key: 'appId',
+        label: '应用ID/包名',
+        placeholder: '请输入AppsFlyer 应用ID',
+        maxlength: 50,
+        readonly: true,
+        editingKey: 'appsFlyerAppId',
+      },
+      {
+        key: 'devKey',
+        label: 'Dev Key',
+        placeholder: '请输入AppsFlyer Dev Key',
+        maxlength: 50,
+        editingKey: 'appsFlyerDevKey',
+      },
+    ],
+  },
+  {
+    id: 'facebook',
+    name: 'Facebook',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      {
+        key: 'appId',
+        label: 'App ID',
+        placeholder: '请输入Facebook App ID',
+        maxlength: 50,
+        editingKey: 'facebookAppId',
+      },
+      {
+        key: 'token',
+        label: 'Token',
+        placeholder: '请输入Facebook Token',
+        maxlength: 50,
+        editingKey: 'facebookToken',
+      },
+      {
+        key: 'installReferrerKey',
+        label: 'Install Referrer Decryption Key',
+        placeholder: '请输入Install Referrer Decryption Key',
+        maxlength: 50,
+        editingKey: 'facebookInstallReferrerKey',
+      },
+    ],
+  },
+  {
+    id: 'max',
+    name: 'MAX',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      {
+        key: 'sdkKey',
+        label: 'SDK Key',
+        placeholder: '请输入MAX SDK Key',
+        maxlength: 50,
+        editingKey: 'maxSdkKey',
+      },
+      {
+        key: 'rewardUnitId',
+        label: '激励视频 Unit ID',
+        placeholder: '请输入MAX 激励视频 Unit ID',
+        maxlength: 50,
+        editingKey: 'maxRewardUnitId',
+      },
+      {
+        key: 'interstitialUnitId',
+        label: '插屏 Unit ID',
+        placeholder: '请输入MAX 插屏 Unit ID',
+        maxlength: 50,
+        editingKey: 'maxInterstitialUnitId',
+      },
+      {
+        key: 'bannerUnitId',
+        label: 'Banner Unit ID',
+        placeholder: '请输入MAX Banner Unit ID',
+        maxlength: 50,
+        editingKey: 'maxBannerUnitId',
+      },
+      {
+        key: 'nativeUnitId',
+        label: 'Native Unit ID',
+        placeholder: '请输入MAX Native Unit ID',
+        maxlength: 50,
+        editingKey: 'maxNativeUnitId',
+      },
+      {
+        key: 'admobUnitId',
+        label: 'Admob App ID',
+        placeholder: '请输入Admob App ID',
+        maxlength: 50,
+        editingKey: 'maxAdmobUnitId',
+      },
+    ],
+  },
+  {
+    id: 'gameAnalytics',
+    name: 'GameAnalytics',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      {
+        key: 'gameKey',
+        label: 'Game Key',
+        placeholder: '请输入GameAnalytics Game Key',
+        maxlength: 50,
+        editingKey: 'gameAnalyticsGameKey',
+      },
+      {
+        key: 'secretKey',
+        label: 'Secret Key',
+        placeholder: '请输入GameAnalytics Secret Key',
+        maxlength: 50,
+        editingKey: 'gameAnalyticsSecretKey',
+      },
+    ],
+  },
+  {
+    id: 'pangle',
+    name: '穿山甲',
+    region: [RegionTab.CHINA],
+    fields: [
+      {
+        key: 'appId',
+        label: 'App ID',
+        placeholder: '请输入穿山甲 App ID',
+        maxlength: 50,
+        editingKey: 'pangleAppId',
+      },
+      {
+        key: 'rewardUnitId',
+        label: '激励视频 Unit ID',
+        placeholder: '请输入穿山甲激励视频 Unit ID',
+        maxlength: 50,
+        editingKey: 'pangleRewardUnitId',
+      },
+      {
+        key: 'interstitialUnitId',
+        label: '插屏 Unit ID',
+        placeholder: '请输入穿山甲插屏 Unit ID',
+        maxlength: 50,
+        editingKey: 'pangleInterstitialUnitId',
+      },
+      {
+        key: 'bannerUnitId',
+        label: 'Banner Unit ID',
+        placeholder: '请输入穿山甲 Banner Unit ID',
+        maxlength: 50,
+        editingKey: 'pangleBannerUnitId',
+      },
+    ],
+  },
+  {
+    id: 'gdt',
+    name: '优量汇',
+    region: [RegionTab.CHINA],
+    fields: [
+      {
+        key: 'appId',
+        label: 'App ID',
+        placeholder: '请输入优量汇 App ID',
+        maxlength: 50,
+        editingKey: 'gdtAppId',
+      },
+      {
+        key: 'rewardUnitId',
+        label: '激励视频 Unit ID',
+        placeholder: '请输入优量汇激励视频 Unit ID',
+        maxlength: 50,
+        editingKey: 'gdtRewardUnitId',
+      },
+    ],
+  },
+  {
+    id: 'kuaishou',
+    name: '快手',
+    region: [RegionTab.CHINA],
+    fields: [
+      {
+        key: 'appId',
+        label: 'App ID',
+        placeholder: '请输入快手 App ID',
+        maxlength: 50,
+        editingKey: 'kuaishouAppId',
+      },
+      {
+        key: 'rewardUnitId',
+        label: '激励视频 Unit ID',
+        placeholder: '请输入快手激励视频 Unit ID',
+        maxlength: 50,
+        editingKey: 'kuaishouRewardUnitId',
+      },
+    ],
+  },
+  {
+    id: 'baidu',
+    name: '百度',
+    region: [RegionTab.CHINA],
+    fields: [
+      {
+        key: 'appId',
+        label: 'App ID',
+        placeholder: '请输入百度 App ID',
+        maxlength: 50,
+        editingKey: 'baiduAppId',
+      },
+    ],
+  },
+]);
+
 // 表单数据
 const formData = reactive<AppIdFormData>({
   appsFlyer: {
-    appId: 'id520754701', // 从创建应用时获取
+    appId: props.appId || 'id520754701', // 从创建应用时获取
     devKey: '',
   },
   facebook: {
@@ -700,23 +428,42 @@ const formData = reactive<AppIdFormData>({
     gameKey: '',
     secretKey: '',
   },
+  // 中国区域平台数据
+  pangle: {
+    appId: '',
+    rewardUnitId: '',
+    interstitialUnitId: '',
+    bannerUnitId: '',
+  },
+  gdt: {
+    appId: '',
+    rewardUnitId: '',
+  },
+  kuaishou: {
+    appId: '',
+    rewardUnitId: '',
+  },
+  baidu: {
+    appId: '',
+  },
   integratedADN: [
     'facebook',
     'Admob',
     'ironsource',
     'unityads',
     'inmobi',
-    'pangle',
     'DT Exchange',
     'chartboost',
     'Applovin',
     'Tapjoy',
     'vungle/liftoff',
   ],
+  integratedADNChina: ['pangle', 'gdt'],
 });
 
 // 编辑状态管理
-const editingFields = reactive({
+const editingFields = reactive<Record<string, boolean>>({
+  // 海外平台
   appsFlyerDevKey: false,
   facebookAppId: false,
   facebookToken: false,
@@ -729,16 +476,25 @@ const editingFields = reactive({
   maxAdmobUnitId: false,
   gameAnalyticsGameKey: false,
   gameAnalyticsSecretKey: false,
+  // 中国区域平台
+  pangleAppId: false,
+  pangleRewardUnitId: false,
+  pangleInterstitialUnitId: false,
+  pangleBannerUnitId: false,
+  gdtAppId: false,
+  gdtRewardUnitId: false,
+  kuaishouAppId: false,
+  kuaishouRewardUnitId: false,
+  baiduAppId: false,
 });
 
-// 可选ADN列表
-const availableADNs = [
+// 海外ADN列表
+const overseasADNs = [
   { label: 'Facebook', value: 'facebook' },
   { label: 'Admob', value: 'Admob' },
   { label: 'IronSource', value: 'ironsource' },
   { label: 'Unity Ads', value: 'unityads' },
   { label: 'InMobi', value: 'inmobi' },
-  { label: 'Pangle', value: 'pangle' },
   { label: 'DT Exchange', value: 'DT Exchange' },
   { label: 'Chartboost', value: 'chartboost' },
   { label: 'AppLovin', value: 'Applovin' },
@@ -746,14 +502,62 @@ const availableADNs = [
   { label: 'Vungle/Liftoff', value: 'vungle/liftoff' },
 ];
 
+// 中国ADN列表
+const chinaADNs = [
+  { label: '穿山甲', value: 'pangle' },
+  { label: '优量汇', value: 'gdt' },
+  { label: '快手', value: 'kuaishou' },
+  { label: '百度', value: 'baidu' },
+  { label: '米盟', value: 'mintegral' },
+  { label: 'Sigmob', value: 'sigmob' },
+];
+
+// 根据当前区域获取可选ADN列表
+const availableADNs = computed(() => {
+  return currentRegion.value === RegionTab.CHINA ? chinaADNs : overseasADNs;
+});
+
+// 当前区域的集成ADN数据
+const currentIntegratedADN = computed({
+  get: () => {
+    return currentRegion.value === RegionTab.CHINA
+      ? formData.integratedADNChina || []
+      : formData.integratedADN;
+  },
+  set: (value: string[]) => {
+    if (currentRegion.value === RegionTab.CHINA) {
+      formData.integratedADNChina = value;
+    } else {
+      formData.integratedADN = value;
+    }
+  },
+});
+
 // 控制抽屉显示
 const visible = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value),
 });
 
+// 获取字段值的辅助函数
+const getFieldValue = (platformId: string, fieldKey: string): string => {
+  const platform = (formData as AppIdFormData)[platformId as AppIdPlatformKey];
+  if (platform && typeof platform === 'object' && !Array.isArray(platform)) {
+    return (platform as Record<string, string>)[fieldKey] || '';
+  }
+  return '';
+};
+
+// 设置字段值的辅助函数
+const setFieldValue = (platformId: string, fieldKey: string, value: string): void => {
+  const platform = (formData as AppIdFormData)[platformId as AppIdPlatformKey];
+  if (platform && typeof platform === 'object' && !Array.isArray(platform)) {
+    (platform as Record<string, string>)[fieldKey] = value;
+  }
+};
+
 // 处理编辑
-const handleEdit = (field: keyof typeof editingFields) => {
+const handleEdit = (field: string) => {
   editingFields[field] = true;
 };
 
@@ -761,7 +565,7 @@ const handleEdit = (field: keyof typeof editingFields) => {
 const blurTimers = reactive<Record<string, number | null>>({});
 
 // 处理字段失焦
-const handleFieldBlur = (field: keyof typeof editingFields) => {
+const handleFieldBlur = (field: string) => {
   console.log('失焦', field);
   // 清除之前的定时器
   if (blurTimers[field]) {
@@ -775,7 +579,7 @@ const handleFieldBlur = (field: keyof typeof editingFields) => {
 };
 
 // 处理字段聚焦
-const handleFieldFocus = (field: keyof typeof editingFields) => {
+const handleFieldFocus = (field: string) => {
   console.log('聚焦', field);
   // 清除失焦定时器，确保不会意外退出编辑模式
   if (blurTimers[field]) {

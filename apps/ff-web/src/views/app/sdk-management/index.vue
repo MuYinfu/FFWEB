@@ -83,10 +83,10 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" min-width="120">
+          <el-table-column label="操作" min-width="160">
             <template #default="{ row }">
               <div class="app-actions">
-                <el-button link size="small" @click="manageSDK(row)"
+                <el-button link size="small" @click="editSDK(row)"
                   >管理</el-button
                 >
               </div>
@@ -113,13 +113,21 @@
       v-model="createSDKDrawerVisible"
       @success="handleCreateSDKSuccess"
     />
+
+    <!-- 编辑SDK抽屉 -->
+    <EditSdkDrawer
+      v-model="editSDKDrawerVisible"
+      :sdk-data="currentEditSDK"
+      @success="handleEditSDKSuccess"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import CreateSdkDrawer from './components/createSdkDrawer.vue';
+import CreateSdkDrawer from './components/CreateSdkDrawer.vue';
+import EditSdkDrawer from './components/EditSdkDrawer.vue';
 import {
   SDKStatus,
   OSType,
@@ -134,6 +142,8 @@ const currentPage = ref(1);
 const pageSize = ref(10);
 const total = ref(0);
 const createSDKDrawerVisible = ref(false);
+const editSDKDrawerVisible = ref(false);
+const currentEditSDK = ref<SDK | undefined>();
 
 // 搜索表单
 const searchForm = reactive<SDKSearchForm>({
@@ -151,6 +161,8 @@ const sdkList = ref<SDK[]>([
     os: OSType.IOS,
     status: SDKStatus.ONLINE,
     createTime: '2024-01-15T10:30:00Z',
+    description: '中国地区iOS SDK，支持基础广告功能',
+    size: '2.5MB',
   },
   {
     id: '2',
@@ -159,6 +171,8 @@ const sdkList = ref<SDK[]>([
     os: OSType.IOS,
     status: SDKStatus.OFFLINE,
     createTime: '2024-01-20T14:20:00Z',
+    description: '中国地区iOS SDK升级版，新增激励视频功能',
+    size: '2.8MB',
   },
   {
     id: '3',
@@ -167,6 +181,8 @@ const sdkList = ref<SDK[]>([
     os: OSType.ANDROID,
     status: SDKStatus.ONLINE,
     createTime: '2024-01-25T09:15:00Z',
+    description: '海外地区Android SDK，集成多家广告平台',
+    size: '3.2MB',
   },
 ]);
 
@@ -182,8 +198,18 @@ const createNewSDK = () => {
   createSDKDrawerVisible.value = true;
 };
 
-const manageSDK = (sdk: SDK) => {
-  ElMessage.info(`管理SDK: ${sdk.os} ${sdk.version}`);
+const editSDK = (sdk: SDK) => {
+  currentEditSDK.value = sdk;
+  editSDKDrawerVisible.value = true;
+};
+
+const handleEditSDKSuccess = (updatedSDK: SDK) => {
+  // 更新列表中的SDK数据
+  const index = sdkList.value.findIndex((item) => item.id === updatedSDK.id);
+  if (index !== -1) {
+    sdkList.value[index] = updatedSDK;
+  }
+  ElMessage.success(`SDK ${updatedSDK.version} 更新成功`);
 };
 
 const handleSizeChange = (size: number) => {

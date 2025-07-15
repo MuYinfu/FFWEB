@@ -154,6 +154,7 @@
     <InputAppDrawer
       v-model="inputAppDrawerVisible"
       :appId="selectedAppId"
+      :region="activeTab"
       @confirm="handleInputAppIdConfirm"
     />
   </div>

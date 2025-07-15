@@ -176,3 +176,28 @@ export interface PlatformConfig {
   region: RegionTab[];
   fields: PlatformField[];
 }
+
+// 输入字段配置接口
+export interface InputPlatformField {
+  key: string;
+  label: string;
+  placeholder: string;
+  maxlength: number;
+  readonly?: boolean;
+  editingKey: string;
+}
+
+// 输入平台配置接口
+export interface InputPlatformConfig {
+  id: string;
+  name: string;
+  region: RegionTab[];
+  fields: InputPlatformField[];
+}
+
+// 平台数据类型 - 用于动态访问平台字段
+export type PlatformData = Record<string, string>;
+
+// AppIdFormData中平台的联合类型
+export type AppIdPlatformKey = keyof AppIdFormData;
+export type AppIdPlatformValue = AppIdFormData[AppIdPlatformKey];

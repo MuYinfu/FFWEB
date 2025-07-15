@@ -18,17 +18,13 @@
 
     <div class="drawer-content">
       <!-- 动态渲染平台配置 -->
-      <div 
-        v-for="platform in filteredPlatforms" 
-        :key="platform.id" 
+      <div
+        v-for="platform in filteredPlatforms"
+        :key="platform.id"
         class="platform-section"
       >
         <h3 class="platform-title">{{ platform.name }}</h3>
-        <div 
-          v-for="field in platform.fields" 
-          :key="field.key" 
-          class="id-item"
-        >
+        <div v-for="field in platform.fields" :key="field.key" class="id-item">
           <label class="id-label">{{ field.label }}</label>
           <div class="id-value-container">
             <el-tooltip
@@ -95,8 +91,6 @@ const currentRegion = computed(() => {
   return props.region || inject('currentRegion', RegionTab.CHINA);
 });
 
-
-
 // 统一的平台配置数据
 const platformConfigs = reactive<PlatformConfig[]>([
   {
@@ -105,8 +99,8 @@ const platformConfigs = reactive<PlatformConfig[]>([
     region: [RegionTab.OVERSEAS],
     fields: [
       { key: 'appId', label: '应用ID/包名', value: 'ss.xxxx.xxx.xxx' },
-      { key: 'devKey', label: 'Dev Key', value: '9dgaM...' }
-    ]
+      { key: 'devKey', label: 'Dev Key', value: '9dgaM...' },
+    ],
   },
   {
     id: 'facebook',
@@ -115,8 +109,12 @@ const platformConfigs = reactive<PlatformConfig[]>([
     fields: [
       { key: 'appId', label: 'App ID', value: '-' },
       { key: 'token', label: 'Token', value: '-' },
-      { key: 'installReferrerKey', label: 'Install Referrer Decryption Key', value: '25755...' }
-    ]
+      {
+        key: 'installReferrerKey',
+        label: 'Install Referrer Decryption Key',
+        value: '25755...',
+      },
+    ],
   },
   {
     id: 'max',
@@ -128,8 +126,8 @@ const platformConfigs = reactive<PlatformConfig[]>([
       { key: 'interstitialUnitId', label: '插屏 Unit ID', value: '-' },
       { key: 'bannerUnitId', label: 'Banner Unit ID', value: '-' },
       { key: 'nativeUnitId', label: 'Native Unit ID', value: 'e76d2...' },
-      { key: 'admobUnitId', label: 'Admob App ID', value: 'ca-ap...' }
-    ]
+      { key: 'admobUnitId', label: 'Admob App ID', value: 'ca-ap...' },
+    ],
   },
   {
     id: 'gameAnalytics',
@@ -137,8 +135,8 @@ const platformConfigs = reactive<PlatformConfig[]>([
     region: [RegionTab.OVERSEAS],
     fields: [
       { key: 'gameKey', label: 'Game Key', value: '77d1f...' },
-      { key: 'secretKey', label: 'Secret Key', value: '164b8...' }
-    ]
+      { key: 'secretKey', label: 'Secret Key', value: '164b8...' },
+    ],
   },
   {
     id: 'pangle',
@@ -148,8 +146,8 @@ const platformConfigs = reactive<PlatformConfig[]>([
       { key: 'appId', label: 'App ID', value: '5001121' },
       { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '901121365' },
       { key: 'interstitialUnitId', label: '插屏 Unit ID', value: '901121375' },
-      { key: 'bannerUnitId', label: 'Banner Unit ID', value: '901121385' }
-    ]
+      { key: 'bannerUnitId', label: 'Banner Unit ID', value: '901121385' },
+    ],
   },
   {
     id: 'gdt',
@@ -157,8 +155,12 @@ const platformConfigs = reactive<PlatformConfig[]>([
     region: [RegionTab.CHINA],
     fields: [
       { key: 'appId', label: 'App ID', value: '1101152570' },
-      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '8863364436303842593' }
-    ]
+      {
+        key: 'rewardUnitId',
+        label: '激励视频 Unit ID',
+        value: '8863364436303842593',
+      },
+    ],
   },
   {
     id: 'kuaishou',
@@ -166,28 +168,46 @@ const platformConfigs = reactive<PlatformConfig[]>([
     region: [RegionTab.CHINA],
     fields: [
       { key: 'appId', label: 'App ID', value: '5001121' },
-      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '5001121001' }
-    ]
+      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '5001121001' },
+    ],
   },
   {
     id: 'baidu',
     name: '百度',
     region: [RegionTab.CHINA],
-    fields: [
-      { key: 'appId', label: 'App ID', value: 'e866cfb0' }
-    ]
-  }
+    fields: [{ key: 'appId', label: 'App ID', value: 'e866cfb0' }],
+  },
 ]);
 
 // 集成ADN配置
 const integratedADNConfig = {
-  [RegionTab.CHINA]: ['穿山甲', '优量汇', '快手', '百度', 'Mintegral', 'Unity', 'Sigmob'],
-  [RegionTab.OVERSEAS]: ['facebook', 'Admob', 'ironsource', 'unityads', 'inmobi', 'pangle', 'DT Exchange', 'chartboost', 'Applovin', 'Tapjoy', 'vungle/liftoff']
+  [RegionTab.CHINA]: [
+    '穿山甲',
+    '优量汇',
+    '快手',
+    '百度',
+    'Mintegral',
+    'Unity',
+    'Sigmob',
+  ],
+  [RegionTab.OVERSEAS]: [
+    'facebook',
+    'Admob',
+    'ironsource',
+    'unityads',
+    'inmobi',
+    'pangle',
+    'DT Exchange',
+    'chartboost',
+    'Applovin',
+    'Tapjoy',
+    'vungle/liftoff',
+  ],
 };
 
 // 根据当前区域过滤平台配置
 const filteredPlatforms = computed(() => {
-  return platformConfigs.filter(platform => 
+  return platformConfigs.filter((platform) =>
     platform.region.includes(currentRegion.value)
   );
 });
