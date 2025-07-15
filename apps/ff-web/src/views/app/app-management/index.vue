@@ -114,6 +114,9 @@
                 <el-button link size="small" @click="integrationGuide(row)"
                   >集成方式</el-button
                 >
+                <el-button link size="small" @click="ipaUp(row)"
+                  >Ipa上传</el-button
+                >
               </div>
             </template>
           </el-table-column>
@@ -143,6 +146,7 @@
     <ViewAppDrawer
       v-model="viewAppDrawerVisible"
       :appId="selectedAppId"
+      :region="activeTab"
       @update:visible="viewAppDrawerVisible = $event"
     />
 
@@ -257,6 +261,10 @@ const downloadSDK = (app: App) => {
 
 const integrationGuide = (app: App) => {
   ElMessage.info(`集成方式: ${app.name}`);
+};
+
+const ipaUp = (app: App) => {
+  ElMessage.info(`Ipa上传: ${app.name}`);
 };
 
 const handleSizeChange = (size: number) => {

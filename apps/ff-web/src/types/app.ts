@@ -105,7 +105,26 @@ export interface AppIdFormData {
     gameKey: string;
     secretKey: string;
   };
+  // 中国区域广告平台
+  pangle?: {
+    appId: string;
+    rewardUnitId: string;
+    interstitialUnitId: string;
+    bannerUnitId: string;
+  };
+  gdt?: {
+    appId: string;
+    rewardUnitId: string;
+  };
+  kuaishou?: {
+    appId: string;
+    rewardUnitId: string;
+  };
+  baidu?: {
+    appId: string;
+  };
   integratedADN: string[];
+  integratedADNChina?: string[];
 }
 
 // 应用选项接口
@@ -141,4 +160,19 @@ export interface IntegrationGuide {
   steps: string[];
   codeExamples: Record<string, string>;
   documentation: string;
+}
+
+// 平台字段配置接口
+export interface PlatformField {
+  key: string;
+  label: string;
+  value: string;
+}
+
+// 平台配置接口
+export interface PlatformConfig {
+  id: string;
+  name: string;
+  region: RegionTab[];
+  fields: PlatformField[];
 }

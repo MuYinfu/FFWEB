@@ -17,357 +17,34 @@
     </template>
 
     <div class="drawer-content">
-      <!-- AppsFlyer -->
-      <div class="platform-section">
-        <h3 class="platform-title">AppsFlyer</h3>
-        <div class="id-item">
-          <label class="id-label">应用ID/包名</label>
+      <!-- 动态渲染平台配置 -->
+      <div 
+        v-for="platform in filteredPlatforms" 
+        :key="platform.id" 
+        class="platform-section"
+      >
+        <h3 class="platform-title">{{ platform.name }}</h3>
+        <div 
+          v-for="field in platform.fields" 
+          :key="field.key" 
+          class="id-item"
+        >
+          <label class="id-label">{{ field.label }}</label>
           <div class="id-value-container">
             <el-tooltip
-              :content="appData.appsFlyer.appId"
+              v-if="field.value && field.value !== '-'"
+              :content="field.value"
               placement="bottom-start"
-              :disabled="false"
+              :disabled="field.value.length <= 5"
             >
-              <span class="id-value ellipsis-text">{{
-                appData.appsFlyer.appId
-              }}</span>
+              <span class="id-value ellipsis-text">{{ field.value }}</span>
             </el-tooltip>
+            <span v-else class="id-value">{{ field.value || '-' }}</span>
             <el-button
               type="primary"
               size="small"
               class="copy-button"
-              @click="copyToClipboard(appData.appsFlyer.appId)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Dev Key</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="
-                appData.appsFlyer.devKey && appData.appsFlyer.devKey !== '-'
-              "
-              :content="appData.appsFlyer.devKey"
-              placement="bottom-start"
-              :disabled="appData.appsFlyer.devKey.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.appsFlyer.devKey
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{ appData.appsFlyer.devKey }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.appsFlyer.devKey)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Facebook -->
-      <div class="platform-section">
-        <h3 class="platform-title">Facebook</h3>
-        <div class="id-item">
-          <label class="id-label">App ID</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="appData.facebook.appId && appData.facebook.appId !== '-'"
-              :content="appData.facebook.appId"
-              placement="bottom-start"
-              :disabled="appData.facebook.appId.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.facebook.appId
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{ appData.facebook.appId }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.facebook.appId)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Token</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="appData.facebook.token && appData.facebook.token !== '-'"
-              :content="appData.facebook.token"
-              placement="bottom-start"
-              :disabled="appData.facebook.token.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.facebook.token
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{ appData.facebook.token }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.facebook.token)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Install Referrer Decryption Key</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="
-                appData.facebook.installReferrerKey &&
-                appData.facebook.installReferrerKey !== '-'
-              "
-              :content="appData.facebook.installReferrerKey"
-              placement="bottom-start"
-              :disabled="appData.facebook.installReferrerKey.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.facebook.installReferrerKey
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{
-              appData.facebook.installReferrerKey
-            }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.facebook.installReferrerKey)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-      </div>
-
-      <!-- MAX -->
-      <div class="platform-section">
-        <h3 class="platform-title">MAX</h3>
-        <div class="id-item">
-          <label class="id-label">SDK Key</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="appData.max.sdkKey && appData.max.sdkKey !== '-'"
-              :content="appData.max.sdkKey"
-              placement="bottom-start"
-              :disabled="appData.max.sdkKey.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.max.sdkKey
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{ appData.max.sdkKey }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.max.sdkKey)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">激励 Unit ID</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="
-                appData.max.rewardUnitId && appData.max.rewardUnitId !== '-'
-              "
-              :content="appData.max.rewardUnitId"
-              placement="bottom-start"
-              :disabled="appData.max.rewardUnitId.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.max.rewardUnitId
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{ appData.max.rewardUnitId }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.max.rewardUnitId)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">插屏 Unit ID</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="
-                appData.max.interstitialUnitId &&
-                appData.max.interstitialUnitId !== '-'
-              "
-              :content="appData.max.interstitialUnitId"
-              placement="bottom-start"
-              :disabled="appData.max.interstitialUnitId.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.max.interstitialUnitId
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{
-              appData.max.interstitialUnitId
-            }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.max.interstitialUnitId)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Banner Unit ID</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="
-                appData.max.bannerUnitId && appData.max.bannerUnitId !== '-'
-              "
-              :content="appData.max.bannerUnitId"
-              placement="bottom-start"
-              :disabled="appData.max.bannerUnitId.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.max.bannerUnitId
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{ appData.max.bannerUnitId }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.max.bannerUnitId)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Native Unit ID</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="
-                appData.max.nativeUnitId && appData.max.nativeUnitId !== '-'
-              "
-              :content="appData.max.nativeUnitId"
-              placement="bottom-start"
-              :disabled="appData.max.nativeUnitId.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.max.nativeUnitId
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{ appData.max.nativeUnitId }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.max.nativeUnitId)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Admob App ID</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="appData.max.admobUnitId && appData.max.admobUnitId !== '-'"
-              :content="appData.max.admobUnitId"
-              placement="bottom-start"
-              :disabled="appData.max.admobUnitId.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.max.admobUnitId
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{ appData.max.admobUnitId }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.max.admobUnitId)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-      </div>
-
-      <!-- GameAnalytics -->
-      <div class="platform-section">
-        <h3 class="platform-title">GameAnalytics</h3>
-        <div class="id-item">
-          <label class="id-label">Game Key</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="
-                appData.gameAnalytics.gameKey &&
-                appData.gameAnalytics.gameKey !== '-'
-              "
-              :content="appData.gameAnalytics.gameKey"
-              placement="bottom-start"
-              :disabled="appData.gameAnalytics.gameKey.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.gameAnalytics.gameKey
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{
-              appData.gameAnalytics.gameKey
-            }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.gameAnalytics.gameKey)"
-            >
-              复制
-            </el-button>
-          </div>
-        </div>
-        <div class="id-item">
-          <label class="id-label">Secret Key</label>
-          <div class="id-value-container">
-            <el-tooltip
-              v-if="
-                appData.gameAnalytics.secretKey &&
-                appData.gameAnalytics.secretKey !== '-'
-              "
-              :content="appData.gameAnalytics.secretKey"
-              placement="bottom-start"
-              :disabled="appData.gameAnalytics.secretKey.length <= 5"
-            >
-              <span class="id-value ellipsis-text">{{
-                appData.gameAnalytics.secretKey
-              }}</span>
-            </el-tooltip>
-            <span v-else class="id-value">{{
-              appData.gameAnalytics.secretKey
-            }}</span>
-            <el-button
-              type="primary"
-              size="small"
-              class="copy-button"
-              @click="copyToClipboard(appData.gameAnalytics.secretKey)"
+              @click="copyToClipboard(field.value || '')"
             >
               复制
             </el-button>
@@ -380,8 +57,9 @@
         <h3 class="platform-title">集成ADN</h3>
         <div class="adn-container">
           <el-tag
-            v-for="adn in appData.integratedADN"
+            v-for="adn in getIntegratedADN()"
             :key="adn"
+            type="info"
             class="adn-tag"
             size="small"
           >
@@ -394,14 +72,15 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, computed } from 'vue';
+import { reactive, computed, inject } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
-import type { AppIdFormData } from '@/types/app';
+import { RegionTab, type PlatformConfig } from '@/types/app';
 
 interface Props {
   modelValue: boolean;
   appId?: string;
+  region?: RegionTab;
 }
 
 interface Emits {
@@ -411,43 +90,112 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
-// 模拟应用数据
-const appData = reactive<AppIdFormData>({
-  appsFlyer: {
-    appId: 'ss.xxxx.xxx.xxx',
-    devKey: '9dgaM...',
-  },
-  facebook: {
-    appId: '-',
-    token: '-',
-    installReferrerKey: '25755...',
-  },
-  max: {
-    sdkKey: '6s70R...',
-    rewardUnitId: 'e76d2...',
-    interstitialUnitId: '-',
-    bannerUnitId: '-',
-    nativeUnitId: 'e76d2...',
-    admobUnitId: 'ca-ap...',
-  },
-  gameAnalytics: {
-    gameKey: '77d1f...',
-    secretKey: '164b8...',
-  },
-  integratedADN: [
-    'facebook',
-    'Admob',
-    'ironsource',
-    'unityads',
-    'inmobi',
-    'pangle',
-    'DT Exchange',
-    'chartboost',
-    'Applovin',
-    'Tapjoy',
-    'vungle/liftoff',
-  ],
+// 获取当前区域，优先使用props传入的region，否则从父组件注入
+const currentRegion = computed(() => {
+  return props.region || inject('currentRegion', RegionTab.CHINA);
 });
+
+
+
+// 统一的平台配置数据
+const platformConfigs = reactive<PlatformConfig[]>([
+  {
+    id: 'appsFlyer',
+    name: 'AppsFlyer',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      { key: 'appId', label: '应用ID/包名', value: 'ss.xxxx.xxx.xxx' },
+      { key: 'devKey', label: 'Dev Key', value: '9dgaM...' }
+    ]
+  },
+  {
+    id: 'facebook',
+    name: 'Facebook',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      { key: 'appId', label: 'App ID', value: '-' },
+      { key: 'token', label: 'Token', value: '-' },
+      { key: 'installReferrerKey', label: 'Install Referrer Decryption Key', value: '25755...' }
+    ]
+  },
+  {
+    id: 'max',
+    name: 'MAX',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      { key: 'sdkKey', label: 'SDK Key', value: '6s70R...' },
+      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: 'e76d2...' },
+      { key: 'interstitialUnitId', label: '插屏 Unit ID', value: '-' },
+      { key: 'bannerUnitId', label: 'Banner Unit ID', value: '-' },
+      { key: 'nativeUnitId', label: 'Native Unit ID', value: 'e76d2...' },
+      { key: 'admobUnitId', label: 'Admob App ID', value: 'ca-ap...' }
+    ]
+  },
+  {
+    id: 'gameAnalytics',
+    name: 'GameAnalytics',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      { key: 'gameKey', label: 'Game Key', value: '77d1f...' },
+      { key: 'secretKey', label: 'Secret Key', value: '164b8...' }
+    ]
+  },
+  {
+    id: 'pangle',
+    name: '穿山甲',
+    region: [RegionTab.CHINA],
+    fields: [
+      { key: 'appId', label: 'App ID', value: '5001121' },
+      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '901121365' },
+      { key: 'interstitialUnitId', label: '插屏 Unit ID', value: '901121375' },
+      { key: 'bannerUnitId', label: 'Banner Unit ID', value: '901121385' }
+    ]
+  },
+  {
+    id: 'gdt',
+    name: '优量汇',
+    region: [RegionTab.CHINA],
+    fields: [
+      { key: 'appId', label: 'App ID', value: '1101152570' },
+      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '8863364436303842593' }
+    ]
+  },
+  {
+    id: 'kuaishou',
+    name: '快手',
+    region: [RegionTab.CHINA],
+    fields: [
+      { key: 'appId', label: 'App ID', value: '5001121' },
+      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '5001121001' }
+    ]
+  },
+  {
+    id: 'baidu',
+    name: '百度',
+    region: [RegionTab.CHINA],
+    fields: [
+      { key: 'appId', label: 'App ID', value: 'e866cfb0' }
+    ]
+  }
+]);
+
+// 集成ADN配置
+const integratedADNConfig = {
+  [RegionTab.CHINA]: ['穿山甲', '优量汇', '快手', '百度', 'Mintegral', 'Unity', 'Sigmob'],
+  [RegionTab.OVERSEAS]: ['facebook', 'Admob', 'ironsource', 'unityads', 'inmobi', 'pangle', 'DT Exchange', 'chartboost', 'Applovin', 'Tapjoy', 'vungle/liftoff']
+};
+
+// 根据当前区域过滤平台配置
+const filteredPlatforms = computed(() => {
+  return platformConfigs.filter(platform => 
+    platform.region.includes(currentRegion.value)
+  );
+});
+
+// 根据区域获取集成ADN列表
+const getIntegratedADN = () => {
+  return integratedADNConfig[currentRegion.value] || [];
+};
 
 // 控制抽屉显示
 const visible = computed({
