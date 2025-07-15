@@ -124,7 +124,7 @@
             <el-checkbox
               v-for="adn in availableADNs"
               :key="adn.value"
-              :label="adn.value"
+              :value="adn.value"
               class="adn-checkbox"
             >
               {{ adn.label }}
@@ -152,7 +152,6 @@ import {
   RegionTab,
   type AppIdFormData,
   type InputPlatformConfig,
-  type PlatformData,
   type AppIdPlatformKey,
 } from '@/types/app';
 
@@ -177,7 +176,7 @@ const currentRegion = computed(() => {
 
 // 根据当前区域过滤平台配置
 const filteredPlatformConfigs = computed(() => {
-  return platformConfigs.filter((config) =>
+  return platformConfigs.value.filter((config: InputPlatformConfig) =>
     config.region.includes(currentRegion.value)
   );
 });
@@ -190,8 +189,8 @@ const appInfo = reactive({
   os: 'iOS',
 });
 
-// 统一的平台配置数据
-const platformConfigs = reactive<InputPlatformConfig[]>([
+// 平台配置数据模板（非响应式）
+const platformConfigsTemplate: InputPlatformConfig[] = [
   {
     id: 'appsFlyer',
     name: 'AppsFlyer',
@@ -313,100 +312,82 @@ const platformConfigs = reactive<InputPlatformConfig[]>([
     ],
   },
   {
-    id: 'pangle',
-    name: '穿山甲',
+    id: 'talkingData',
+    name: 'TalkingData',
+    region: [RegionTab.CHINA],
+    fields: [
+      {
+        key: 'appId',
+        label: '应用ID',
+        placeholder: '请输入TalkingData 应用ID',
+        maxlength: 50,
+        editingKey: 'talkingDataAppId',
+      },
+    ],
+  },
+  {
+    id: 'taku',
+    name: 'Taku',
     region: [RegionTab.CHINA],
     fields: [
       {
         key: 'appId',
         label: 'App ID',
-        placeholder: '请输入穿山甲 App ID',
+        placeholder: '请输入Taku App ID',
         maxlength: 50,
-        editingKey: 'pangleAppId',
+        editingKey: 'takuAppId',
+      },
+      {
+        key: 'appKey',
+        label: 'App Key',
+        placeholder: '请输入Taku App Key',
+        maxlength: 50,
+        editingKey: 'takuAppKey',
+      },
+      {
+        key: 'nativeUnitId',
+        label: 'Native Unit ID',
+        placeholder: '请输入Taku Native Unit ID',
+        maxlength: 50,
+        editingKey: 'takuNativeUnitId',
       },
       {
         key: 'rewardUnitId',
-        label: '激励视频 Unit ID',
-        placeholder: '请输入穿山甲激励视频 Unit ID',
+        label: '激励 Unit ID',
+        placeholder: '请输入Taku 激励 Unit ID',
         maxlength: 50,
-        editingKey: 'pangleRewardUnitId',
-      },
-      {
-        key: 'interstitialUnitId',
-        label: '插屏 Unit ID',
-        placeholder: '请输入穿山甲插屏 Unit ID',
-        maxlength: 50,
-        editingKey: 'pangleInterstitialUnitId',
+        editingKey: 'takuRewardUnitId',
       },
       {
         key: 'bannerUnitId',
         label: 'Banner Unit ID',
-        placeholder: '请输入穿山甲 Banner Unit ID',
+        placeholder: '请输入Taku Banner Unit ID',
         maxlength: 50,
-        editingKey: 'pangleBannerUnitId',
+        editingKey: 'takuBannerUnitId',
+      },
+      {
+        key: 'interstitialUnitId',
+        label: '插屏 Unit ID',
+        placeholder: '请输入Taku 插屏 Unit ID',
+        maxlength: 50,
+        editingKey: 'takuInterstitialUnitId',
+      },
+      {
+        key: 'splashUnitId',
+        label: '开屏 Unit ID',
+        placeholder: '请输入Taku 开屏 Unit ID',
+        maxlength: 50,
+        editingKey: 'takuSplashUnitId',
       },
     ],
   },
-  {
-    id: 'gdt',
-    name: '优量汇',
-    region: [RegionTab.CHINA],
-    fields: [
-      {
-        key: 'appId',
-        label: 'App ID',
-        placeholder: '请输入优量汇 App ID',
-        maxlength: 50,
-        editingKey: 'gdtAppId',
-      },
-      {
-        key: 'rewardUnitId',
-        label: '激励视频 Unit ID',
-        placeholder: '请输入优量汇激励视频 Unit ID',
-        maxlength: 50,
-        editingKey: 'gdtRewardUnitId',
-      },
-    ],
-  },
-  {
-    id: 'kuaishou',
-    name: '快手',
-    region: [RegionTab.CHINA],
-    fields: [
-      {
-        key: 'appId',
-        label: 'App ID',
-        placeholder: '请输入快手 App ID',
-        maxlength: 50,
-        editingKey: 'kuaishouAppId',
-      },
-      {
-        key: 'rewardUnitId',
-        label: '激励视频 Unit ID',
-        placeholder: '请输入快手激励视频 Unit ID',
-        maxlength: 50,
-        editingKey: 'kuaishouRewardUnitId',
-      },
-    ],
-  },
-  {
-    id: 'baidu',
-    name: '百度',
-    region: [RegionTab.CHINA],
-    fields: [
-      {
-        key: 'appId',
-        label: 'App ID',
-        placeholder: '请输入百度 App ID',
-        maxlength: 50,
-        editingKey: 'baiduAppId',
-      },
-    ],
-  },
-]);
+];
 
-// 表单数据
-const formData = reactive<AppIdFormData>({
+// 使用计算属性来获取平台配置，避免在setup阶段创建大量响应式数据
+const platformConfigs = computed(() => platformConfigsTemplate);
+
+// 创建初始表单数据的工厂函数
+const createInitialFormData = (): AppIdFormData => ({
   appsFlyer: {
     appId: props.appId || 'id520754701', // 从创建应用时获取
     devKey: '',
@@ -429,22 +410,17 @@ const formData = reactive<AppIdFormData>({
     secretKey: '',
   },
   // 中国区域平台数据
-  pangle: {
+  talkingData: {
     appId: '',
+  },
+  taku: {
+    appId: '',
+    appKey: '',
+    nativeUnitId: '',
     rewardUnitId: '',
-    interstitialUnitId: '',
     bannerUnitId: '',
-  },
-  gdt: {
-    appId: '',
-    rewardUnitId: '',
-  },
-  kuaishou: {
-    appId: '',
-    rewardUnitId: '',
-  },
-  baidu: {
-    appId: '',
+    interstitialUnitId: '',
+    splashUnitId: '',
   },
   integratedADN: [
     'facebook',
@@ -458,38 +434,17 @@ const formData = reactive<AppIdFormData>({
     'Tapjoy',
     'vungle/liftoff',
   ],
-  integratedADNChina: ['pangle', 'gdt'],
+  integratedADNChina: ['pangle', 'gdt', 'kuaishou', 'baidu'],
 });
 
-// 编辑状态管理
-const editingFields = reactive<Record<string, boolean>>({
-  // 海外平台
-  appsFlyerDevKey: false,
-  facebookAppId: false,
-  facebookToken: false,
-  facebookInstallReferrerKey: false,
-  maxSdkKey: false,
-  maxRewardUnitId: false,
-  maxInterstitialUnitId: false,
-  maxBannerUnitId: false,
-  maxNativeUnitId: false,
-  maxAdmobUnitId: false,
-  gameAnalyticsGameKey: false,
-  gameAnalyticsSecretKey: false,
-  // 中国区域平台
-  pangleAppId: false,
-  pangleRewardUnitId: false,
-  pangleInterstitialUnitId: false,
-  pangleBannerUnitId: false,
-  gdtAppId: false,
-  gdtRewardUnitId: false,
-  kuaishouAppId: false,
-  kuaishouRewardUnitId: false,
-  baiduAppId: false,
-});
+// 表单数据（延迟初始化）
+const formData = reactive<AppIdFormData>(createInitialFormData());
 
-// 海外ADN列表
-const overseasADNs = [
+// 编辑状态管理（使用更简洁的初始化方式）
+const editingFields = reactive<Record<string, boolean>>({});
+
+// ADN列表常量（非响应式）
+const OVERSEAS_ADNS = [
   { label: 'Facebook', value: 'facebook' },
   { label: 'Admob', value: 'Admob' },
   { label: 'IronSource', value: 'ironsource' },
@@ -500,21 +455,21 @@ const overseasADNs = [
   { label: 'AppLovin', value: 'Applovin' },
   { label: 'Tapjoy', value: 'Tapjoy' },
   { label: 'Vungle/Liftoff', value: 'vungle/liftoff' },
-];
+] as const;
 
-// 中国ADN列表
-const chinaADNs = [
+const CHINA_ADNS = [
   { label: '穿山甲', value: 'pangle' },
   { label: '优量汇', value: 'gdt' },
   { label: '快手', value: 'kuaishou' },
   { label: '百度', value: 'baidu' },
-  { label: '米盟', value: 'mintegral' },
+  { label: 'Mintegral', value: 'mintegral' },
+  { label: 'Unity', value: 'unity' },
   { label: 'Sigmob', value: 'sigmob' },
-];
+] as const;
 
 // 根据当前区域获取可选ADN列表
 const availableADNs = computed(() => {
-  return currentRegion.value === RegionTab.CHINA ? chinaADNs : overseasADNs;
+  return currentRegion.value === RegionTab.CHINA ? CHINA_ADNS : OVERSEAS_ADNS;
 });
 
 // 当前区域的集成ADN数据

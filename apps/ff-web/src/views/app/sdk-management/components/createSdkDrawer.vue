@@ -98,7 +98,12 @@ import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close, Upload } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules } from 'element-plus';
-import { SDKStatus, OSType, RegionTab, type CreateSDKFormData } from '@/types/sdk';
+import {
+  SDKStatus,
+  OSType,
+  RegionTab,
+  type CreateSDKFormData,
+} from '@/types/sdk';
 
 interface Props {
   modelValue: boolean;
@@ -193,7 +198,8 @@ const handleFileChange = (event: Event) => {
   if (file) {
     const fileName = file.name;
     const fileExtension = fileName.substring(fileName.lastIndexOf('.'));
-    const expectedExtension = formData.os === OSType.IOS ? '.framework' : '.aar';
+    const expectedExtension =
+      formData.os === OSType.IOS ? '.framework' : '.aar';
 
     if (fileExtension !== expectedExtension) {
       ElMessage.error(`${formData.os}平台请上传${expectedExtension}格式的文件`);

@@ -26,7 +26,10 @@
       >
         <!-- 国家地区 -->
         <el-form-item label="国家地区" prop="region" required>
-          <el-radio-group v-model="formData.region">
+          <el-radio-group
+            v-model="formData.region"
+            @change="handleRegionChange"
+          >
             <el-radio :value="RegionTab.CHINA">中国</el-radio>
             <el-radio :value="RegionTab.OVERSEAS">海外</el-radio>
           </el-radio-group>
@@ -70,25 +73,34 @@
             placeholder="请输入应用名称"
             maxlength="50"
             show-word-limit
-            @blur="checkAppNameExists"
           />
-          <div v-if="appNameError" class="error-message">
-            {{ appNameError }}
-          </div>
         </el-form-item>
 
         <!-- 应用类型 -->
         <el-form-item label="应用类型" prop="appType" required>
           <el-select v-model="formData.appType" placeholder="请选择应用类型">
-            <el-option label="游戏" :value="AppType.GAME" />
-            <el-option label="阅读" :value="AppType.READING" />
-            <el-option label="娱乐影音" :value="AppType.ENTERTAINMENT" />
-            <el-option label="金融" :value="AppType.FINANCE" />
-            <el-option label="在线教育" :value="AppType.EDUCATION" />
-            <el-option label="电信增值" :value="AppType.TELECOM" />
-            <el-option label="出行-网约车" :value="AppType.RIDE_HAILING" />
-            <el-option label="出行-酒旅" :value="AppType.TRAVEL" />
-            <el-option label="出行-航空" :value="AppType.AVIATION" />
+            <!-- 中国版应用类型 -->
+            <template v-if="formData.region === RegionTab.CHINA">
+              <el-option label="电商零售" :value="AppType.ECOMMERCE" />
+              <el-option label="游戏娱乐" :value="AppType.GAME_ENTERTAINMENT" />
+              <el-option label="金融借贷" :value="AppType.FINANCE_LENDING" />
+              <el-option label="旅游出行" :value="AppType.TRAVEL_TRANSPORT" />
+              <el-option label="在线教育" :value="AppType.ONLINE_EDUCATION" />
+              <el-option label="小说阅读" :value="AppType.NOVEL_READING" />
+              <el-option label="其他行业" :value="AppType.OTHER_INDUSTRY" />
+            </template>
+            <!-- 海外版应用类型 -->
+            <template v-else>
+              <el-option label="游戏" :value="AppType.GAME" />
+              <el-option label="阅读" :value="AppType.READING" />
+              <el-option label="娱乐影音" :value="AppType.ENTERTAINMENT" />
+              <el-option label="金融" :value="AppType.FINANCE" />
+              <el-option label="在线教育" :value="AppType.EDUCATION" />
+              <el-option label="电信增值" :value="AppType.TELECOM" />
+              <el-option label="出行-网约车" :value="AppType.RIDE_HAILING" />
+              <el-option label="出行-酒旅" :value="AppType.TRAVEL" />
+              <el-option label="出行-航空" :value="AppType.AVIATION" />
+            </template>
           </el-select>
         </el-form-item>
 
@@ -100,8 +112,12 @@
           </el-radio-group>
         </el-form-item>
 
-        <!-- iOS配置 -->
-        <template v-if="formData.os === OSType.IOS">
+        <!-- iOS配置 - 仅海外版显示 -->
+        <template
+          v-if="
+            formData.os === OSType.IOS && formData.region === RegionTab.OVERSEAS
+          "
+        >
           <!-- 上架状态 -->
           <el-form-item label="上架状态" prop="iosStatus" required>
             <el-radio-group
@@ -120,11 +136,7 @@
                 v-model="formData.appStoreUrl"
                 placeholder="https://apps.apple.com/us/app-name/id123…"
                 maxlength="200"
-                @blur="checkAppStoreUrl"
               />
-              <div v-if="appStoreUrlError" class="error-message">
-                {{ appStoreUrlError }}
-              </div>
             </el-form-item>
           </template>
 
@@ -152,11 +164,7 @@
                 v-model="formData.appId"
                 placeholder="1234567890"
                 maxlength="12"
-                @blur="checkAppId"
               />
-              <div v-if="appIdError" class="error-message">
-                {{ appIdError }}
-              </div>
             </el-form-item>
           </template>
 
@@ -182,20 +190,21 @@
           </el-form-item>
         </template>
 
-        <!-- Android配置 -->
-        <template v-if="formData.os === OSType.ANDROID">
+        <!-- Android配置 - 仅海外版显示 -->
+        <template
+          v-if="
+            formData.os === OSType.ANDROID &&
+            formData.region === RegionTab.OVERSEAS
+          "
+        >
           <!-- 上架状态 -->
           <el-form-item label="上架状态" prop="androidStatus" required>
             <el-radio-group
               v-model="formData.androidStatus"
               @change="handleAndroidStatusChange"
             >
-              <el-radio value="googleplay-published"
-                >Google Play已上架</el-radio
-              >
-              <el-radio value="googleplay-pending"
-                >Google Play待批准/未发布</el-radio
-              >
+              <el-radio value="googleplay-published">GooglePlay已上架</el-radio>
+              <el-radio value="googleplay-pending">GooglePlay待批准</el-radio>
               <el-radio value="thirdparty">三方应用商店上架</el-radio>
             </el-radio-group>
           </el-form-item>
@@ -207,11 +216,7 @@
                 v-model="formData.googlePlayUrl"
                 placeholder="https://play.google.com/store/apps/details/?…"
                 maxlength="200"
-                @blur="checkGooglePlayUrl"
               />
-              <div v-if="googlePlayUrlError" class="error-message">
-                {{ googlePlayUrlError }}
-              </div>
             </el-form-item>
           </template>
 
@@ -222,11 +227,7 @@
                 v-model="formData.packageName"
                 placeholder="com.publisher.name"
                 maxlength="50"
-                @blur="checkPackageName"
               />
-              <div v-if="packageNameError" class="error-message">
-                {{ packageNameError }}
-              </div>
             </el-form-item>
           </template>
 
@@ -237,11 +238,7 @@
                 v-model="formData.packageName"
                 placeholder="com.publisher.name"
                 maxlength="50"
-                @blur="checkPackageName"
               />
-              <div v-if="packageNameError" class="error-message">
-                {{ packageNameError }}
-              </div>
             </el-form-item>
 
             <el-form-item label="渠道名称" prop="channelName" required>
@@ -257,15 +254,11 @@
                 v-model="formData.appUrl"
                 placeholder="https://www.download…"
                 maxlength="200"
-                @blur="checkAppUrl"
               />
-              <div v-if="appUrlError" class="error-message">
-                {{ appUrlError }}
-              </div>
             </el-form-item>
           </template>
 
-          <!-- Android通用配置 -->
+          <!-- 通用配置 -->
           <el-form-item label="货币类型" prop="currency" required>
             <el-select v-model="formData.currency" placeholder="请选择货币类型">
               <el-option label="美元 (USD)" value="USD" />
@@ -314,6 +307,7 @@ import {
 
 interface Props {
   modelValue: boolean;
+  activeTab?: RegionTab; // 当前激活的标签页
 }
 
 interface Emits {
@@ -328,17 +322,9 @@ const formRef = ref<FormInstance>();
 const uploadRef = ref();
 const submitting = ref(false);
 
-// 错误信息状态
-const appNameError = ref('');
-const appStoreUrlError = ref('');
-const appIdError = ref('');
-const googlePlayUrlError = ref('');
-const packageNameError = ref('');
-const appUrlError = ref('');
-
 // 表单数据
 const formData = reactive<CreateAppFormData>({
-  region: RegionTab.OVERSEAS, // 默认选择海外
+  region: props.activeTab || RegionTab.OVERSEAS, // 根据activeTab设置默认值
   icon: '',
   appName: '',
   appType: '' as AppType,
@@ -370,14 +356,10 @@ const formRules = computed<FormRules>(() => {
     ],
     appType: [{ required: true, message: '请选择应用类型', trigger: 'change' }],
     os: [{ required: true, message: '请选择OS', trigger: 'change' }],
-    currency: [
-      { required: true, message: '请选择货币类型', trigger: 'change' },
-    ],
-    timezone: [{ required: true, message: '请选择时区', trigger: 'change' }],
   };
 
-  // iOS相关验证
-  if (formData.os === OSType.IOS) {
+  // iOS相关验证 - 仅海外版需要
+  if (formData.os === OSType.IOS && formData.region === RegionTab.OVERSEAS) {
     rules.iosStatus = [
       { required: true, message: '请选择上架状态', trigger: 'change' },
     ];
@@ -386,6 +368,22 @@ const formRules = computed<FormRules>(() => {
       rules.appStoreUrl = [
         { required: true, message: '请输入AppStore URL', trigger: 'blur' },
         { max: 200, message: 'URL不能超过200个字符', trigger: 'blur' },
+        {
+          validator: (_rule, value, callback) => {
+            if (!value) {
+              callback();
+              return;
+            }
+            const urlPattern =
+              /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^/]+\/id\d{10}$/;
+            if (!urlPattern.test(value)) {
+              callback(new Error('请输入有效的AppStore URL'));
+            } else {
+              callback();
+            }
+          },
+          trigger: 'blur',
+        },
       ];
     }
 
@@ -396,12 +394,40 @@ const formRules = computed<FormRules>(() => {
       rules.appId = [
         { required: true, message: '请输入App ID', trigger: 'blur' },
         { max: 12, message: 'App ID不能超过12个字符', trigger: 'blur' },
+        {
+          validator: (_rule, value, callback) => {
+            if (!value) {
+              callback();
+              return;
+            }
+            const idPattern = /^[2-9]\d{9}$/;
+            if (!idPattern.test(value)) {
+              callback(
+                new Error('请输入有效的应用ID（10位数字，首位不能是0或1）')
+              );
+            } else {
+              callback();
+            }
+          },
+          trigger: 'blur',
+        },
       ];
     }
+
+    // 海外版需要货币和时区
+    rules.currency = [
+      { required: true, message: '请选择货币类型', trigger: 'change' },
+    ];
+    rules.timezone = [
+      { required: true, message: '请选择时区', trigger: 'change' },
+    ];
   }
 
-  // Android相关验证
-  if (formData.os === OSType.ANDROID) {
+  // Android相关验证 - 仅海外版需要
+  if (
+    formData.os === OSType.ANDROID &&
+    formData.region === RegionTab.OVERSEAS
+  ) {
     rules.androidStatus = [
       { required: true, message: '请选择上架状态', trigger: 'change' },
     ];
@@ -410,6 +436,22 @@ const formRules = computed<FormRules>(() => {
       rules.googlePlayUrl = [
         { required: true, message: '请输入GooglePlay URL', trigger: 'blur' },
         { max: 200, message: 'URL不能超过200个字符', trigger: 'blur' },
+        {
+          validator: (_rule, value, callback) => {
+            if (!value) {
+              callback();
+              return;
+            }
+            const urlPattern =
+              /^https:\/\/play\.google\.com\/store\/apps\/details\?id=[a-zA-Z0-9._]+(&hl=[a-z]{2})?$/;
+            if (!urlPattern.test(value)) {
+              callback(new Error('请输入有效的Google Play URL'));
+            } else {
+              callback();
+            }
+          },
+          trigger: 'blur',
+        },
       ];
     }
 
@@ -420,6 +462,22 @@ const formRules = computed<FormRules>(() => {
       rules.packageName = [
         { required: true, message: '请输入安卓包名', trigger: 'blur' },
         { max: 50, message: '包名不能超过50个字符', trigger: 'blur' },
+        {
+          validator: (_rule, value, callback) => {
+            if (!value) {
+              callback();
+              return;
+            }
+            const packagePattern =
+              /^[a-zA-Z][a-zA-Z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*$/;
+            if (!packagePattern.test(value)) {
+              callback(new Error('请输入有效的包名格式'));
+            } else {
+              callback();
+            }
+          },
+          trigger: 'blur',
+        },
       ];
     }
 
@@ -431,8 +489,31 @@ const formRules = computed<FormRules>(() => {
       rules.appUrl = [
         { required: true, message: '请输入App URL', trigger: 'blur' },
         { max: 200, message: 'URL不能超过200个字符', trigger: 'blur' },
+        {
+          validator: (_rule, value, callback) => {
+            if (!value) {
+              callback();
+              return;
+            }
+            const urlPattern = /^https:\/\/.+/;
+            if (!urlPattern.test(value)) {
+              callback(new Error('请输入有效的HTTPS URL'));
+            } else {
+              callback();
+            }
+          },
+          trigger: 'blur',
+        },
       ];
     }
+
+    // 海外版需要货币和时区
+    rules.currency = [
+      { required: true, message: '请选择货币类型', trigger: 'change' },
+    ];
+    rules.timezone = [
+      { required: true, message: '请选择时区', trigger: 'change' },
+    ];
   }
 
   return rules;
@@ -480,6 +561,27 @@ const handleIconError = () => {
   ElMessage.error('图标上传失败');
 };
 
+// 地区变化处理
+const handleRegionChange = () => {
+  // 清空应用类型，因为不同地区的应用类型不同
+  formData.appType = '' as AppType;
+
+  // 如果切换到中国版，清空海外版相关字段
+  if (formData.region === RegionTab.CHINA) {
+    formData.iosStatus = '';
+    formData.androidStatus = '';
+    formData.appStoreUrl = '';
+    formData.country = '';
+    formData.appId = '';
+    formData.googlePlayUrl = '';
+    formData.packageName = '';
+    formData.channelName = '';
+    formData.appUrl = '';
+    formData.currency = '';
+    formData.timezone = '';
+  }
+};
+
 // OS变化处理
 const handleOSChange = () => {
   // 清空相关字段
@@ -494,9 +596,6 @@ const handleOSChange = () => {
   formData.appUrl = '';
   formData.currency = '';
   formData.timezone = '';
-
-  // 清空错误信息
-  clearErrors();
 };
 
 // iOS状态变化处理
@@ -504,7 +603,6 @@ const handleIOSStatusChange = () => {
   formData.appStoreUrl = '';
   formData.country = '';
   formData.appId = '';
-  clearErrors();
 };
 
 // Android状态变化处理
@@ -513,175 +611,12 @@ const handleAndroidStatusChange = () => {
   formData.packageName = '';
   formData.channelName = '';
   formData.appUrl = '';
-  clearErrors();
-};
-
-// 清空错误信息
-const clearErrors = () => {
-  appNameError.value = '';
-  appStoreUrlError.value = '';
-  appIdError.value = '';
-  googlePlayUrlError.value = '';
-  packageNameError.value = '';
-  appUrlError.value = '';
-};
-
-// 检查应用名称是否存在
-const checkAppNameExists = async () => {
-  if (!formData.appName) return;
-
-  // 模拟API调用
-  try {
-    // const exists = await checkAppNameAPI(formData.appName);
-    const exists = Math.random() > 0.7; // 模拟30%概率重名
-
-    if (exists) {
-      appNameError.value = '该应用名称已被使用，请确认后重新输入！';
-    } else {
-      appNameError.value = '';
-    }
-  } catch (error) {
-    console.error('检查应用名称失败:', error);
-  }
-};
-
-// 检查AppStore URL
-const checkAppStoreUrl = async () => {
-  if (!formData.appStoreUrl) return;
-
-  // 验证URL格式
-  const urlPattern =
-    /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^/]+\/id\d{10}$/;
-  if (!urlPattern.test(formData.appStoreUrl)) {
-    appStoreUrlError.value = '请输入有效 URL。';
-    return;
-  }
-
-  // 检查是否已存在
-  try {
-    // const exists = await checkAppStoreUrlAPI(formData.appStoreUrl);
-    const exists = Math.random() > 0.8; // 模拟20%概率已存在
-
-    if (exists) {
-      appStoreUrlError.value = '添加失败：您的账户中已经添加了这个app。';
-    } else {
-      appStoreUrlError.value = '';
-    }
-  } catch (error) {
-    console.error('检查AppStore URL失败:', error);
-  }
-};
-
-// 检查App ID
-const checkAppId = async () => {
-  if (!formData.appId) return;
-
-  // 验证App ID格式：数字，10位，首位非1或者0
-  const idPattern = /^[2-9]\d{9}$/;
-  if (!idPattern.test(formData.appId)) {
-    appIdError.value = '请输入有效的应用ID。';
-    return;
-  }
-
-  // 检查是否已存在
-  try {
-    // const exists = await checkAppIdAPI(formData.appId);
-    const exists = Math.random() > 0.8; // 模拟20%概率已存在
-
-    if (exists) {
-      appIdError.value = '添加失败：您的账户中已经添加了这个app。';
-    } else {
-      appIdError.value = '';
-    }
-  } catch (error) {
-    console.error('检查App ID失败:', error);
-  }
-};
-
-// 检查GooglePlay URL
-const checkGooglePlayUrl = async () => {
-  if (!formData.googlePlayUrl) return;
-
-  // 验证URL格式
-  const urlPattern =
-    /^https:\/\/play\.google\.com\/store\/apps\/details\?id=[a-zA-Z0-9._]+(&hl=[a-z]{2})?$/;
-  if (!urlPattern.test(formData.googlePlayUrl)) {
-    googlePlayUrlError.value = '请输入有效 URL。';
-    return;
-  }
-
-  // 检查是否已存在
-  try {
-    // const exists = await checkGooglePlayUrlAPI(formData.googlePlayUrl);
-    const exists = Math.random() > 0.8; // 模拟20%概率已存在
-
-    if (exists) {
-      googlePlayUrlError.value = '添加失败：您的账户中已经添加了这个app。';
-    } else {
-      googlePlayUrlError.value = '';
-    }
-  } catch (error) {
-    console.error('检查GooglePlay URL失败:', error);
-  }
-};
-
-// 检查包名
-const checkPackageName = async () => {
-  if (!formData.packageName) return;
-
-  // 验证包名格式
-  const packagePattern =
-    /^[a-zA-Z][a-zA-Z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*$/;
-  if (!packagePattern.test(formData.packageName)) {
-    packageNameError.value = '请输入有效包名。';
-    return;
-  }
-
-  // 检查是否已存在
-  try {
-    // const exists = await checkPackageNameAPI(formData.packageName);
-    const exists = Math.random() > 0.8; // 模拟20%概率已存在
-
-    if (exists) {
-      packageNameError.value = '添加失败：您的账户中已经添加了这个app。';
-    } else {
-      packageNameError.value = '';
-    }
-  } catch (error) {
-    console.error('检查包名失败:', error);
-  }
-};
-
-// 检查App URL
-const checkAppUrl = async () => {
-  if (!formData.appUrl) return;
-
-  // 验证URL格式
-  const urlPattern = /^https:\/\/.+/;
-  if (!urlPattern.test(formData.appUrl)) {
-    appUrlError.value = '请输入有效 URL。';
-    return;
-  }
-
-  // 检查是否已存在
-  try {
-    // const exists = await checkAppUrlAPI(formData.appUrl);
-    const exists = Math.random() > 0.8; // 模拟20%概率已存在
-
-    if (exists) {
-      appUrlError.value = '添加失败：您的账户中已经添加了这个app。';
-    } else {
-      appUrlError.value = '';
-    }
-  } catch (error) {
-    console.error('检查App URL失败:', error);
-  }
 };
 
 // 重置表单
 const resetForm = () => {
   Object.assign(formData, {
-    region: 'overseas',
+    region: props.activeTab || RegionTab.OVERSEAS,
     icon: '',
     appName: '',
     appType: '',
@@ -699,7 +634,6 @@ const resetForm = () => {
     timezone: '',
   });
 
-  clearErrors();
   formRef.value?.resetFields();
 };
 
@@ -712,19 +646,6 @@ const handleClose = () => {
 // 提交表单
 const handleSubmit = async () => {
   if (!formRef.value) return;
-
-  // 检查是否有错误信息
-  if (
-    appNameError.value ||
-    appStoreUrlError.value ||
-    appIdError.value ||
-    googlePlayUrlError.value ||
-    packageNameError.value ||
-    appUrlError.value
-  ) {
-    ElMessage.error('请先解决表单中的错误');
-    return;
-  }
 
   try {
     await formRef.value.validate();
@@ -750,6 +671,17 @@ watch(visible, (newVal) => {
     resetForm();
   }
 });
+
+// 监听activeTab变化，同步更新region
+watch(
+  () => props.activeTab,
+  (newTab) => {
+    if (newTab && formData.region !== newTab) {
+      formData.region = newTab;
+      handleRegionChange();
+    }
+  }
+);
 </script>
 
 <style scoped lang="scss">
@@ -897,13 +829,6 @@ watch(visible, (newVal) => {
   p {
     margin: 0;
   }
-}
-
-.error-message {
-  color: $error-color;
-  font-size: 12px;
-  margin-top: 4px;
-  line-height: 1.4;
 }
 
 .drawer-footer {

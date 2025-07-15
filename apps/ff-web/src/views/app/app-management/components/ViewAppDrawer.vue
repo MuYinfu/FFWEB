@@ -68,10 +68,16 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, computed, inject } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
-import { RegionTab, type PlatformConfig } from '@/types/app';
+import {
+  RegionTab,
+  type PlatformConfig,
+  type ChinaADNConfig,
+  type ADNConfig,
+  type ViewAppData,
+} from '@/types/app';
 
 interface Props {
   modelValue: boolean;
@@ -86,13 +92,89 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
+// 应用详情数据
+const appData = ref<ViewAppData | null>(null);
+const loading = ref(false);
+
 // 获取当前区域，优先使用props传入的region，否则从父组件注入
 const currentRegion = computed(() => {
   return props.region || inject('currentRegion', RegionTab.CHINA);
 });
 
-// 统一的平台配置数据
-const platformConfigs = reactive<PlatformConfig[]>([
+// 根据应用ID获取应用详情
+const fetchAppDetails = async (appId: string) => {
+  if (!appId) return;
+
+  loading.value = true;
+  try {
+    // TODO: 调用实际的API接口获取应用详情
+    // const response = await getAppDetails(appId);
+    // appData.value = response.data;
+
+    // 模拟API调用，实际使用时替换为真实API
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    appData.value = {
+      // TalkingData 数据
+      talkingDataAppId: '3E2F2...',
+
+      // Taku 数据
+      takuAppId: '3E2F2...',
+      takuAppKey: '6s70R...',
+      takuNativeUnitId: 'e76d2...',
+      takuRewardUnitId: 'e76d2...',
+      takuBannerUnitId: '', // 未填写，显示 "-"
+      takuInterstitialUnitId: '', // 未填写，显示 "-"
+      takuSplashUnitId: 'e76d2...',
+
+      // 海外版平台数据
+      appsFlyerAppId: 'ss.xxxx.xxx.xxx',
+      appsFlyerDevKey: '9dgaM...',
+      facebookAppId: '',
+      facebookToken: '',
+      facebookInstallReferrerKey: '25755...',
+      maxSdkKey: '6s70R...',
+      maxRewardUnitId: 'e76d2...',
+      maxInterstitialUnitId: '',
+      maxBannerUnitId: '',
+      maxNativeUnitId: 'e76d2...',
+      maxAdmobUnitId: 'ca-ap...',
+      gameAnalyticsGameKey: '77d1f...',
+      gameAnalyticsSecretKey: '164b8...',
+
+      // 集成ADN选择情况
+      integratedADN: ['Mintegral', 'Unity'], // 运营选择的可选媒体
+    };
+  } catch (error) {
+    console.error('获取应用详情失败:', error);
+    ElMessage.error('获取应用详情失败');
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 监听appId变化，自动获取应用详情
+watch(
+  () => props.appId,
+  (newAppId) => {
+    if (newAppId && props.modelValue) {
+      fetchAppDetails(newAppId);
+    }
+  },
+  { immediate: true }
+);
+
+// 监听抽屉显示状态，打开时获取数据
+watch(
+  () => props.modelValue,
+  (isVisible) => {
+    if (isVisible && props.appId) {
+      fetchAppDetails(props.appId);
+    }
+  }
+);
+
+// 基础平台配置模板
+const basePlatformConfigs: PlatformConfig[] = [
   {
     id: 'appsFlyer',
     name: 'AppsFlyer',
@@ -139,57 +221,111 @@ const platformConfigs = reactive<PlatformConfig[]>([
     ],
   },
   {
-    id: 'pangle',
-    name: '穿山甲',
+    id: 'talkingData',
+    name: 'TalkingData',
     region: [RegionTab.CHINA],
-    fields: [
-      { key: 'appId', label: 'App ID', value: '5001121' },
-      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '901121365' },
-      { key: 'interstitialUnitId', label: '插屏 Unit ID', value: '901121375' },
-      { key: 'bannerUnitId', label: 'Banner Unit ID', value: '901121385' },
-    ],
+    fields: [{ key: 'appId', label: '应用ID', value: '3E2F2...' }],
   },
   {
-    id: 'gdt',
-    name: '优量汇',
+    id: 'taku',
+    name: 'Taku',
     region: [RegionTab.CHINA],
     fields: [
-      { key: 'appId', label: 'App ID', value: '1101152570' },
-      {
-        key: 'rewardUnitId',
-        label: '激励视频 Unit ID',
-        value: '8863364436303842593',
-      },
+      { key: 'appId', label: 'App ID', value: '3E2F2...' },
+      { key: 'appKey', label: 'App Key', value: '6s70R...' },
+      { key: 'nativeUnitId', label: 'Native Unit ID', value: 'e76d2...' },
+      { key: 'rewardUnitId', label: '激励 Unit ID', value: 'e76d2...' },
+      { key: 'bannerUnitId', label: 'Banner Unit ID', value: '-' },
+      { key: 'interstitialUnitId', label: '插屏 Unit ID', value: '-' },
+      { key: 'splashUnitId', label: '开屏 Unit ID', value: 'e76d2...' },
     ],
   },
-  {
-    id: 'kuaishou',
-    name: '快手',
-    region: [RegionTab.CHINA],
-    fields: [
-      { key: 'appId', label: 'App ID', value: '5001121' },
-      { key: 'rewardUnitId', label: '激励视频 Unit ID', value: '5001121001' },
-    ],
-  },
-  {
-    id: 'baidu',
-    name: '百度',
-    region: [RegionTab.CHINA],
-    fields: [{ key: 'appId', label: 'App ID', value: 'e866cfb0' }],
-  },
-]);
+];
+
+// 动态平台配置，根据appData生成实际显示的值
+const platformConfigs = computed(() => {
+  return basePlatformConfigs.map((platform) => ({
+    ...platform,
+    fields: platform.fields.map((field) => ({
+      ...field,
+      value: getFieldValue(platform.id, field.key) || '-',
+    })),
+  }));
+});
+
+// 根据平台ID和字段key获取对应的值
+const getFieldValue = (platformId: string, fieldKey: string): string => {
+  if (!appData.value) return '';
+
+  // 根据平台ID和字段key从appData中获取对应的值
+  switch (platformId) {
+    case 'talkingData':
+      if (fieldKey === 'appId') return appData.value.talkingDataAppId || '';
+      break;
+    case 'taku':
+      switch (fieldKey) {
+        case 'appId':
+          return appData.value.takuAppId || '';
+        case 'appKey':
+          return appData.value.takuAppKey || '';
+        case 'nativeUnitId':
+          return appData.value.takuNativeUnitId || '';
+        case 'rewardUnitId':
+          return appData.value.takuRewardUnitId || '';
+        case 'bannerUnitId':
+          return appData.value.takuBannerUnitId || '';
+        case 'interstitialUnitId':
+          return appData.value.takuInterstitialUnitId || '';
+        case 'splashUnitId':
+          return appData.value.takuSplashUnitId || '';
+      }
+      break;
+    // 海外版平台的数据获取逻辑
+    case 'appsFlyer':
+      if (fieldKey === 'appId') return appData.value.appsFlyerAppId || '';
+      if (fieldKey === 'devKey') return appData.value.appsFlyerDevKey || '';
+      break;
+    case 'facebook':
+      if (fieldKey === 'appId') return appData.value.facebookAppId || '';
+      if (fieldKey === 'token') return appData.value.facebookToken || '';
+      if (fieldKey === 'installReferrerKey')
+        return appData.value.facebookInstallReferrerKey || '';
+      break;
+    case 'max':
+      switch (fieldKey) {
+        case 'sdkKey':
+          return appData.value.maxSdkKey || '';
+        case 'rewardUnitId':
+          return appData.value.maxRewardUnitId || '';
+        case 'interstitialUnitId':
+          return appData.value.maxInterstitialUnitId || '';
+        case 'bannerUnitId':
+          return appData.value.maxBannerUnitId || '';
+        case 'nativeUnitId':
+          return appData.value.maxNativeUnitId || '';
+        case 'admobUnitId':
+          return appData.value.maxAdmobUnitId || '';
+      }
+      break;
+    case 'gameAnalytics':
+      if (fieldKey === 'gameKey')
+        return appData.value.gameAnalyticsGameKey || '';
+      if (fieldKey === 'secretKey')
+        return appData.value.gameAnalyticsSecretKey || '';
+      break;
+  }
+
+  return '';
+};
 
 // 集成ADN配置
-const integratedADNConfig = {
-  [RegionTab.CHINA]: [
-    '穿山甲',
-    '优量汇',
-    '快手',
-    '百度',
-    'Mintegral',
-    'Unity',
-    'Sigmob',
-  ],
+const integratedADNConfig: ADNConfig = {
+  [RegionTab.CHINA]: {
+    // 默认展示的媒体名称
+    default: ['穿山甲', '优量汇', '快手', '百度'],
+    // 更多媒体名称，根据内部运营选择情况展示
+    optional: ['Mintegral', 'Unity', 'Sigmob'],
+  },
   [RegionTab.OVERSEAS]: [
     'facebook',
     'Admob',
@@ -207,14 +343,36 @@ const integratedADNConfig = {
 
 // 根据当前区域过滤平台配置
 const filteredPlatforms = computed(() => {
-  return platformConfigs.filter((platform) =>
+  return platformConfigs.value.filter((platform) =>
     platform.region.includes(currentRegion.value)
   );
 });
 
 // 根据区域获取集成ADN列表
-const getIntegratedADN = () => {
-  return integratedADNConfig[currentRegion.value] || [];
+const getIntegratedADN = (): string[] => {
+  const config = integratedADNConfig[currentRegion.value];
+
+  if (currentRegion.value === RegionTab.CHINA) {
+    // 中国版：默认展示所有默认媒体名称，根据运营选择展示可选媒体名称
+    const chinaConfig = config as ChinaADNConfig;
+    const defaultADN = chinaConfig.default || [];
+    const optionalADN = chinaConfig.optional || [];
+
+    // 根据appData中的集成ADN选择情况来过滤可选媒体
+    const selectedOptionalADN = optionalADN.filter((adn: string) => {
+      if (!appData.value || !appData.value.integratedADN) {
+        // 如果没有数据，默认不显示可选媒体
+        return false;
+      }
+
+      // 检查该媒体是否被运营选择
+      return appData.value.integratedADN.includes(adn);
+    });
+
+    return [...defaultADN, ...selectedOptionalADN];
+  }
+
+  return (config as string[]) || [];
 };
 
 // 控制抽屉显示

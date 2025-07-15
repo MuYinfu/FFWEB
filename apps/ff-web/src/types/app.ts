@@ -14,7 +14,15 @@ export enum AppType {
   EDUCATION = 'education',
   TELECOM = 'telecom',
   GAME = 'game',
-  READING = 'reading'
+  READING = 'reading',
+  // 中国版应用类型
+  ECOMMERCE = 'ecommerce', // 电商零售
+  GAME_ENTERTAINMENT = 'game_entertainment', // 游戏娱乐
+  FINANCE_LENDING = 'finance_lending', // 金融借贷
+  TRAVEL_TRANSPORT = 'travel_transport', // 旅游出行
+  ONLINE_EDUCATION = 'online_education', // 在线教育
+  NOVEL_READING = 'novel_reading', // 小说阅读
+  OTHER_INDUSTRY = 'other_industry' // 其他行业
 }
 
 // 操作系统枚举
@@ -105,23 +113,18 @@ export interface AppIdFormData {
     gameKey: string;
     secretKey: string;
   };
-  // 中国区域广告平台
-  pangle?: {
+  // 中国区域平台
+  talkingData?: {
     appId: string;
+  };
+  taku?: {
+    appId: string;
+    appKey: string;
+    nativeUnitId: string;
     rewardUnitId: string;
-    interstitialUnitId: string;
     bannerUnitId: string;
-  };
-  gdt?: {
-    appId: string;
-    rewardUnitId: string;
-  };
-  kuaishou?: {
-    appId: string;
-    rewardUnitId: string;
-  };
-  baidu?: {
-    appId: string;
+    interstitialUnitId: string;
+    splashUnitId: string;
   };
   integratedADN: string[];
   integratedADNChina?: string[];
@@ -195,9 +198,52 @@ export interface InputPlatformConfig {
   fields: InputPlatformField[];
 }
 
-// 平台数据类型 - 用于动态访问平台字段
-export type PlatformData = Record<string, string>;
-
 // AppIdFormData中平台的联合类型
 export type AppIdPlatformKey = keyof AppIdFormData;
 export type AppIdPlatformValue = AppIdFormData[AppIdPlatformKey];
+
+// 中国区ADN配置接口
+export interface ChinaADNConfig {
+  default: string[];
+  optional: string[];
+}
+
+// ADN配置类型
+export type ADNConfig = {
+  [RegionTab.CHINA]: ChinaADNConfig;
+  [RegionTab.OVERSEAS]: string[];
+};
+
+// 查看应用ID数据接口
+export interface ViewAppData {
+  // TalkingData 数据
+  talkingDataAppId?: string;
+  
+  // Taku 数据
+  takuAppId?: string;
+  takuAppKey?: string;
+  takuNativeUnitId?: string;
+  takuRewardUnitId?: string;
+  takuBannerUnitId?: string;
+  takuInterstitialUnitId?: string;
+  takuSplashUnitId?: string;
+  
+  // 海外版平台数据
+  appsFlyerAppId?: string;
+  appsFlyerDevKey?: string;
+  facebookAppId?: string;
+  facebookToken?: string;
+  facebookInstallReferrerKey?: string;
+  maxSdkKey?: string;
+  maxRewardUnitId?: string;
+  maxInterstitialUnitId?: string;
+  maxBannerUnitId?: string;
+  maxNativeUnitId?: string;
+  maxAdmobUnitId?: string;
+  gameAnalyticsGameKey?: string;
+  gameAnalyticsSecretKey?: string;
+  
+  // 集成ADN选择情况
+  integratedADN?: string[];
+  integratedADNChina?: string[];
+}

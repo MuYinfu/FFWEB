@@ -139,6 +139,7 @@
     <!-- 新建应用抽屉 -->
     <CreateAppDrawer
       v-model="createAppDrawerVisible"
+      :activeTab="activeTab"
       @success="handleCreateAppSuccess"
     />
 
@@ -181,7 +182,7 @@ const total = ref(0);
 const createAppDrawerVisible = ref(false);
 const viewAppDrawerVisible = ref(false);
 const inputAppDrawerVisible = ref(false);
-const selectedAppId = ref('');
+const selectedAppId = ref<string>('');
 
 const searchForm = reactive<AppSearchForm>({
   appName: '',
@@ -190,7 +191,11 @@ const searchForm = reactive<AppSearchForm>({
   packageName: '',
 });
 
-const appList = ref<App[]>([
+// 初始化空数组，避免在setup阶段就有复杂的响应式数据
+const appList = ref<App[]>([]);
+
+// 模拟数据，在组件挂载后设置
+const mockAppData: App[] = [
   {
     id: 'id520754701',
     name: '小说阅读',
@@ -223,7 +228,7 @@ const appList = ref<App[]>([
     packageName: 'com.starttoday.android.wear',
     icon: '/src/assets/image/app-icon.svg',
   },
-]);
+];
 
 const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
@@ -308,6 +313,8 @@ const handleInputAppIdConfirm = (formData: AppIdFormData) => {
 };
 
 onMounted(() => {
+  // 在组件挂载后设置数据，避免setup阶段的响应式问题
+  appList.value = mockAppData;
   total.value = appList.value.length;
 });
 </script>
