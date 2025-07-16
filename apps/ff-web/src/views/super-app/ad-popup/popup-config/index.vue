@@ -158,12 +158,25 @@
           <div class="form-item">
             <label class="form-label">年龄定向</label>
             <div class="form-control">
-              <el-checkbox-group v-model="configForm.ageTarget" @change="handleAgeChange">
-                <el-checkbox value="unlimited" :disabled="ageUnlimitedDisabled">不限</el-checkbox>
-                <el-checkbox value="18-24" :disabled="ageOptionsDisabled">18-24岁</el-checkbox>
-                <el-checkbox value="25-39" :disabled="ageOptionsDisabled">25-39岁</el-checkbox>
-                <el-checkbox value="40-49" :disabled="ageOptionsDisabled">40-49岁</el-checkbox>
-                <el-checkbox value="50+" :disabled="ageOptionsDisabled">50岁以上</el-checkbox>
+              <el-checkbox-group
+                v-model="configForm.ageTarget"
+                @change="handleAgeChange"
+              >
+                <el-checkbox value="unlimited" :disabled="ageUnlimitedDisabled"
+                  >不限</el-checkbox
+                >
+                <el-checkbox value="18-24" :disabled="ageOptionsDisabled"
+                  >18-24岁</el-checkbox
+                >
+                <el-checkbox value="25-39" :disabled="ageOptionsDisabled"
+                  >25-39岁</el-checkbox
+                >
+                <el-checkbox value="40-49" :disabled="ageOptionsDisabled"
+                  >40-49岁</el-checkbox
+                >
+                <el-checkbox value="50+" :disabled="ageOptionsDisabled"
+                  >50岁以上</el-checkbox
+                >
               </el-checkbox-group>
             </div>
           </div>
@@ -301,9 +314,7 @@
               </div>
               <!-- 主页面内容 -->
               <div class="main-content">
-                <div class="content-placeholder">
-                  首页内容区域
-                </div>
+                <div class="content-placeholder">首页内容区域</div>
               </div>
             </div>
           </div>
@@ -322,12 +333,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, computed, onMounted } from 'vue';
+import { ElMessage } from 'element-plus';
+import { Plus } from '@element-plus/icons-vue';
+import { useRouter } from 'vue-router';
 
-const router = useRouter()
+const router = useRouter();
 
 // 配置表单
 const configForm = reactive({
@@ -345,145 +356,152 @@ const configForm = reactive({
   paymentLevel: '',
   interestTarget: [],
   popupImage: '',
-  jumpLink: ''
-})
+  jumpLink: '',
+});
 
 // 错误状态
-const adTitleError = ref('')
-const timeRangeError = ref('')
+const adTitleError = ref('');
+const timeRangeError = ref('');
 
 // 选项数据
 const channelOptions = ref([
   { label: '阅读', value: 'reading' },
   { label: '视频', value: 'video' },
   { label: '游戏', value: 'game' },
-  { label: '购物', value: 'shopping' }
-])
+  { label: '购物', value: 'shopping' },
+]);
 
 const locationOptions = ref([
   { label: '北京', value: 'beijing' },
   { label: '上海', value: 'shanghai' },
   { label: '广州', value: 'guangzhou' },
   { label: '深圳', value: 'shenzhen' },
-  { label: '杭州', value: 'hangzhou' }
-])
+  { label: '杭州', value: 'hangzhou' },
+]);
 
 const interestOptions = ref([
   { label: '阅读', value: 'reading' },
   { label: '音乐', value: 'music' },
   { label: '运动', value: 'sports' },
   { label: '旅游', value: 'travel' },
-  { label: '美食', value: 'food' }
-])
+  { label: '美食', value: 'food' },
+]);
 
 // 年龄选择逻辑
 const ageUnlimitedDisabled = computed(() => {
-  return configForm.ageTarget.some(age => age !== 'unlimited')
-})
+  return configForm.ageTarget.some((age) => age !== 'unlimited');
+});
 
 const ageOptionsDisabled = computed(() => {
-  return configForm.ageTarget.includes('unlimited')
-})
+  return configForm.ageTarget.includes('unlimited');
+});
 
 const handleAgeChange = (value: string[]) => {
   if (value.includes('unlimited')) {
-    configForm.ageTarget = ['unlimited']
+    configForm.ageTarget = ['unlimited'];
   } else if (value.length === 0) {
-    configForm.ageTarget = ['unlimited']
+    configForm.ageTarget = ['unlimited'];
   }
-}
+};
 
 // 预览显示控制
 const showPopupPreview = computed(() => {
-  return configForm.adType && configForm.adTitle
-})
+  return configForm.adType && configForm.adTitle;
+});
 
 // 表单验证
 const validateAdTitle = () => {
-  adTitleError.value = ''
+  adTitleError.value = '';
   if (configForm.adTitle && configForm.adTitle.length > 8) {
-    adTitleError.value = '广告标题最多支持8个汉字'
+    adTitleError.value = '广告标题最多支持8个汉字';
   }
-}
+};
 
 // 时间验证
 const disabledStartDate = (time: Date) => {
-  return time.getTime() < Date.now() - 24 * 60 * 60 * 1000
-}
+  return time.getTime() < Date.now() - 24 * 60 * 60 * 1000;
+};
 
 const disabledEndDate = (time: Date) => {
-  if (!configForm.startTime) return false
-  return time.getTime() < new Date(configForm.startTime).getTime()
-}
+  if (!configForm.startTime) return false;
+  return time.getTime() < new Date(configForm.startTime).getTime();
+};
 
 const validateTimeRange = () => {
-  timeRangeError.value = ''
+  timeRangeError.value = '';
   if (configForm.startTime && configForm.endTime) {
-    const start = new Date(configForm.startTime)
-    const end = new Date(configForm.endTime)
+    const start = new Date(configForm.startTime);
+    const end = new Date(configForm.endTime);
     if (end <= start) {
-      timeRangeError.value = '结束时间不能早于开始时间'
+      timeRangeError.value = '结束时间不能早于开始时间';
     }
   }
-}
+};
 
 // 图片上传
 const beforeImageUpload = (file: File) => {
-  const isValidType = ['image/png', 'image/jpg', 'image/jpeg', 'image/gif'].includes(file.type)
-  const isLt5M = file.size / 1024 / 1024 < 5
+  const isValidType = [
+    'image/png',
+    'image/jpg',
+    'image/jpeg',
+    'image/gif',
+  ].includes(file.type);
+  const isLt5M = file.size / 1024 / 1024 < 5;
 
   if (!isValidType) {
-    ElMessage.error('只支持png、jpg、gif、jpeg格式的图片')
-    return false
+    ElMessage.error('只支持png、jpg、gif、jpeg格式的图片');
+    return false;
   }
   if (!isLt5M) {
-    ElMessage.error('图片大小不能超过5MB')
-    return false
+    ElMessage.error('图片大小不能超过5MB');
+    return false;
   }
-  return true
-}
+  return true;
+};
 
-const handleImageSuccess = (response: any, file: File) => {
+const handleImageSuccess = (_response: unknown, file: File) => {
   // 模拟上传成功，实际项目中应处理真实的上传响应
-  const reader = new FileReader()
+  const reader = new FileReader();
   reader.onload = (e) => {
-    configForm.popupImage = e.target?.result as string
-  }
-  reader.readAsDataURL(file)
-}
+    configForm.popupImage = e.target?.result as string;
+  };
+  reader.readAsDataURL(file);
+};
 
 // 表单验证状态
 const isFormValid = computed(() => {
-  return configForm.adType &&
-         configForm.adTitle &&
-         configForm.channel &&
-         configForm.startTime &&
-         configForm.endTime &&
-         !adTitleError.value &&
-         !timeRangeError.value
-})
+  return (
+    configForm.adType &&
+    configForm.adTitle &&
+    configForm.channel &&
+    configForm.startTime &&
+    configForm.endTime &&
+    !adTitleError.value &&
+    !timeRangeError.value
+  );
+});
 
 // 操作方法
 const handleCancel = () => {
-  router.push('/super-app/ad-popup/config-list')
-}
+  router.push('/super-app/ad-popup/config-list');
+};
 
 const handleConfirm = () => {
   if (!isFormValid.value) {
-    ElMessage.warning('请完善必填信息')
-    return
+    ElMessage.warning('请完善必填信息');
+    return;
   }
-  
+
   // 模拟提交
-  ElMessage.success('配置保存成功')
-  router.push('/super-app/ad-popup/config-list')
-}
+  ElMessage.success('配置保存成功');
+  router.push('/super-app/ad-popup/config-list');
+};
 
 // 初始化数据
 onMounted(() => {
   // 模拟从API获取频道和兴趣选项
   // 实际项目中应调用真实的API
-})
+});
 </script>
 
 <style lang="scss" scoped>
@@ -512,9 +530,9 @@ onMounted(() => {
 }
 
 .page-header {
-    @include area-padding;
-    @include border-bottom;
-    background: $bg-white;
+  @include area-padding;
+  @include border-bottom;
+  background: $bg-white;
 
   .page-title {
     margin: 0;
