@@ -250,13 +250,13 @@ const drawerVisible = ref(false);
 const selectedPageData = ref(null);
 
 // 查看详情
-const handleViewDetail = (row: unknown) => {
+const handleViewDetail = (row: any) => {
   selectedPageData.value = row;
   drawerVisible.value = true;
 };
 
 // 处理页面更新
-const handlePageUpdate = (updateData: unknown) => {
+const handlePageUpdate = (updateData: any) => {
   const targetItem = pageList.value.find((item) => item.id === updateData.id);
   if (targetItem) {
     Object.assign(targetItem, updateData);

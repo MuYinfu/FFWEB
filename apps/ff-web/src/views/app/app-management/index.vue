@@ -93,29 +93,44 @@
               <el-button link size="small" @click="viewApp(row)" type="primary"
                 >查看</el-button
               >
-              <el-button
-                link
-                size="small"
-                type="primary"
-                @click="inputAppId(row)"
-                >输入应用ID</el-button
-              >
+              <template v-if="isKf">
+                <el-button
+                  link
+                  size="small"
+                  type="primary"
+                  @click="inputAppId(row)"
+                  >输入应用ID</el-button
+                >
+              </template>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="300">
             <template #default="{ row }">
               <div class="app-actions">
-                <el-button link size="small" @click="deleteApp(row)"
-                  >删除</el-button
+                <template v-if="isKf">
+                  <el-button link size="small" @click="deleteApp(row)"
+                    >删除</el-button
+                  >
+                  <el-button link size="small" @click="downloadSDK(row)"
+                    >SDK下载</el-button
+                  >
+                  <el-button link size="small" @click="integrationGuide(row)"
+                    >集成方式</el-button
+                  >
+                </template>
+                <el-button
+                  v-if="row.type === AppType.IOS"
+                  link
+                  size="small"
+                  @click="ipaUp(row)"
+                  >ipa上传</el-button
                 >
-                <el-button link size="small" @click="downloadSDK(row)"
-                  >SDK下载</el-button
-                >
-                <el-button link size="small" @click="integrationGuide(row)"
-                  >集成方式</el-button
-                >
-                <el-button link size="small" @click="ipaUp(row)"
-                  >Ipa上传</el-button
+                <el-button
+                  v-if="row.type === AppType.ANDROID"
+                  link
+                  size="small"
+                  @click="ipaUp(row)"
+                  >apk上传</el-button
                 >
               </div>
             </template>
@@ -167,6 +182,13 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateAppDrawer from './components/CreateAppDrawer.vue';
 import ViewAppDrawer from './components/ViewAppDrawer.vue';
 import InputAppDrawer from './components/InputAppDrawer.vue';
+// import { useUserStore } from '@ai/store/src/modules/user';
+
+// 导入图片
+import icon1 from './image/1.png';
+import icon2 from './image/2.png';
+import icon3 from './image/3.png';
+import icon4 from './image/4.png';
 import { AppType, OSType, RegionTab } from '@/types/app';
 import type {
   App,
@@ -175,6 +197,8 @@ import type {
   AppIdFormData,
 } from '@/types/app';
 
+// const userStore = useUserStore();
+const isKf = false;
 const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
 const pageSize = ref(10);
@@ -197,36 +221,37 @@ const appList = ref<App[]>([]);
 // 模拟数据，在组件挂载后设置
 const mockAppData: App[] = [
   {
-    id: 'id520754701',
-    name: '小说阅读',
+    id: '1',
+    name: '我的世界杯',
     type: AppType.IOS,
     os: OSType.IOS,
-    packageName: '',
-    icon: '/src/assets/image/app-icon.svg',
+    packageName: 'id8769876791',
+    // 导入 image下的图片
+    icon: icon1,
   },
   {
-    id: 'com.starttoday.android.wear',
-    name: '小说阅读',
+    id: '2',
+    name: '羊羊大作战',
     type: AppType.ANDROID,
     os: OSType.ANDROID,
-    packageName: 'com.starttoday.android.wear',
-    icon: '/src/assets/image/app-icon.svg',
+    packageName: 'com.wegame.android.miemie',
+    icon: icon2,
   },
   {
-    id: 'id520754701',
-    name: '小说阅读',
+    id: '3',
+    name: '小怪物来袭',
     type: AppType.IOS,
     os: OSType.IOS,
-    packageName: '',
-    icon: '/src/assets/image/app-icon.svg',
+    packageName: 'id8678435432',
+    icon: icon3,
   },
   {
-    id: 'com.starttoday.android.wear',
-    name: '小说阅读',
+    id: '4',
+    name: '就问你怕不怕',
     type: AppType.ANDROID,
     os: OSType.ANDROID,
-    packageName: 'com.starttoday.android.wear',
-    icon: '/src/assets/image/app-icon.svg',
+    packageName: 'com.wegame.android.virus',
+    icon: icon4,
   },
 ];
 
