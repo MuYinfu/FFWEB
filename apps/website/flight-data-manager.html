@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>航班数据管理器</title>
+    <link rel="stylesheet" href="/website/styles/flight-data-manager.css">
+    <!-- 引入SheetJS库用于Excel导出 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>航班数据管理器</h1>
+            <p>输入航班信息并导出为Excel文件</p>
+        </header>
+
+        <div class="main-content">
+            <!-- 数据输入区域 -->
+            <section class="input-section">
+                <h2>数据输入</h2>
+                <div class="input-methods">
+                    <div class="method-tabs">
+                        <button class="tab-btn active" data-tab="manual">手动输入</button>
+                        <button class="tab-btn" data-tab="batch">批量导入</button>
+                    </div>
+
+                    <!-- 手动输入表单 -->
+                    <div class="tab-content active" id="manual-tab">
+                        <form class="flight-form" id="flightForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="startDate">开始日期</label>
+                                    <input type="date" id="startDate" name="startDate" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="endDate">结束日期</label>
+                                    <input type="date" id="endDate" name="endDate" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="flightNumber">航班号</label>
+                                    <input type="text" id="flightNumber" name="flightNumber" placeholder="如: HU7613" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="departure">出发</label>
+                                    <input type="text" id="departure" name="departure" placeholder="如: 北京首都" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="arrival">到达</label>
+                                    <input type="text" id="arrival" name="arrival" placeholder="如: 上海浦东" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="departureTime">出发时间</label>
+                                    <input type="time" id="departureTime" name="departureTime" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="arrivalTime">到达时间</label>
+                                    <input type="text" id="arrivalTime" name="arrivalTime" placeholder="如: 10:00 或 00:30+1" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="schedule">计划</label>
+                                    <input type="text" id="schedule" name="schedule" placeholder="如: 1234567" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">添加航班</button>
+                        </form>
+                    </div>
+
+                    <!-- 批量导入 -->
+                    <div class="tab-content" id="batch-tab">
+                        <div class="batch-import">
+                            <h3>批量导入数据</h3>
+                            
+                            <!-- 表头配置 -->
+                            <div class="header-config">
+                                <h4>表头配置</h4>
+                                <div class="header-options">
+                                    <label class="radio-option">
+                                        <input type="radio" name="headerType" value="default" id="defaultHeader" checked>
+                                        <span>使用默认表头</span>
+                                    </label>
+                                    <label class="radio-option">
+                                        <input type="radio" name="headerType" value="custom" id="customHeader">
+                                        <span>自定义表头</span>
+                                    </label>
+                                </div>
+                                
+                                <div class="custom-header-input" id="customHeaderInput" style="display: none;">
+                                    <label for="customHeaders">自定义表头（用逗号分隔）：</label>
+                                    <input type="text" id="customHeaders" placeholder="开始日期,结束日期,航班号,出发,到达,出发时间,到达时间,计划">
+                                    <small class="help-text">请按照数据列的顺序输入表头名称，用逗号分隔</small>
+                                </div>
+                            </div>
+                            
+                            <div class="import-instructions">
+                                <p><strong>导入说明：</strong></p>
+                                <ul>
+                                    <li>支持CSV格式数据（逗号分隔）</li>
+                                    <li>第一行可以是表头，也可以直接是数据</li>
+                                    <li>如果包含表头，请选择"自定义表头"选项</li>
+                                    <li>数据格式：开始日期,结束日期,航班号,出发,到达,出发时间,到达时间,计划</li>
+                                </ul>
+                            </div>
+                            
+                            <textarea 
+                                id="batchData" 
+                                placeholder="粘贴您的数据到这里...&#10;&#10;示例1（包含表头）：&#10;开始日期,结束日期,航班号,出发,到达,出发时间,到达时间,计划&#10;2025-09-01,2025-10-25,8L9511,北京首都,拉萨贡嘎,7:10,11:25,1234567&#10;&#10;示例2（仅数据）：&#10;2025-09-01,2025-10-25,8L9511,北京首都,拉萨贡嘎,7:10,11:25,1234567&#10;2025-09-01,2025-10-25,FU6666,北京首都,福州长乐,21:55,00:30+1,1234567"
+                                rows="12"></textarea>
+                            
+                            <div class="import-actions">
+                                <button type="button" class="btn btn-secondary" onclick="importBatchData()">
+                                    <span class="icon">📥</span>
+                                    导入数据
+                                </button>
+                                <button type="button" class="btn btn-outline" onclick="previewImportData()">
+                                    <span class="icon">👁️</span>
+                                    预览数据
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 数据预览区域 -->
+            <section class="preview-section">
+                <div class="section-header">
+                    <h2>数据预览</h2>
+                    <div class="actions">
+                        <span class="data-count">共 <span id="dataCount">0</span> 条记录</span>
+                        <button class="btn btn-success" onclick="exportToExcel()" id="exportBtn" disabled>
+                            <span class="icon">📊</span>
+                            导出Excel
+                        </button>
+                        <button class="btn btn-danger" onclick="clearAllData()">
+                            <span class="icon">🗑️</span>
+                            清空数据
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="data-table" id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>序号</th>
+                                <th>开始日期</th>
+                                <th>结束日期</th>
+                                <th>航班号</th>
+                                <th>出发</th>
+                                <th>到达</th>
+                                <th>出发时间</th>
+                                <th>到达时间</th>
+                                <th>计划</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTableBody">
+                            <!-- 数据将在这里动态插入 -->
+                        </tbody>
+                    </table>
+                    <div class="empty-state" id="emptyState">
+                        <div class="empty-icon">✈️</div>
+                        <p>暂无航班数据</p>
+                        <p>请添加航班信息开始使用</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- 成功提示 -->
+    <div class="toast" id="toast">
+        <span class="toast-icon">✅</span>
+        <span class="toast-message"></span>
+    </div>
+
+    <script src="/website/js/flight-data-manager.js"></script>
+</body>
+</html>
