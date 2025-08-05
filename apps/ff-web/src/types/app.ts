@@ -22,14 +22,14 @@ export enum AppType {
   TRAVEL_TRANSPORT = 'travel_transport', // 旅游出行
   ONLINE_EDUCATION = 'online_education', // 在线教育
   NOVEL_READING = 'novel_reading', // 小说阅读
-  OTHER_INDUSTRY = 'other_industry' // 其他行业
+  OTHER_INDUSTRY = 'other_industry', // 其他行业
 }
 
 // 操作系统枚举
 export enum OSType {
   IOS = 'ios',
   ANDROID = 'android',
-  WEB = 'web'
+  WEB = 'web',
 }
 
 // 应用状态枚举
@@ -37,13 +37,13 @@ export enum AppStatus {
   ACTIVE = 'active',
   INACTIVE = 'inactive',
   PENDING = 'pending',
-  SUSPENDED = 'suspended'
+  SUSPENDED = 'suspended',
 }
 
 // 地区标签枚举
 export enum RegionTab {
   CHINA = 'china',
-  OVERSEAS = 'overseas'
+  OVERSEAS = 'overseas',
 }
 
 // 应用基础信息接口
@@ -92,7 +92,7 @@ export interface CreateAppFormData {
 
 // 应用ID输入表单接口
 export interface AppIdFormData {
-  appsFlyer: {
+  adjust: {
     appId: string;
     devKey: string;
   };
@@ -170,6 +170,9 @@ export interface PlatformField {
   key: string;
   label: string;
   value: string;
+  copy?: boolean;
+  update?: boolean;
+  updateCallback?: () => void;
 }
 
 // 平台配置接口
@@ -218,7 +221,7 @@ export type ADNConfig = {
 export interface ViewAppData {
   // TalkingData 数据
   talkingDataAppId?: string;
-  
+
   // Taku 数据
   takuAppId?: string;
   takuAppKey?: string;
@@ -227,10 +230,12 @@ export interface ViewAppData {
   takuBannerUnitId?: string;
   takuInterstitialUnitId?: string;
   takuSplashUnitId?: string;
-  
+
   // 海外版平台数据
-  appsFlyerAppId?: string;
-  appsFlyerDevKey?: string;
+  // appsFlyerAppId?: string;
+  // appsFlyerDevKey?: string;
+  adjustAppId?: string;
+  adjustDevKey?: string;
   facebookAppId?: string;
   facebookToken?: string;
   facebookInstallReferrerKey?: string;
@@ -242,8 +247,17 @@ export interface ViewAppData {
   maxAdmobUnitId?: string;
   gameAnalyticsGameKey?: string;
   gameAnalyticsSecretKey?: string;
-  
+
   // 集成ADN选择情况
   integratedADN?: string[];
   integratedADNChina?: string[];
+}
+
+// 验证应用表单数据接口
+export interface VerifyAppFormData {
+  appId: string;
+  appToken: string;
+  privateKey: string;
+  keyId: string;
+  issuerId: string;
 }

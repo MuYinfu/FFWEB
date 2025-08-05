@@ -62,6 +62,7 @@
             <template v-else>
               <el-input
                 v-if="editingFields[field.editingKey]"
+                :ref="(el: any) => setInputRef(field.editingKey, el)"
                 :model-value="getFieldValue(platform.id, field.key)"
                 :placeholder="field.placeholder"
                 :maxlength="field.maxlength"
@@ -98,6 +99,7 @@
                 </template>
                 <el-input
                   v-else
+                  :ref="(el: any) => setInputRef(field.editingKey, el)"
                   :model-value="getFieldValue(platform.id, field.key)"
                   :placeholder="field.placeholder"
                   :maxlength="field.maxlength"
@@ -145,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, computed, inject } from 'vue';
+import { reactive, computed, inject, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
 import {
@@ -192,24 +194,23 @@ const appInfo = reactive({
 // 平台配置数据模板（非响应式）
 const platformConfigsTemplate: InputPlatformConfig[] = [
   {
-    id: 'appsFlyer',
-    name: 'AppsFlyer',
+    id: 'adjust',
+    name: 'Adjust',
     region: [RegionTab.OVERSEAS],
     fields: [
       {
         key: 'appId',
         label: '应用ID/包名',
-        placeholder: '请输入AppsFlyer 应用ID',
+        placeholder: '请输入adjust 应用ID',
         maxlength: 50,
-        readonly: true,
-        editingKey: 'appsFlyerAppId',
+        editingKey: 'adjustAppId',
       },
       {
         key: 'devKey',
         label: 'Dev Key',
-        placeholder: '请输入AppsFlyer Dev Key',
+        placeholder: '请输入Adjust应用识别码',
         maxlength: 50,
-        editingKey: 'appsFlyerDevKey',
+        editingKey: 'adjustDevKey',
       },
     ],
   },
@@ -388,7 +389,7 @@ const platformConfigs = computed(() => platformConfigsTemplate);
 
 // 创建初始表单数据的工厂函数
 const createInitialFormData = (): AppIdFormData => ({
-  appsFlyer: {
+  adjust: {
     appId: props.appId || 'id520754701', // 从创建应用时获取
     devKey: '',
   },
@@ -443,6 +444,31 @@ const formData = reactive<AppIdFormData>(createInitialFormData());
 // 编辑状态管理（使用更简洁的初始化方式）
 const editingFields = reactive<Record<string, boolean>>({});
 
+// 输入框 ref 管理
+const inputRefs = reactive<Record<string, unknown>>({});
+
+// 设置输入框 ref
+const setInputRef = (field: string, el: unknown) => {
+  if (el) {
+    inputRefs[field] = el;
+  }
+};
+
+// 处理字段聚焦时自动聚焦输入框
+const focusInput = async (field: string) => {
+  await nextTick();
+  const inputEl = inputRefs[field];
+  if (
+    inputEl &&
+    typeof inputEl === 'object' &&
+    inputEl !== null &&
+    'focus' in inputEl &&
+    typeof (inputEl as { focus: () => void }).focus === 'function'
+  ) {
+    (inputEl as { focus: () => void }).focus();
+  }
+};
+
 // ADN列表常量（非响应式）
 const OVERSEAS_ADNS = [
   { label: 'Facebook', value: 'facebook' },
@@ -496,6 +522,7 @@ const visible = computed({
 
 // 获取字段值的辅助函数
 const getFieldValue = (platformId: string, fieldKey: string): string => {
+  console.log('获取字段值', platformId, fieldKey);
   const platform = (formData as AppIdFormData)[platformId as AppIdPlatformKey];
   if (platform && typeof platform === 'object' && !Array.isArray(platform)) {
     return (platform as Record<string, string>)[fieldKey] || '';
@@ -504,7 +531,11 @@ const getFieldValue = (platformId: string, fieldKey: string): string => {
 };
 
 // 设置字段值的辅助函数
-const setFieldValue = (platformId: string, fieldKey: string, value: string): void => {
+const setFieldValue = (
+  platformId: string,
+  fieldKey: string,
+  value: string
+): void => {
   const platform = (formData as AppIdFormData)[platformId as AppIdPlatformKey];
   if (platform && typeof platform === 'object' && !Array.isArray(platform)) {
     (platform as Record<string, string>)[fieldKey] = value;
@@ -514,6 +545,8 @@ const setFieldValue = (platformId: string, fieldKey: string, value: string): voi
 // 处理编辑
 const handleEdit = (field: string) => {
   editingFields[field] = true;
+  // 延迟聚焦，确保输入框已渲染
+  focusInput(field);
 };
 
 // 存储失焦定时器
@@ -542,6 +575,19 @@ const handleFieldFocus = (field: string) => {
     blurTimers[field] = null;
   }
   editingFields[field] = true;
+  // 确保输入框获得焦点
+  nextTick(() => {
+    const inputEl = inputRefs[field];
+    if (
+      inputEl &&
+      typeof inputEl === 'object' &&
+      inputEl !== null &&
+      'focus' in inputEl &&
+      typeof (inputEl as { focus: () => void }).focus === 'function'
+    ) {
+      (inputEl as { focus: () => void }).focus();
+    }
+  });
 };
 
 // 处理关闭

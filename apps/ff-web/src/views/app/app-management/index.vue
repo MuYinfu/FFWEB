@@ -102,6 +102,20 @@
                   >输入应用ID</el-button
                 >
               </template>
+
+              <el-button
+                link
+                size="small"
+                type="primary"
+                @click="verifyApp(row)"
+                >验证</el-button
+              >
+            </template>
+          </el-table-column>
+          <el-table-column prop="status" label="应用状态" min-width="120">
+            <template #default>
+              <el-button link size="small" type="danger">未验证</el-button>
+              <el-button link size="small" type="success">已验证</el-button>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="300">
@@ -173,6 +187,13 @@
       :region="activeTab"
       @confirm="handleInputAppIdConfirm"
     />
+
+    <!-- 验证应用抽屉 -->
+    <VerifyAppDrawer
+      v-model="verifyAppDrawerVisible"
+      :appData="selectedApp"
+      @confirm="handleVerifyAppConfirm"
+    />
   </div>
 </template>
 
@@ -182,6 +203,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateAppDrawer from './components/CreateAppDrawer.vue';
 import ViewAppDrawer from './components/ViewAppDrawer.vue';
 import InputAppDrawer from './components/InputAppDrawer.vue';
+import VerifyAppDrawer from './components/VerifyAppDrawer.vue';
 // import { useUserStore } from '@ai/store/src/modules/user';
 
 // 导入图片
@@ -195,10 +217,11 @@ import type {
   AppSearchForm,
   CreateAppFormData,
   AppIdFormData,
+  VerifyAppFormData,
 } from '@/types/app';
 
 // const userStore = useUserStore();
-const isKf = false;
+const isKf = true;
 const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
 const pageSize = ref(10);
@@ -206,7 +229,9 @@ const total = ref(0);
 const createAppDrawerVisible = ref(false);
 const viewAppDrawerVisible = ref(false);
 const inputAppDrawerVisible = ref(false);
+const verifyAppDrawerVisible = ref(false);
 const selectedAppId = ref<string>('');
+const selectedApp = ref<App | undefined>();
 
 const searchForm = reactive<AppSearchForm>({
   appName: '',
@@ -267,6 +292,12 @@ const viewApp = (app: App) => {
 const inputAppId = (app: App) => {
   selectedAppId.value = app.id;
   inputAppDrawerVisible.value = true;
+};
+
+const verifyApp = (app: App) => {
+  selectedAppId.value = app.id;
+  selectedApp.value = app;
+  verifyAppDrawerVisible.value = true;
 };
 
 const deleteApp = (app: App) => {
@@ -335,6 +366,15 @@ const handleInputAppIdConfirm = (formData: AppIdFormData) => {
   ElMessage.success('应用ID信息保存成功');
   // 可以调用API保存数据
   // saveAppIdInfo(selectedAppId.value, formData);
+};
+
+// 处理验证应用确认
+const handleVerifyAppConfirm = (formData: VerifyAppFormData) => {
+  // 这里可以调用API保存验证信息
+  console.log('保存验证信息:', formData);
+  ElMessage.success('应用验证信息保存成功');
+  // 可以调用API保存数据
+  // saveVerifyInfo(selectedAppId.value, formData);
 };
 
 onMounted(() => {

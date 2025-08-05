@@ -44,6 +44,15 @@
             >
               复制
             </el-button>
+            <el-button
+              v-if="field.update"
+              type="primary"
+              size="small"
+              class="copy-button"
+              @click="field.updateCallback"
+            >
+              更新
+            </el-button>
           </div>
         </div>
       </div>
@@ -65,6 +74,15 @@
       </div>
     </div>
   </el-drawer>
+
+  <!-- 更新应用ID弹窗 -->
+  <UpdateAppIdDialog
+    v-model="updateDialogVisible"
+    :platform-name="currentUpdateField?.platformName || ''"
+    :field-label="currentUpdateField?.fieldLabel || ''"
+    :current-value="currentUpdateField?.currentValue || ''"
+    @confirm="handleUpdateConfirm"
+  />
 </template>
 
 <script setup lang="ts">
@@ -78,6 +96,7 @@ import {
   type ADNConfig,
   type ViewAppData,
 } from '@/types/app';
+import UpdateAppIdDialog from './UpdateAppIdDialog.vue';
 
 interface Props {
   modelValue: boolean;
@@ -95,6 +114,16 @@ const emit = defineEmits<Emits>();
 // 应用详情数据
 const appData = ref<ViewAppData | null>(null);
 const loading = ref(false);
+
+// 更新弹窗状态
+const updateDialogVisible = ref(false);
+const currentUpdateField = ref<{
+  platformId: string;
+  platformName: string;
+  fieldKey: string;
+  fieldLabel: string;
+  currentValue: string;
+} | null>(null);
 
 // 获取当前区域，优先使用props传入的region，否则从父组件注入
 const currentRegion = computed(() => {
@@ -127,8 +156,8 @@ const fetchAppDetails = async (appId: string) => {
       takuSplashUnitId: 'e76d2...',
 
       // 海外版平台数据
-      appsFlyerAppId: 'ss.xxxx.xxx.xxx',
-      appsFlyerDevKey: '9dgaM...',
+      adjustAppId: '',
+      adjustDevKey: '',
       facebookAppId: '',
       facebookToken: '',
       facebookInstallReferrerKey: '25755...',
@@ -173,15 +202,38 @@ watch(
   }
 );
 
+// 打开更新弹窗
+const openUpdateDialog = (platformId: string, platformName: string, fieldKey: string, fieldLabel: string) => {
+  const currentValue = getFieldValue(platformId, fieldKey);
+  currentUpdateField.value = {
+    platformId,
+    platformName,
+    fieldKey,
+    fieldLabel,
+    currentValue,
+  };
+  updateDialogVisible.value = true;
+};
+
 // 基础平台配置模板
 const basePlatformConfigs: PlatformConfig[] = [
   {
-    id: 'appsFlyer',
-    name: 'AppsFlyer',
+    id: ' adjust',
+    name: 'Adjust',
     region: [RegionTab.OVERSEAS],
     fields: [
-      { key: 'appId', label: '应用ID/包名', value: 'ss.xxxx.xxx.xxx' },
-      { key: 'devKey', label: 'Dev Key', value: '9dgaM...' },
+      {
+        key: 'appId',
+        label: '应用ID/包名',
+        value: '',
+        update: true,
+        updateCallback: () => openUpdateDialog(' adjust', 'Adjust', 'appId', '应用ID/包名'),
+      },
+      {
+        key: 'devKey',
+        label: 'Dev Key',
+        value: '',
+      },
     ],
   },
   {
@@ -281,9 +333,9 @@ const getFieldValue = (platformId: string, fieldKey: string): string => {
       }
       break;
     // 海外版平台的数据获取逻辑
-    case 'appsFlyer':
-      if (fieldKey === 'appId') return appData.value.appsFlyerAppId || '';
-      if (fieldKey === 'devKey') return appData.value.appsFlyerDevKey || '';
+    case 'adjust':
+      if (fieldKey === 'appId') return appData.value.adjustAppId || '';
+      if (fieldKey === 'devKey') return appData.value.adjustDevKey || '';
       break;
     case 'facebook':
       if (fieldKey === 'appId') return appData.value.facebookAppId || '';
@@ -317,6 +369,31 @@ const getFieldValue = (platformId: string, fieldKey: string): string => {
 
   return '';
 };
+
+// 处理更新确认
+const handleUpdateConfirm = (formData: { status: string; appId: string }) => {
+  if (!currentUpdateField.value) return;
+
+  const { platformId, fieldKey } = currentUpdateField.value;
+  
+  // 更新本地数据
+  if (appData.value) {
+    // 根据平台ID和字段key更新对应的值
+    switch (platformId) {
+      case ' adjust':
+        if (fieldKey === 'appId') {
+          appData.value.adjustAppId = formData.appId;
+        }
+        break;
+      // 可以根据需要添加更多平台的更新逻辑
+    }
+  }
+
+  // 重置当前更新字段
+  currentUpdateField.value = null;
+};
+
+
 
 // 集成ADN配置
 const integratedADNConfig: ADNConfig = {
