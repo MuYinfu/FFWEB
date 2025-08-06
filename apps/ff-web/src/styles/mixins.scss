@@ -276,7 +276,7 @@
 
 // 底部边框
 @mixin border-bottom {
-  border-bottom: 1px solid $border-lighter;
+  border-bottom: 1px solid $border-color-app;
 }
 
 // 按钮重置

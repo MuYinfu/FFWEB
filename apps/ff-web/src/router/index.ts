@@ -17,6 +17,8 @@ import {
   Document,
   List,
   Files,
+  Shop,
+  Promotion,
 } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
 
@@ -104,6 +106,62 @@ const router = createRouter({
               component: () =>
                 import('../views/data-analysis/conversion-funnel/index.vue'),
             },
+          ],
+        },
+        {
+          meta: {
+            title: '品牌广告',
+            icon: Promotion,
+            showInNav: true,
+          },
+          path: '/brand-advertising',
+          name: 'BrandAdvertising',
+          redirect: '/brand-advertising/brand-list',
+          children: [
+            {
+              meta: {
+                title: '品牌列表',
+                icon: Shop,
+                showInNav: true,
+              },
+              path: '/brand-advertising/brand-list',
+              name: 'BrandList',
+              component: () =>
+                import('../views/brand-advertising/brand-list/index.vue'),
+            },
+            {
+              meta: {
+                title: '品牌配置',
+                icon: Setting,
+                showInNav: true,
+              },
+              path: '/brand-advertising/brand-config',
+              name: 'BrandConfig',
+              component: () =>
+                import('../views/brand-advertising/brand-config/index.vue'),
+            },
+            {
+              meta: {
+                title: '广告列表',
+                icon: List,
+                showInNav: true,
+              },
+              path: '/brand-advertising/ad-list',
+              name: 'AdList',
+              component: () =>
+                import('../views/brand-advertising/ad-list/index.vue'),
+            },
+            {
+              meta: {
+                title: '广告配置',
+                icon: Setting,
+                showInNav: true,
+              },
+              path: '/brand-advertising/ad-config',
+              name: 'AdConfig',
+              component: () =>
+                import('../views/brand-advertising/ad-config/index.vue'),
+            }
           ],
         },
         {
