@@ -69,6 +69,7 @@ export interface RegionTarget {
   type: 'unlimited' | 'region';
   provinces: string[];
   cities: string[];
+  regions?: string[]; // 级联选择器选中的地域值
 }
 
 // 曝光频控接口

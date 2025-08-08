@@ -156,61 +156,12 @@
             
             <!-- 地域选择区域 -->
             <div v-if="formData.regionTarget.type === 'region'" class="region-selection">
-              <div class="region-search">
-                <el-input
-                  v-model="regionSearchKeyword"
-                  placeholder="请输入省市名称搜索"
-                  class="search-input"
-                  @input="handleRegionSearch"
-                >
-                  <template #prefix>
-                    <el-icon><Search /></el-icon>
-                  </template>
-                </el-input>
-              </div>
-              
-              <div class="region-options">
-                <div class="province-section">
-                  <h4>省份</h4>
-                  <div class="checkbox-group">
-                    <el-checkbox
-                      v-model="selectAllProvinces"
-                      @change="handleSelectAllProvinces"
-                    >
-                      全选
-                    </el-checkbox>
-                    <el-checkbox
-                      v-for="province in filteredProvinces"
-                      :key="province.code"
-                      v-model="selectedProvinces"
-                      :value="province.code"
-                      @change="handleProvinceChange"
-                    >
-                      {{ province.name }}
-                    </el-checkbox>
-                  </div>
-                </div>
-                
-                <div class="city-section">
-                  <h4>城市</h4>
-                  <div class="checkbox-group">
-                    <el-checkbox
-                      v-model="selectAllCities"
-                      @change="handleSelectAllCities"
-                    >
-                      全选
-                    </el-checkbox>
-                    <el-checkbox
-                      v-for="city in filteredCities"
-                      :key="city.code"
-                      v-model="selectedCities"
-                      :value="city.code"
-                    >
-                      {{ city.name }}
-                    </el-checkbox>
-                  </div>
-                </div>
-              </div>
+              <CascadeSelector
+                v-model="selectedRegions"
+                :data="regionData"
+                :multiple="true"
+                @change="handleRegionChange"
+              />
             </div>
           </div>
 
@@ -384,6 +335,8 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Upload, Picture, Edit, Search } from '@element-plus/icons-vue'
 import type { UploadProps, UploadFile } from 'element-plus'
+import CascadeSelector from '@/components/CascadeSelector.vue'
+import { regionData } from '@/data/regions'
 import { 
   AdType, 
   AdTypeMap, 
@@ -438,69 +391,7 @@ const selectedBrandIndustry = ref('')
 const priorityLevels = Array.from({ length: 10 }, (_, i) => i + 1)
 
 // 地域相关
-const regionSearchKeyword = ref('')
-const selectedProvinces = ref<string[]>([])
-const selectedCities = ref<string[]>([])
-const selectAllProvinces = ref(false)
-const selectAllCities = ref(false)
-
-// 模拟省市数据
-const provinces = ref([
-  { code: '110000', name: '北京市' },
-  { code: '120000', name: '天津市' },
-  { code: '130000', name: '河北省' },
-  { code: '140000', name: '山西省' },
-  { code: '150000', name: '内蒙古自治区' },
-  { code: '210000', name: '辽宁省' },
-  { code: '220000', name: '吉林省' },
-  { code: '230000', name: '黑龙江省' },
-  { code: '310000', name: '上海市' },
-  { code: '320000', name: '江苏省' },
-  { code: '330000', name: '浙江省' },
-  { code: '340000', name: '安徽省' },
-  { code: '350000', name: '福建省' },
-  { code: '360000', name: '江西省' },
-  { code: '370000', name: '山东省' },
-  { code: '410000', name: '河南省' },
-  { code: '420000', name: '湖北省' },
-  { code: '430000', name: '湖南省' },
-  { code: '440000', name: '广东省' },
-  { code: '450000', name: '广西壮族自治区' },
-  { code: '460000', name: '海南省' },
-  { code: '500000', name: '重庆市' },
-  { code: '510000', name: '四川省' },
-  { code: '520000', name: '贵州省' },
-  { code: '530000', name: '云南省' },
-  { code: '540000', name: '西藏自治区' },
-  { code: '610000', name: '陕西省' },
-  { code: '620000', name: '甘肃省' },
-  { code: '630000', name: '青海省' },
-  { code: '640000', name: '宁夏回族自治区' },
-  { code: '650000', name: '新疆维吾尔自治区' }
-])
-
-const cities = ref([
-  { code: '110100', name: '北京市', provinceCode: '110000' },
-  { code: '120100', name: '天津市', provinceCode: '120000' },
-  { code: '130100', name: '石家庄市', provinceCode: '130000' },
-  { code: '130200', name: '唐山市', provinceCode: '130000' },
-  { code: '130300', name: '秦皇岛市', provinceCode: '130000' },
-  { code: '310100', name: '上海市', provinceCode: '310000' },
-  { code: '320100', name: '南京市', provinceCode: '320000' },
-  { code: '320200', name: '无锡市', provinceCode: '320000' },
-  { code: '320300', name: '徐州市', provinceCode: '320000' },
-  { code: '330100', name: '杭州市', provinceCode: '330000' },
-  { code: '330200', name: '宁波市', provinceCode: '330000' },
-  { code: '330300', name: '温州市', provinceCode: '330000' },
-  { code: '440100', name: '广州市', provinceCode: '440000' },
-  { code: '440300', name: '深圳市', provinceCode: '440000' },
-  { code: '440400', name: '珠海市', provinceCode: '440000' },
-  { code: '440500', name: '汕头市', provinceCode: '440000' },
-  { code: '500100', name: '重庆市', provinceCode: '500000' },
-  { code: '510100', name: '成都市', provinceCode: '510000' },
-  { code: '510300', name: '自贡市', provinceCode: '510000' },
-  { code: '510400', name: '攀枝花市', provinceCode: '510000' }
-])
+const selectedRegions = ref<string[]>([])
 
 // 上传相关
 const uploadRef = ref()
@@ -516,32 +407,7 @@ const materialAccept = computed(() => {
   return ''
 })
 
-const filteredProvinces = computed(() => {
-  if (!regionSearchKeyword.value) return provinces.value
-  return provinces.value.filter(province => 
-    province.name.includes(regionSearchKeyword.value)
-  )
-})
 
-const filteredCities = computed(() => {
-  let result = cities.value
-  
-  // 如果选择了省份，只显示对应省份的城市
-  if (selectedProvinces.value.length > 0) {
-    result = result.filter(city => 
-      selectedProvinces.value.includes(city.provinceCode)
-    )
-  }
-  
-  // 如果有搜索关键词，进行过滤
-  if (regionSearchKeyword.value) {
-    result = result.filter(city => 
-      city.name.includes(regionSearchKeyword.value)
-    )
-  }
-  
-  return result
-})
 
 const hasPreviewContent = computed(() => {
   return formData.title || formData.content || materialPreview.value || selectedBrandName.value
@@ -580,40 +446,10 @@ const handleBrandChange = (brandId: string) => {
   }
 }
 
-const handleRegionSearch = () => {
-  // 搜索逻辑已在计算属性中实现
-}
-
-const handleSelectAllProvinces = (checked: boolean) => {
-  if (checked) {
-    selectedProvinces.value = filteredProvinces.value.map(p => p.code)
-  } else {
-    selectedProvinces.value = []
-  }
-  updateRegionTarget()
-}
-
-const handleSelectAllCities = (checked: boolean) => {
-  if (checked) {
-    selectedCities.value = filteredCities.value.map(c => c.code)
-  } else {
-    selectedCities.value = []
-  }
-  updateRegionTarget()
-}
-
-const handleProvinceChange = () => {
-  // 当省份选择改变时，更新城市选择
-  selectedCities.value = selectedCities.value.filter(cityCode => {
-    const city = cities.value.find(c => c.code === cityCode)
-    return city && selectedProvinces.value.includes(city.provinceCode)
-  })
-  updateRegionTarget()
-}
-
-const updateRegionTarget = () => {
-  formData.regionTarget.provinces = selectedProvinces.value
-  formData.regionTarget.cities = selectedCities.value
+const handleRegionChange = (value: string | string[], selectedItems: any[]) => {
+  const values = Array.isArray(value) ? value : [value]
+  selectedRegions.value = values
+  formData.regionTarget.regions = values
 }
 
 const beforeUpload: UploadProps['beforeUpload'] = (file) => {
@@ -751,15 +587,17 @@ watch(() => formData.adType, () => {
 // 监听地域定向类型变化
 watch(() => formData.regionTarget.type, (newType) => {
   if (newType === 'unlimited') {
-    selectedProvinces.value = []
-    selectedCities.value = []
-    formData.regionTarget.provinces = []
-    formData.regionTarget.cities = []
+    selectedRegions.value = []
+    formData.regionTarget.regions = []
   }
 })
 
 onMounted(() => {
   loadBrandList()
+  // 同步地域选择状态
+  if (formData.regionTarget.regions) {
+    selectedRegions.value = formData.regionTarget.regions
+  }
 })
 </script>
 
@@ -852,43 +690,7 @@ onMounted(() => {
       }
 
       .region-selection {
-        border: 1px solid $border-color;
-        border-radius: $border-radius-small;
-        padding: 16px;
-        background: $bg-light;
-
-        .region-search {
-          margin-bottom: 16px;
-
-          .search-input {
-            width: 100%;
-          }
-        }
-
-        .region-options {
-          display: flex;
-          gap: 24px;
-
-          .province-section,
-          .city-section {
-            flex: 1;
-
-            h4 {
-              margin: 0 0 12px 0;
-              font-size: $font-size-medium;
-              font-weight: 600;
-              color: $text-dark;
-            }
-
-            .checkbox-group {
-              display: flex;
-              flex-direction: column;
-              gap: 8px;
-              max-height: 200px;
-              overflow-y: auto;
-            }
-          }
-        }
+        margin-top: 16px;
       }
 
       .material-upload-container {

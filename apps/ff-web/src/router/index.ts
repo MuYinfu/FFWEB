@@ -19,6 +19,7 @@ import {
   Files,
   Shop,
   Promotion,
+  Tools,
 } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
 
@@ -161,7 +162,30 @@ const router = createRouter({
               name: 'AdConfig',
               component: () =>
                 import('../views/brand-advertising/ad-config/index.vue'),
-            }
+            },
+          ],
+        },
+        {
+          meta: {
+            title: '组件演示',
+            icon: Tools,
+            showInNav: true,
+          },
+          path: '/component-demo',
+          name: 'ComponentDemo',
+          redirect: '/component-demo/cascade-selector',
+          children: [
+            {
+              meta: {
+                title: '级联选择器',
+                icon: Filter,
+                showInNav: true,
+              },
+              path: '/component-demo/cascade-selector',
+              name: 'CascadeSelectorDemo',
+              component: () =>
+                import('../demos/cascade-selector/index.vue'),
+            },
           ],
         },
         {
