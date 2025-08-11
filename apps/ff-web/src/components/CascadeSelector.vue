@@ -1,7 +1,7 @@
 <template>
   <div class="cascade-selector-wrapper">
     <!-- 外层搜索框 -->
-    <div class="external-search-section">
+    <div v-if="props.showSearch" class="external-search-section">
       <el-select
         v-model="selectedSearchValue"
         filterable
@@ -160,11 +160,13 @@ interface Props {
   data: CascadeOption[]
   modelValue?: string | string[]
   multiple?: boolean
+  showSearch?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   multiple: true,
-  modelValue: () => []
+  modelValue: () => [],
+  showSearch: false
 })
 
 // Emits

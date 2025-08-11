@@ -12,19 +12,20 @@
         <li>✅ 子级未全选时，父级显示半选状态</li>
         <li>✅ 输出结果只包含完全选中的节点（半选节点不包含在结果中）</li>
         <li>✅ 右侧已选区支持搜索和移除功能</li>
-        <li>🆕 外层搜索框支持按名称搜索地域信息</li>
+        <li>🆕 外层搜索功能可选（通过 <code>show-search</code> prop 控制，默认不显示）</li>
         <li>🆕 搜索结果以下拉选择器形式展示，显示完整层级路径</li>
         <li>🆕 选择搜索结果后自动展开到对应层级并选中</li>
       </ul>
     </div>
 
-    <!-- 多选模式演示 -->
+    <!-- 多选模式演示（带搜索功能） -->
     <div class="demo-section">
-      <h3>多选模式演示</h3>
+      <h3>多选模式演示（带搜索功能）</h3>
       <CascadeSelector
         v-model="multiSelectValue"
         :data="cascadeData"
         :multiple="true"
+        :show-search="true"
         @change="handleMultiSelectChange"
         @export="handleExport"
       />
@@ -36,6 +37,31 @@
         <div class="selected-items">
           <strong>选中项详情：</strong>
           <div v-for="item in multiSelectItems" :key="item.value" class="item-detail">
+            {{ item.label }} ({{ item.value }}) - 级别: {{ item.level }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 多选模式演示（不带搜索功能） -->
+    <div class="demo-section">
+      <h3>多选模式演示（不带搜索功能）</h3>
+      <CascadeSelector
+        v-model="multiSelectValueNoSearch"
+        :data="cascadeData"
+        :multiple="true"
+        :show-search="false"
+        @change="handleMultiSelectChangeNoSearch"
+        @export="handleExport"
+      />
+      
+      <div class="result-display">
+        <h4>选择结果：</h4>
+        <p><strong>选中值：</strong> {{ JSON.stringify(multiSelectValueNoSearch) }}</p>
+        <p><strong>选中项数量：</strong> {{ multiSelectItemsNoSearch.length }}</p>
+        <div class="selected-items">
+          <strong>选中项详情：</strong>
+          <div v-for="item in multiSelectItemsNoSearch" :key="item.value" class="item-detail">
             {{ item.label }} ({{ item.value }}) - 级别: {{ item.level }}
           </div>
         </div>
@@ -389,13 +415,20 @@ const cascadeData = [
 // 响应式数据
 const multiSelectValue = ref<string[]>([])
 const multiSelectItems = ref<any[]>([])
+const multiSelectValueNoSearch = ref<string[]>([])
+const multiSelectItemsNoSearch = ref<any[]>([])
 const singleSelectValue = ref<string>('')
 const singleSelectItem = ref<any>(null)
 
 // 事件处理
 const handleMultiSelectChange = (value: string | string[], items: any[]) => {
-  console.log('多选变化:', { value, items })
+  console.log('多选变化（带搜索）:', { value, items })
   multiSelectItems.value = items
+}
+
+const handleMultiSelectChangeNoSearch = (value: string | string[], items: any[]) => {
+  console.log('多选变化（不带搜索）:', { value, items })
+  multiSelectItemsNoSearch.value = items
 }
 
 const handleSingleSelectChange = (value: string | string[], items: any[]) => {

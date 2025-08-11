@@ -42,8 +42,16 @@ interface Props {
   data: CascadeOption[]                    // 级联数据，支持无限层级
   multiple?: boolean                       // 是否多选，默认true
   modelValue?: string | string[]           // 绑定值，单选时为string，多选时为string[]
+  showSearch?: boolean                     // 是否显示外层搜索功能，默认false
 }
 ```
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+|------|------|------|--------|------|
+| data | CascadeOption[] | 是 | - | 级联数据源 |
+| modelValue | string \| string[] | 否 | [] | 选中的值 |
+| multiple | boolean | 否 | true | 是否多选模式 |
+| showSearch | boolean | 否 | false | 是否显示外层搜索功能 |
 
 ### Events
 ```typescript
@@ -85,10 +93,21 @@ interface CascadeLevel {
 ### 基础用法（多选模式）
 ```vue
 <template>
+  <!-- 不带搜索功能（默认） -->
   <CascadeSelector
     v-model="selectedValue"
     :data="cascadeData"
     :multiple="true"
+    @change="handleChange"
+    @export="handleExport"
+  />
+  
+  <!-- 带搜索功能 -->
+  <CascadeSelector
+    v-model="selectedValueWithSearch"
+    :data="cascadeData"
+    :multiple="true"
+    :show-search="true"
     @change="handleChange"
     @export="handleExport"
   />
@@ -420,17 +439,22 @@ watch(selectedValue, (newValue) => {
 
 ## 更新日志
 
-### v2.0.0 (最新)
-- 🆕 新增外层搜索功能，支持下拉选择器展示
-- 🆕 集成项目公共Sass变量系统
-- 🆕 支持主题定制和品牌色调整
-- 🔧 优化搜索算法，支持异步搜索和防抖
-- 🔧 改进样式结构，使用嵌套Sass语法
-- 🐛 修复多级选择的状态同步问题
+### v2.1.0 (2024-12-19)
+- 🆕 新增 `showSearch` prop，控制外层搜索功能显示（默认不显示）
+- 🔧 优化搜索功能的使用体验，通过传参控制而非默认展示
+- 📝 更新文档和演示，展示搜索功能的开启方式
 
-### v1.0.0
-- ✨ 初始版本发布
-- ✨ 支持无限层级级联选择
-- ✨ 智能父子级联动算法
-- ✨ 双模式支持（单选/多选）
-- ✨ 完整的TypeScript类型支持
+### v2.0.0 (2024-12-19)
+- 🆕 新增外层搜索功能，支持按名称搜索地域信息
+- 🆕 搜索结果以下拉选择器形式展示，显示完整层级路径
+- 🆕 选择搜索结果后自动展开到对应层级并选中
+- 🆕 集成项目公共Sass变量，保持设计系统一致性
+- 🔧 优化样式结构，使用嵌套规则提高可维护性
+
+### v1.0.0 (2024-12-18)
+- 🎉 初始版本发布
+- ✅ 支持单选和多选模式
+- ✅ 智能父子级联动逻辑
+- ✅ 完整的状态管理（选中、半选、未选中）
+- ✅ 右侧已选区搜索和移除功能
+- ✅ 完整的测试场景和演示
