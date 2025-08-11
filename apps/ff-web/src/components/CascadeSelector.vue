@@ -1,58 +1,87 @@
 <template>
-  <div class="cascade-selector">
-    <!-- 左侧选择面板 -->
-    <div class="selector-panel">
-      <div class="cascade-levels">
-        <div 
-          v-for="(level, levelIndex) in cascadeLevels" 
-          :key="levelIndex"
-          class="level-panel"
+  <div class="cascade-selector-wrapper">
+    <!-- 外层搜索框 -->
+    <div class="external-search-section">
+      <el-select
+        v-model="selectedSearchValue"
+        filterable
+        remote
+        reserve-keyword
+        placeholder="请输入关键词搜索地域信息"
+        :remote-method="handleRemoteSearch"
+        :loading="searchLoading"
+        clearable
+        @change="handleSearchSelect"
+        class="search-select"
+      >
+        <el-option
+          v-for="result in searchResults"
+          :key="result.value"
+          :label="result.fullPath"
+          :value="result.value"
         >
-          <div class="level-header">
-            <span class="level-title">{{ level.title }}</span>
-            <el-checkbox 
-              v-if="props.multiple && level.options.length > 0"
-              :model-value="isLevelAllSelected(levelIndex)"
-              :indeterminate="isLevelIndeterminate(levelIndex)"
-              @change="(checked: boolean) => handleLevelSelectAll(levelIndex, checked)"
-              class="select-all-checkbox"
-            >
-              全选
-            </el-checkbox>
-          </div>
-          <div class="options-list">
-            <div 
-              v-for="option in level.options" 
-              :key="option.value"
-              class="option-item"
-              :class="{
-                selected: isOptionSelected(option.value),
-                active: activeOptions[levelIndex] === option.value
-              }"
-              @click="handleOptionClick(levelIndex, option)"
-            >
+          <span class="search-option-label">{{ result.label }}</span>
+          <span class="search-option-path">{{ result.fullPath }}</span>
+        </el-option>
+      </el-select>
+    </div>
+
+    <!-- 级联选择器主体 -->
+    <div class="cascade-selector">
+      <!-- 左侧选择面板 -->
+      <div class="selector-panel">
+        <!-- 级联层级面板 -->
+        <div class="cascade-levels">
+          <div 
+            v-for="(level, levelIndex) in cascadeLevels" 
+            :key="levelIndex"
+            class="level-panel"
+          >
+            <div class="level-header">
+              <span class="level-title">{{ level.title }}</span>
               <el-checkbox 
-                v-if="props.multiple"
-                :model-value="isOptionSelected(option.value)"
-                :indeterminate="isOptionIndeterminate(option.value)"
-                @change="(checked: boolean) => handleOptionSelect(option.value, checked)"
-                @click.stop
-                class="option-checkbox"
-              />
-              <el-radio 
-                v-else
-                :model-value="selectedValues[0]"
-                :value="option.value"
-                @change="handleOptionSelect(option.value, true)"
-                class="option-radio"
-              />
-              <span class="option-label">{{ option.label }}</span>
-              <span v-if="option.children && option.children.length > 0" class="arrow-icon">›</span>
+                v-if="props.multiple && level.options.length > 0"
+                :model-value="isLevelAllSelected(levelIndex)"
+                :indeterminate="isLevelIndeterminate(levelIndex)"
+                @change="(checked: boolean) => handleLevelSelectAll(levelIndex, checked)"
+                class="select-all-checkbox"
+              >
+                全选
+              </el-checkbox>
+            </div>
+            <div class="options-list">
+              <div 
+                v-for="option in level.options" 
+                :key="option.value"
+                class="option-item"
+                :class="{
+                  selected: isOptionSelected(option.value),
+                  active: activeOptions[levelIndex] === option.value
+                }"
+                @click="handleOptionClick(levelIndex, option)"
+              >
+                <el-checkbox 
+                  v-if="props.multiple"
+                  :model-value="isOptionSelected(option.value)"
+                  :indeterminate="isOptionIndeterminate(option.value)"
+                  @change="(checked: boolean) => handleOptionSelect(option.value, checked)"
+                  @click.stop
+                  class="option-checkbox"
+                />
+                <el-radio 
+                  v-else
+                  :model-value="selectedValues[0]"
+                  :value="option.value"
+                  @change="handleOptionSelect(option.value, true)"
+                  class="option-radio"
+                />
+                <span class="option-label">{{ option.label }}</span>
+                <span v-if="option.children?.length" class="arrow-icon">›</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
     <!-- 右侧已选面板 -->
     <div v-if="props.multiple" class="selected-panel">
@@ -94,6 +123,7 @@
       {{ item.label }} ({{ item.value }}) - 级别: {{ item.level }}
     </div>
   </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -114,6 +144,14 @@ interface CascadeLevel {
 interface SelectedItem {
   label: string
   value: string
+  level: number
+}
+
+interface SearchResult {
+  label: string
+  value: string
+  fullPath: string
+  hasChildren: boolean
   level: number
 }
 
@@ -139,7 +177,10 @@ const emit = defineEmits<{
 // 响应式数据
 const selectedValues = ref<string[]>([])
 const activeOptions = ref<Record<number, string>>({})
-const searchKeyword = ref('')
+const searchKeyword = ref('') // 右侧已选区搜索
+const selectedSearchValue = ref('') // 外层搜索框的值
+const searchResults = ref<SearchResult[]>([])
+const searchLoading = ref(false)
 
 // 计算属性 - 级联层级
 const cascadeLevels = computed<CascadeLevel[]>(() => {
@@ -329,6 +370,84 @@ const isLevelIndeterminate = (levelIndex: number): boolean => {
   const allSelected = level.options.every(option => isOptionSelected(option.value))
   
   return hasSelected && !allSelected
+}
+
+// 搜索功能
+const performSearch = (keyword: string) => {
+  if (!keyword.trim()) {
+    searchResults.value = []
+    return
+  }
+
+  const results: SearchResult[] = []
+  
+  const searchInOptions = (options: CascadeOption[], parentPath: string[] = []) => {
+    options.forEach(option => {
+      const currentPath = [...parentPath, option.label]
+      
+      // 检查当前选项是否匹配搜索关键词
+      if (option.label.toLowerCase().includes(keyword.toLowerCase())) {
+        results.push({
+          label: option.label,
+          value: option.value,
+          fullPath: currentPath.join(' / '),
+          hasChildren: !!(option.children && option.children.length > 0),
+          level: currentPath.length
+        })
+      }
+      
+      // 递归搜索子选项
+      if (option.children && option.children.length > 0) {
+        searchInOptions(option.children, currentPath)
+      }
+    })
+  }
+  
+  searchInOptions(props.data)
+  searchResults.value = results
+}
+
+// 处理远程搜索
+const handleRemoteSearch = (query: string) => {
+  if (query) {
+    searchLoading.value = true
+    // 模拟异步搜索，实际项目中可以添加防抖
+    setTimeout(() => {
+      performSearch(query)
+      searchLoading.value = false
+    }, 200)
+  } else {
+    searchResults.value = []
+  }
+}
+
+// 处理搜索选择
+const handleSearchSelect = (value: string) => {
+  if (!value) return
+  
+  // 获取选项路径并设置活跃状态，展开到该选项
+  const path = getOptionPath(value)
+  activeOptions.value = {}
+  
+  // 设置每一级的活跃状态，展开到目标选项
+  path.forEach((option, index) => {
+    if (index < path.length - 1) {
+      activeOptions.value[index] = option.value
+    }
+  })
+  
+  // 如果有子级，还要设置当前选项为活跃状态以显示其子级
+  const option = findOptionByValue(props.data, value)
+  if (option?.children && option.children.length > 0) {
+    activeOptions.value[path.length - 1] = value
+  }
+  
+  // 选择该选项
+  handleOptionSelect(value, true)
+  
+  // 清空搜索
+  selectedSearchValue.value = ''
+  searchResults.value = []
 }
 
 // 事件处理 - 选项点击（展开下级）
@@ -533,174 +652,203 @@ watch(() => props.modelValue, initializeData, { immediate: true })
 onMounted(() => {
   initializeData()
 })
+
+// 在 script setup 中，所有顶级变量和函数都会自动暴露给模板
 </script>
 
-<style scoped>
-.cascade-selector {
-  display: flex;
-  height: 400px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  overflow: hidden;
-}
+<style lang="scss" scoped>
+@use '@/styles/variables' as *;
 
-.selector-panel {
-  flex: 1;
-  display: flex;
-  background: #fff;
-}
+.cascade-selector-wrapper {
+    width: 100%;
 
-.cascade-levels {
-  display: flex;
-  width: 100%;
-}
+    .external-search-section {
+      margin-bottom: $spacing-large;
 
-.level-panel {
-  flex: 1;
-  border-right: 1px solid #ebeef5;
-  display: flex;
-  flex-direction: column;
-}
+      .search-select {
+        width: 100%;
+      }
 
-.level-panel:last-child {
-  border-right: none;
-}
+      .search-option-label {
+        font-weight: 500;
+        color: $text-dark;
+      }
 
-.level-header {
-  padding: 0 16px;
-  background: #f5f7fa;
-  border-bottom: 1px solid #ebeef5;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 48px;
-  box-sizing: border-box;
-}
+      .search-option-path {
+        font-size: $font-size-tiny;
+        color: $text-light;
+        margin-left: $spacing-small;
+      }
+    }
 
-.level-title {
-  font-weight: 500;
-  color: #303133;
-  line-height: 1.4;
-}
+    .cascade-selector {
+      display: flex;
+      height: 400px;
+      border: 1px solid $border-color;
+      border-radius: $border-radius-xs;
+      overflow: hidden;
 
-.select-all-checkbox {
-  font-size: 12px;
-  line-height: 1.4;
-}
+      .selector-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: $bg-white;
 
-.options-list {
-  flex: 1;
-  overflow-y: auto;
-}
+        .cascade-levels {
+          display: flex;
+          width: 100%;
 
-.option-item {
-  display: flex;
-  align-items: center;
-  padding: 8px 16px;
-  cursor: pointer;
-  border-bottom: 1px solid #f0f0f0;
-  transition: background-color 0.2s;
-}
+          .level-panel {
+            flex: 1;
+            border-right: 1px solid $border-light;
+            display: flex;
+            flex-direction: column;
 
-.option-item:hover {
-  background: #f5f7fa;
-}
+            &:last-child {
+              border-right: none;
+            }
 
-.option-item.selected {
-  background: #ecf5ff;
-  color: #409eff;
-}
+            .level-header {
+              padding: 0 $spacing-large;
+              background: $bg-light;
+              border-bottom: 1px solid $border-light;
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              height: $menu-item-height;
+              box-sizing: border-box;
 
-.option-item.active {
-  background: #e6f7ff;
-}
+              .level-title {
+                font-weight: 500;
+                color: $text-dark;
+                line-height: 1.4;
+              }
 
-.option-checkbox,
-.option-radio {
-  margin-right: 8px;
-}
+              .select-all-checkbox {
+                font-size: $font-size-tiny;
+                line-height: 1.4;
+              }
+            }
 
-.option-label {
-  flex: 1;
-  font-size: 14px;
-}
+            .options-list {
+              flex: 1;
+              overflow-y: auto;
 
-.arrow-icon {
-  color: #c0c4cc;
-  font-size: 12px;
-}
+              .option-item {
+                display: flex;
+                align-items: center;
+                padding: $spacing-small $spacing-large;
+                cursor: pointer;
+                border-bottom: 1px solid $border-color-app;
+                transition: background-color $transition-fast;
 
-.selected-panel {
-  width: 300px;
-  border-left: 1px solid #ebeef5;
-  display: flex;
-  flex-direction: column;
-  background: #fafafa;
-}
+                &:hover {
+                  background: $bg-hover;
+                }
 
-.selected-header {
-  padding: 0 16px;
-  background: #f5f7fa;
-  border-bottom: 1px solid #ebeef5;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 48px;
-  box-sizing: border-box;
-}
+                &.selected {
+                  background: $info-bg;
+                  color: $color-primary;
+                }
 
-.selected-title {
-  font-weight: 500;
-  color: #303133;
-  line-height: 1.4;
-}
+                &.active {
+                  background: $bg-active;
+                  color: $bg-white;
+                }
 
-.selected-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
+                .option-checkbox,
+                .option-radio {
+                  margin-right: $spacing-small;
+                }
 
-.search-box {
-  padding: 8px 16px;
-  border-bottom: 1px solid #ebeef5;
-  height: 48px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-}
+                .option-label {
+                  flex: 1;
+                  font-size: $font-size-small;
+                }
 
-.selected-list {
-  flex: 1;
-  padding: 16px;
-  overflow-y: auto;
-}
+                .arrow-icon {
+                  color: $text-placeholder;
+                  font-size: $font-size-tiny;
+                }
+              }
+            }
+          }
+        }
+      }
 
-.selected-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 12px;
-  margin-bottom: 4px;
-  background: #fff;
-  border: 1px solid #e4e7ed;
-  border-radius: 4px;
-  font-size: 12px;
-}
+      .selected-panel {
+        width: 300px;
+        border-left: 1px solid $border-light;
+        display: flex;
+        flex-direction: column;
+        background: $bg-lighter;
 
-.selected-item-label {
-  flex: 1;
-  color: #606266;
-}
+        .selected-header {
+          padding: 0 $spacing-large;
+          background: $bg-light;
+          border-bottom: 1px solid $border-light;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          height: $menu-item-height;
+          box-sizing: border-box;
 
-.remove-icon {
-  color: #c0c4cc;
-  cursor: pointer;
-  font-size: 14px;
-  margin-left: 8px;
-}
+          .selected-title {
+            font-weight: 500;
+            color: $text-dark;
+            line-height: 1.4;
+          }
 
-.remove-icon:hover {
-  color: #f56c6c;
-}
+          .selected-actions {
+            display: flex;
+            gap: $spacing-small;
+            align-items: center;
+          }
+        }
+
+        .search-box {
+          padding: $spacing-small $spacing-large;
+          border-bottom: 1px solid $border-light;
+          height: $menu-item-height;
+          box-sizing: border-box;
+          display: flex;
+          align-items: center;
+        }
+
+        .selected-list {
+          flex: 1;
+          padding: $spacing-large;
+          overflow-y: auto;
+
+          .selected-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: $spacing-xs $spacing-medium;
+            margin-bottom: $spacing-tiny;
+            background: $bg-white;
+            border: 1px solid $border-lighter;
+            border-radius: $border-radius-tiny;
+            font-size: $font-size-tiny;
+
+            .selected-item-label {
+              flex: 1;
+              color: $text-medium;
+            }
+
+            .remove-icon {
+              color: $text-placeholder;
+              cursor: pointer;
+              font-size: $font-size-small;
+              margin-left: $spacing-small;
+
+              &:hover {
+                color: $color-danger;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 </style>

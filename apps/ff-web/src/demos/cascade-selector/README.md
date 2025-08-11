@@ -10,6 +10,10 @@
 - **单选模式**: 只能选择一个选项，使用单选按钮
 - **多选模式**: 支持选择多个选项，使用复选框，包含分级全选功能
 
+### 1.5. 搜索功能
+- **外层搜索**: 组件顶部提供搜索框，支持按名称搜索地域信息
+- **下拉选择**: 搜索结果以下拉选择器形式展示，显示完整层级路径
+
 ### 2. 智能父子级联动
 - **选中父级**: 自动选中所有子级，但输出结果只包含父级ID
 - **半选状态**: 当子级部分选中时，父级显示半选状态（橙色方框）
@@ -230,25 +234,203 @@ src/
 6. **性能优化**: 优化的数据处理和状态管理，支持大数据量
 7. **调试友好**: 内置调试信息显示，方便开发和测试
 8. **响应式设计**: 适配不同屏幕尺寸，双面板布局
+9. **🆕 外层搜索**: 独立搜索框，不影响主体级联选择界面
+10. **🆕 下拉展示**: 搜索结果以下拉选择器形式展示，用户体验更佳
+11. **🆕 Sass变量系统**: 集成项目公共Sass变量，保持设计系统一致性
+12. **🆕 主题支持**: 支持主题切换，便于品牌定制
 
 ## 核心算法说明
 
-### 1. 选中逻辑
+### 1. 选中逻辑（addSelection）
 - **选中父级**: 移除所有子级，只保留父级ID，避免数据冗余
 - **选中子级**: 添加子级，检查是否需要智能合并为父级
+- **向上合并**: 如果兄弟节点全部选中，则合并为父级
 
-### 2. 取消选中逻辑
+### 2. 取消选中逻辑（removeSelection）
 - **取消父级**: 直接移除父级
 - **取消子级**: 如果父级被选中，智能展开为剩余子级
+- **展开逻辑**: 如果通过父级选中，展开父级并添加其他兄弟节点
 
 ### 3. 状态检查算法
 - **选中状态**: 递归检查值是否在选中列表中，或所有子级都被选中
 - **半选状态**: 递归检查所有后代的选中情况，确保半选状态正确传播
+
+### 4. 🆕 外层搜索算法（`handleRemoteSearch`）
+- **异步搜索**: 模拟远程搜索，支持防抖优化
+- **递归遍历**: 深度优先搜索所有层级的选项
+- **关键词匹配**: 支持模糊匹配，不区分大小写
+- **路径构建**: 为每个匹配项构建完整的层级路径
+
+### 5. 🆕 搜索结果处理（`handleSearchSelect`）
+- **自动展开**: 选择搜索结果后自动展开到对应层级
+- **自动选中**: 自动选中搜索结果对应的选项
+- **界面清理**: 选择后自动清空搜索框和结果
+
+## 样式定制
+
+### Sass变量系统
+组件使用项目的公共Sass变量系统，确保设计一致性：
+
+```scss
+// 组件样式文件中引入公共变量
+@use '@/styles/variables' as *;
+
+// 使用统一的设计变量
+.cascade-selector {
+  border: 1px solid $border-color;
+  border-radius: $border-radius-xs;
+  background: $bg-white;
+}
+```
+
+### 主要设计变量
+- **颜色系统**: `$primary-color`、`$text-dark`、`$text-light`、`$border-color`
+- **间距系统**: `$spacing-large`、`$spacing-medium`、`$spacing-small`
+- **尺寸系统**: `$menu-item-height`、`$border-radius-xs`、`$font-size-small`
+- **状态颜色**: `$color-primary`、`$color-danger`、`$info-bg`
+
+### 自定义主题
+如需自定义主题，可以修改公共变量文件 `@/styles/variables.scss`：
+
+```scss
+// 自定义主色调
+$primary-color: #your-brand-color;
+$color-primary: #your-primary-color;
+
+// 自定义间距
+$spacing-large: 20px;
+$spacing-medium: 15px;
+```
+
+## 性能优化
+
+### 大数据量优化建议
+1. **层级控制**: 建议控制在5级以内，避免过深的嵌套
+2. **数据分页**: 对于大量选项，考虑实现虚拟滚动或分页加载
+3. **搜索防抖**: 外层搜索已实现防抖，避免频繁请求
+4. **状态缓存**: 组件内部已优化状态计算，避免重复计算
+
+### 内存优化
+- 使用 `computed` 属性缓存计算结果
+- 避免在模板中进行复杂计算
+- 合理使用 `v-show` 和 `v-if` 控制渲染
+
+## 最佳实践
+
+### 1. 数据结构设计
+```typescript
+// ✅ 推荐：清晰的层级结构
+const goodData = [
+  {
+    label: '北京市',
+    value: 'beijing',
+    children: [
+      {
+        label: '东城区',
+        value: 'dongcheng',
+        children: [...]
+      }
+    ]
+  }
+]
+
+// ❌ 避免：value重复或不规范
+const badData = [
+  {
+    label: '北京市',
+    value: '1', // 不够语义化
+    children: [
+      {
+        label: '东城区',
+        value: '1', // 重复的value
+        children: [...]
+      }
+    ]
+  }
+]
+```
+
+### 2. 事件处理
+```vue
+<template>
+  <CascadeSelector
+    v-model="selectedValue"
+    :data="cascadeData"
+    @change="handleChange"
+    @export="handleExport"
+  />
+</template>
+
+<script setup>
+// ✅ 推荐：合理处理事件
+const handleChange = (value, items) => {
+  // 更新本地状态
+  console.log('选中值:', value)
+  
+  // 触发业务逻辑
+  if (items.length > 0) {
+    // 处理选中项
+    updateBusinessData(items)
+  }
+}
+
+const handleExport = (items) => {
+  // 导出逻辑
+  const exportData = items.map(item => ({
+    name: item.label,
+    code: item.value,
+    level: item.level
+  }))
+  
+  downloadFile(exportData)
+}
+</script>
+```
+
+### 3. 错误处理
+```vue
+<script setup>
+import { ref, watch } from 'vue'
+
+const selectedValue = ref([])
+const error = ref('')
+
+// 监听数据变化，进行验证
+watch(selectedValue, (newValue) => {
+  if (newValue.length > 100) {
+    error.value = '选择项过多，请控制在100个以内'
+    // 可以限制选择数量
+    selectedValue.value = newValue.slice(0, 100)
+  } else {
+    error.value = ''
+  }
+})
+</script>
+```
 
 ## 注意事项
 
 1. **数据结构**: 确保数据结构符合`CascadeOption`接口定义，`value`必须唯一
 2. **双向绑定**: 在多选模式下，建议使用数组类型的`modelValue`
 3. **性能考虑**: 大数据量时组件已优化，但建议合理控制层级深度
-4. **样式定制**: 自定义样式时注意保持组件的可用性和可访问性
+4. **样式定制**: 使用公共Sass变量系统，保持设计一致性
 5. **事件处理**: 合理使用`change`和`export`事件来处理业务逻辑
+6. **错误处理**: 建议添加数据验证和错误处理机制
+7. **可访问性**: 组件已支持键盘导航，自定义时请保持可访问性
+
+## 更新日志
+
+### v2.0.0 (最新)
+- 🆕 新增外层搜索功能，支持下拉选择器展示
+- 🆕 集成项目公共Sass变量系统
+- 🆕 支持主题定制和品牌色调整
+- 🔧 优化搜索算法，支持异步搜索和防抖
+- 🔧 改进样式结构，使用嵌套Sass语法
+- 🐛 修复多级选择的状态同步问题
+
+### v1.0.0
+- ✨ 初始版本发布
+- ✨ 支持无限层级级联选择
+- ✨ 智能父子级联动算法
+- ✨ 双模式支持（单选/多选）
+- ✨ 完整的TypeScript类型支持
