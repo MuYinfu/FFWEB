@@ -10,11 +10,7 @@
     <template #header>
       <div class="custom-dialog-header">
         <span class="dialog-title">应用ID更新</span>
-        <el-button
-          link
-          class="close-button"
-          @click="handleClose"
-        >
+        <el-button link class="close-button" @click="handleClose">
           <el-icon><Close /></el-icon>
         </el-button>
       </div>
@@ -33,9 +29,10 @@
       <div class="form-item">
         <label class="form-label required">应用ID</label>
         <el-input
+          maxlength="20"
           v-model="formData.appId"
           placeholder="请输入应用ID"
-          :class="{ 'error': errors.appId }"
+          :class="{ error: errors.appId }"
           @input="clearError('appId')"
         />
         <div v-if="errors.appId" class="error-message">{{ errors.appId }}</div>
@@ -48,11 +45,7 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleClose">取消</el-button>
-        <el-button 
-          type="primary" 
-          @click="handleConfirm"
-          :loading="loading"
-        >
+        <el-button type="primary" @click="handleConfirm" :loading="loading">
           确定
         </el-button>
       </div>
@@ -118,7 +111,7 @@ watch(
       // 重置表单
       formData.status = 'app-store';
       formData.appId = props.currentValue || '';
-      
+
       // 清空错误和消息
       Object.keys(errors).forEach((key) => {
         delete errors[key as keyof ValidationErrors];
@@ -301,7 +294,7 @@ const handleClose = () => {
 // 覆盖 Element Plus 默认样式
 :deep(.el-dialog) {
   border-radius: $border-radius-medium;
-  
+
   .el-dialog__header {
     padding: $spacing-large $spacing-large 0;
     margin-right: 0;
@@ -319,11 +312,11 @@ const handleClose = () => {
 :deep(.el-radio) {
   height: auto;
   line-height: 1.5;
-  
+
   .el-radio__input {
     line-height: 1;
   }
-  
+
   .el-radio__label {
     line-height: 1.5;
   }

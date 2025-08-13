@@ -88,6 +88,12 @@ export interface CreateAppFormData {
   channelName?: string;
   description?: string;
   icon?: string;
+  // iOS App Store Connect API 相关字段
+  privateKey?: string;
+  keyId?: string;
+  issuerId?: string;
+  // iOS 待批准/未发布时的Bundle字段
+  bundle?: string;
 }
 
 // 应用ID输入表单接口

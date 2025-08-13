@@ -131,63 +131,89 @@
 
           <!-- App Store已上架配置 -->
           <template v-if="formData.iosStatus === 'published'">
-            <el-form-item label="AppStore URL" prop="appStoreUrl" required>
+            <el-form-item label="应用ID" prop="appId" required>
               <el-input
-                v-model="formData.appStoreUrl"
-                placeholder="https://apps.apple.com/us/app-name/id123…"
-                maxlength="200"
+                v-model="formData.appId"
+                placeholder="请输入应用ID"
+                maxlength="20"
+              />
+            </el-form-item>
+
+            <!-- App Store Connect 配置标题 -->
+            <div
+              style="
+                margin-bottom: 16px;
+                font-weight: 500;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+              "
+            >
+              App Store Connect
+              <el-tooltip
+                effect="dark"
+                placement="top"
+                popper-class="api-help-tooltip"
+              >
+                <template #content>
+                  <div class="tooltip-content">
+                    <p>
+                      1.登录您的App Store Connect账户，选择用户与权限(Users and
+                      Access)，然后选择集成(Integrations) 标签页。
+                    </p>
+                    <p>2.选择App Store Connect API，按照说明生成API key。</p>
+                    <p>
+                      3.为密钥输入名称并选择角色。该密钥应当具有Apple管理员(Admin)或应用经理(App
+                      Manager)权限。然后选择生成(Generate)。
+                    </p>
+                    <p>
+                      4.现在您可以看到Key ID和Private
+                      Key了。注意：API密钥会被安全存储且只用于iOS验证目的。
+                    </p>
+                  </div>
+                </template>
+                <el-icon class="help-icon"><QuestionFilled /></el-icon>
+              </el-tooltip>
+            </div>
+
+            <el-form-item label="Private Key" prop="privateKey" required>
+              <el-input
+                v-model="formData.privateKey"
+                type="textarea"
+                :rows="4"
+                placeholder="请输入Private Key"
+                maxlength="500"
+                show-word-limit
+              />
+            </el-form-item>
+
+            <el-form-item label="Key ID" prop="keyId" required>
+              <el-input
+                v-model="formData.keyId"
+                placeholder="请输入Key ID"
+                maxlength="20"
+              />
+            </el-form-item>
+
+            <el-form-item label="Issuer ID" prop="issuerId" required>
+              <el-input
+                v-model="formData.issuerId"
+                placeholder="请输入Issuer ID"
+                maxlength="50"
               />
             </el-form-item>
           </template>
 
           <!-- App Store待批准/未发布配置 -->
           <template v-if="formData.iosStatus === 'pending'">
-            <el-form-item label="国家" prop="country" required>
-              <el-select
-                v-model="formData.country"
-                placeholder="请选择app将上架的国家/地区"
-              >
-                <el-option label="美国" value="US" />
-                <el-option label="英国" value="GB" />
-                <el-option label="加拿大" value="CA" />
-                <el-option label="澳大利亚" value="AU" />
-                <el-option label="德国" value="DE" />
-                <el-option label="法国" value="FR" />
-                <el-option label="日本" value="JP" />
-                <el-option label="韩国" value="KR" />
-                <!-- 更多国家选项 -->
-              </el-select>
-            </el-form-item>
-
-            <el-form-item label="App ID" prop="appId" required>
+            <el-form-item label="Bundle" prop="bundle" required>
               <el-input
-                v-model="formData.appId"
-                placeholder="1234567890"
-                maxlength="12"
+                v-model="formData.bundle"
+                placeholder="com.publisher.name"
+                maxlength="50"
               />
             </el-form-item>
           </template>
-
-          <!-- iOS通用配置 -->
-          <el-form-item label="货币类型" prop="currency" required>
-            <el-select v-model="formData.currency" placeholder="请选择货币类型">
-              <el-option label="美元 (USD)" value="USD" />
-              <el-option label="欧元 (EUR)" value="EUR" />
-              <el-option label="英镑 (GBP)" value="GBP" />
-              <el-option label="日元 (JPY)" value="JPY" />
-              <el-option label="人民币 (CNY)" value="CNY" />
-            </el-select>
-          </el-form-item>
-
-          <el-form-item label="时区" prop="timezone" required>
-            <el-select v-model="formData.timezone" placeholder="请选择时区">
-              <el-option label="UTC-8 (太平洋时间)" value="UTC-8" />
-              <el-option label="UTC-5 (东部时间)" value="UTC-5" />
-              <el-option label="UTC+0 (格林威治时间)" value="UTC+0" />
-              <el-option label="UTC+8 (北京时间)" value="UTC+8" />
-              <el-option label="UTC+9 (东京时间)" value="UTC+9" />
-            </el-select>
-          </el-form-item>
         </template>
 
         <!-- Android配置 - 仅海外版显示 -->
@@ -203,19 +229,23 @@
               v-model="formData.androidStatus"
               @change="handleAndroidStatusChange"
             >
-              <el-radio value="googleplay-published">GooglePlay已上架</el-radio>
-              <el-radio value="googleplay-pending">GooglePlay待批准</el-radio>
+              <el-radio value="googleplay-published"
+                >Google Play已上架</el-radio
+              >
+              <el-radio value="googleplay-pending"
+                >Google Play待批准/未发布</el-radio
+              >
               <el-radio value="thirdparty">三方应用商店上架</el-radio>
             </el-radio-group>
           </el-form-item>
 
           <!-- Google Play已上架配置 -->
           <template v-if="formData.androidStatus === 'googleplay-published'">
-            <el-form-item label="GooglePlay URL" prop="googlePlayUrl" required>
+            <el-form-item label="安卓包名" prop="packageName" required>
               <el-input
-                v-model="formData.googlePlayUrl"
-                placeholder="https://play.google.com/store/apps/details/?…"
-                maxlength="200"
+                v-model="formData.packageName"
+                placeholder="com.publisher.name"
+                maxlength="50"
               />
             </el-form-item>
           </template>
@@ -241,7 +271,7 @@
               />
             </el-form-item>
 
-            <el-form-item label="渠道名称" prop="channelName" required>
+            <el-form-item label="渠道名称" prop="channelName">
               <el-input
                 v-model="formData.channelName"
                 placeholder="Huawei"
@@ -252,30 +282,70 @@
             <el-form-item label="App URL" prop="appUrl" required>
               <el-input
                 v-model="formData.appUrl"
-                placeholder="https://www.download…"
+                placeholder="https://example.com/app"
                 maxlength="200"
               />
             </el-form-item>
           </template>
+        </template>
 
-          <!-- 通用配置 -->
+        <!-- 海外版通用配置 - 货币类型 -->
+        <template v-if="formData.region === RegionTab.OVERSEAS && formData.os">
           <el-form-item label="货币类型" prop="currency" required>
             <el-select v-model="formData.currency" placeholder="请选择货币类型">
               <el-option label="美元 (USD)" value="USD" />
               <el-option label="欧元 (EUR)" value="EUR" />
               <el-option label="英镑 (GBP)" value="GBP" />
               <el-option label="日元 (JPY)" value="JPY" />
+              <el-option label="澳元 (AUD)" value="AUD" />
+              <el-option label="加元 (CAD)" value="CAD" />
+              <el-option label="瑞士法郎 (CHF)" value="CHF" />
               <el-option label="人民币 (CNY)" value="CNY" />
+              <el-option label="丹麦克朗 (DKK)" value="DKK" />
+              <el-option label="港币 (HKD)" value="HKD" />
+              <el-option label="挪威克朗 (NOK)" value="NOK" />
+              <el-option label="新西兰元 (NZD)" value="NZD" />
+              <el-option label="波兰兹罗提 (PLN)" value="PLN" />
+              <el-option label="瑞典克朗 (SEK)" value="SEK" />
+              <el-option label="新加坡元 (SGD)" value="SGD" />
             </el-select>
           </el-form-item>
+        </template>
 
+        <!-- 海外安卓版通用配置 - 时区 -->
+        <template
+          v-if="
+            formData.region === RegionTab.OVERSEAS &&
+            formData.os === OSType.ANDROID
+          "
+        >
           <el-form-item label="时区" prop="timezone" required>
             <el-select v-model="formData.timezone" placeholder="请选择时区">
-              <el-option label="UTC-8 (太平洋时间)" value="UTC-8" />
-              <el-option label="UTC-5 (东部时间)" value="UTC-5" />
-              <el-option label="UTC+0 (格林威治时间)" value="UTC+0" />
-              <el-option label="UTC+8 (北京时间)" value="UTC+8" />
-              <el-option label="UTC+9 (东京时间)" value="UTC+9" />
+              <el-option label="UTC-12" value="UTC-12" />
+              <el-option label="UTC-11" value="UTC-11" />
+              <el-option label="UTC-10" value="UTC-10" />
+              <el-option label="UTC-9" value="UTC-9" />
+              <el-option label="UTC-8" value="UTC-8" />
+              <el-option label="UTC-7" value="UTC-7" />
+              <el-option label="UTC-6" value="UTC-6" />
+              <el-option label="UTC-5" value="UTC-5" />
+              <el-option label="UTC-4" value="UTC-4" />
+              <el-option label="UTC-3" value="UTC-3" />
+              <el-option label="UTC-2" value="UTC-2" />
+              <el-option label="UTC-1" value="UTC-1" />
+              <el-option label="UTC+0" value="UTC+0" />
+              <el-option label="UTC+1" value="UTC+1" />
+              <el-option label="UTC+2" value="UTC+2" />
+              <el-option label="UTC+3" value="UTC+3" />
+              <el-option label="UTC+4" value="UTC+4" />
+              <el-option label="UTC+5" value="UTC+5" />
+              <el-option label="UTC+6" value="UTC+6" />
+              <el-option label="UTC+7" value="UTC+7" />
+              <el-option label="UTC+8" value="UTC+8" />
+              <el-option label="UTC+9" value="UTC+9" />
+              <el-option label="UTC+10" value="UTC+10" />
+              <el-option label="UTC+11" value="UTC+11" />
+              <el-option label="UTC+12" value="UTC+12" />
             </el-select>
           </el-form-item>
         </template>
@@ -296,7 +366,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Plus, Edit, Close } from '@element-plus/icons-vue';
+import { Plus, Edit, Close, QuestionFilled } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules, UploadProps } from 'element-plus';
 import {
   AppType,
@@ -334,6 +404,10 @@ const formData = reactive<CreateAppFormData>({
   appStoreUrl: '',
   country: '',
   appId: '',
+  privateKey: '',
+  keyId: '',
+  issuerId: '',
+  bundle: '',
   // Android相关
   androidStatus: '',
   googlePlayUrl: '',
@@ -365,62 +439,41 @@ const formRules = computed<FormRules>(() => {
     ];
 
     if (formData.iosStatus === 'published') {
-      rules.appStoreUrl = [
-        { required: true, message: '请输入AppStore URL', trigger: 'blur' },
-        { max: 200, message: 'URL不能超过200个字符', trigger: 'blur' },
-        {
-          validator: (_rule, value, callback) => {
-            if (!value) {
-              callback();
-              return;
-            }
-            const urlPattern =
-              /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/[^/]+\/id\d{10}$/;
-            if (!urlPattern.test(value)) {
-              callback(new Error('请输入有效的AppStore URL'));
-            } else {
-              callback();
-            }
-          },
-          trigger: 'blur',
-        },
+      rules.appId = [
+        { required: true, message: '请输入应用ID', trigger: 'blur' },
+        { max: 20, message: '应用ID不能超过20个字符', trigger: 'blur' },
+      ];
+
+      rules.privateKey = [
+        { required: true, message: '请输入Private Key', trigger: 'blur' },
+        { max: 500, message: 'Private Key不能超过500个字符', trigger: 'blur' },
+      ];
+
+      rules.keyId = [
+        { required: true, message: '请输入Key ID', trigger: 'blur' },
+        { max: 20, message: 'Key ID不能超过20个字符', trigger: 'blur' },
+      ];
+
+      rules.issuerId = [
+        { required: true, message: '请输入Issuer ID', trigger: 'blur' },
+        { max: 50, message: 'Issuer ID不能超过50个字符', trigger: 'blur' },
+      ];
+
+      rules.currency = [
+        { required: true, message: '请选择货币类型', trigger: 'change' },
       ];
     }
 
     if (formData.iosStatus === 'pending') {
-      rules.country = [
-        { required: true, message: '请选择国家', trigger: 'change' },
+      rules.bundle = [
+        { required: true, message: '请输入Bundle', trigger: 'blur' },
+        { max: 50, message: 'Bundle不能超过50个字符', trigger: 'blur' },
       ];
-      rules.appId = [
-        { required: true, message: '请输入App ID', trigger: 'blur' },
-        { max: 12, message: 'App ID不能超过12个字符', trigger: 'blur' },
-        {
-          validator: (_rule, value, callback) => {
-            if (!value) {
-              callback();
-              return;
-            }
-            const idPattern = /^[2-9]\d{9}$/;
-            if (!idPattern.test(value)) {
-              callback(
-                new Error('请输入有效的应用ID（10位数字，首位不能是0或1）')
-              );
-            } else {
-              callback();
-            }
-          },
-          trigger: 'blur',
-        },
+
+      rules.currency = [
+        { required: true, message: '请选择货币类型', trigger: 'change' },
       ];
     }
-
-    // 海外版需要货币和时区
-    rules.currency = [
-      { required: true, message: '请选择货币类型', trigger: 'change' },
-    ];
-    rules.timezone = [
-      { required: true, message: '请选择时区', trigger: 'change' },
-    ];
   }
 
   // Android相关验证 - 仅海外版需要
@@ -432,88 +485,56 @@ const formRules = computed<FormRules>(() => {
       { required: true, message: '请选择上架状态', trigger: 'change' },
     ];
 
+    // Google Play已上架
     if (formData.androidStatus === 'googleplay-published') {
-      rules.googlePlayUrl = [
-        { required: true, message: '请输入GooglePlay URL', trigger: 'blur' },
-        { max: 200, message: 'URL不能超过200个字符', trigger: 'blur' },
-        {
-          validator: (_rule, value, callback) => {
-            if (!value) {
-              callback();
-              return;
-            }
-            const urlPattern =
-              /^https:\/\/play\.google\.com\/store\/apps\/details\?id=[a-zA-Z0-9._]+(&hl=[a-z]{2})?$/;
-            if (!urlPattern.test(value)) {
-              callback(new Error('请输入有效的Google Play URL'));
-            } else {
-              callback();
-            }
-          },
-          trigger: 'blur',
-        },
-      ];
-    }
-
-    if (
-      formData.androidStatus === 'googleplay-pending' ||
-      formData.androidStatus === 'thirdparty'
-    ) {
       rules.packageName = [
         { required: true, message: '请输入安卓包名', trigger: 'blur' },
         { max: 50, message: '包名不能超过50个字符', trigger: 'blur' },
-        {
-          validator: (_rule, value, callback) => {
-            if (!value) {
-              callback();
-              return;
-            }
-            const packagePattern =
-              /^[a-zA-Z][a-zA-Z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*$/;
-            if (!packagePattern.test(value)) {
-              callback(new Error('请输入有效的包名格式'));
-            } else {
-              callback();
-            }
-          },
-          trigger: 'blur',
-        },
+      ];
+
+      rules.currency = [
+        { required: true, message: '请选择货币类型', trigger: 'change' },
       ];
     }
 
-    if (formData.androidStatus === 'thirdparty') {
-      rules.channelName = [
-        { required: true, message: '请输入渠道名称', trigger: 'blur' },
-        { max: 50, message: '渠道名称不能超过50个字符', trigger: 'blur' },
+    // Google Play待批准/未发布
+    if (formData.androidStatus === 'googleplay-pending') {
+      rules.packageName = [
+        { required: true, message: '请输入安卓包名', trigger: 'blur' },
+        { max: 50, message: '包名不能超过50个字符', trigger: 'blur' },
       ];
+
+      rules.currency = [
+        { required: true, message: '请选择货币类型', trigger: 'change' },
+      ];
+    }
+
+    // 三方应用商店上架
+    if (formData.androidStatus === 'thirdparty') {
+      rules.packageName = [
+        { required: true, message: '请输入安卓包名', trigger: 'blur' },
+        { max: 50, message: '包名不能超过50个字符', trigger: 'blur' },
+      ];
+
       rules.appUrl = [
         { required: true, message: '请输入App URL', trigger: 'blur' },
         { max: 200, message: 'URL不能超过200个字符', trigger: 'blur' },
-        {
-          validator: (_rule, value, callback) => {
-            if (!value) {
-              callback();
-              return;
-            }
-            const urlPattern = /^https:\/\/.+/;
-            if (!urlPattern.test(value)) {
-              callback(new Error('请输入有效的HTTPS URL'));
-            } else {
-              callback();
-            }
-          },
-          trigger: 'blur',
-        },
+      ];
+
+      rules.currency = [
+        { required: true, message: '请选择货币类型', trigger: 'change' },
       ];
     }
 
-    // 海外版需要货币和时区
-    rules.currency = [
-      { required: true, message: '请选择货币类型', trigger: 'change' },
-    ];
-    rules.timezone = [
-      { required: true, message: '请选择时区', trigger: 'change' },
-    ];
+    // 海外版Android需要时区
+    if (
+      formData.region === RegionTab.OVERSEAS &&
+      formData.os === OSType.ANDROID
+    ) {
+      rules.timezone = [
+        { required: true, message: '请选择时区', trigger: 'change' },
+      ];
+    }
   }
 
   return rules;
@@ -573,6 +594,10 @@ const handleRegionChange = () => {
     formData.appStoreUrl = '';
     formData.country = '';
     formData.appId = '';
+    formData.privateKey = '';
+    formData.keyId = '';
+    formData.issuerId = '';
+    formData.bundle = '';
     formData.googlePlayUrl = '';
     formData.packageName = '';
     formData.channelName = '';
@@ -590,6 +615,10 @@ const handleOSChange = () => {
   formData.appStoreUrl = '';
   formData.country = '';
   formData.appId = '';
+  formData.privateKey = '';
+  formData.keyId = '';
+  formData.issuerId = '';
+  formData.bundle = '';
   formData.googlePlayUrl = '';
   formData.packageName = '';
   formData.channelName = '';
@@ -603,6 +632,10 @@ const handleIOSStatusChange = () => {
   formData.appStoreUrl = '';
   formData.country = '';
   formData.appId = '';
+  formData.privateKey = '';
+  formData.keyId = '';
+  formData.issuerId = '';
+  formData.bundle = '';
 };
 
 // Android状态变化处理
@@ -625,6 +658,10 @@ const resetForm = () => {
     appStoreUrl: '',
     country: '',
     appId: '',
+    privateKey: '',
+    keyId: '',
+    issuerId: '',
+    bundle: '',
     androidStatus: '',
     googlePlayUrl: '',
     packageName: '',
@@ -837,6 +874,37 @@ watch(
   @include display-flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+// 配置标题样式
+.config-section-title {
+  @include display-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: $text-dark;
+  }
+
+  .help-icon {
+    color: $text-light;
+    cursor: pointer;
+    transition: color 0.3s;
+
+    &:hover {
+      color: $primary-color;
+    }
+  }
+}
+
+// 错误信息样式
+.error-message {
+  color: #f56565;
+  font-size: 12px;
+  margin-top: 4px;
 }
 
 // 响应式设计
