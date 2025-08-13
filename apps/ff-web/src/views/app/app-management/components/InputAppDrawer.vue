@@ -178,9 +178,19 @@ const currentRegion = computed(() => {
 
 // 根据当前区域过滤平台配置
 const filteredPlatformConfigs = computed(() => {
-  return platformConfigs.value.filter((config: InputPlatformConfig) =>
-    config.region.includes(currentRegion.value)
-  );
+  return platformConfigs.value.filter((config: InputPlatformConfig) => {
+    // 基础区域过滤
+    if (!config.region.includes(currentRegion.value)) {
+      return false;
+    }
+    
+    // App Store Connect 只在 iOS 应用时显示
+    if (config.id === 'appStoreConnect') {
+      return appInfo.os === 'iOS';
+    }
+    
+    return true;
+  });
 });
 
 // 应用信息
@@ -313,6 +323,34 @@ const platformConfigsTemplate: InputPlatformConfig[] = [
     ],
   },
   {
+    id: 'appStoreConnect',
+    name: 'App Store Connect',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      {
+        key: 'privateKey',
+        label: 'Private Key',
+        placeholder: '请输入App Store Connect Private Key',
+        maxlength: 500,
+        editingKey: 'appStoreConnectPrivateKey',
+      },
+      {
+        key: 'keyId',
+        label: 'Key ID',
+        placeholder: '请输入App Store Connect Key ID',
+        maxlength: 50,
+        editingKey: 'appStoreConnectKeyId',
+      },
+      {
+        key: 'issuerId',
+        label: 'Issuer ID',
+        placeholder: '请输入App Store Connect Issuer ID',
+        maxlength: 50,
+        editingKey: 'appStoreConnectIssuerId',
+      },
+    ],
+  },
+  {
     id: 'talkingData',
     name: 'TalkingData',
     region: [RegionTab.CHINA],
@@ -409,6 +447,11 @@ const createInitialFormData = (): AppIdFormData => ({
   gameAnalytics: {
     gameKey: '',
     secretKey: '',
+  },
+  appStoreConnect: {
+    privateKey: '',
+    keyId: '',
+    issuerId: '',
   },
   // 中国区域平台数据
   talkingData: {

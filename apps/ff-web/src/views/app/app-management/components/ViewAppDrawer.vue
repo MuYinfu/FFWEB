@@ -28,19 +28,19 @@
           <label class="id-label">{{ field.label }}</label>
           <div class="id-value-container">
             <el-tooltip
-              v-if="field.value && field.value !== '-'"
-              :content="field.value"
+              v-if="getFieldValue(platform.id, field.key) && getFieldValue(platform.id, field.key) !== '-'"
+              :content="getFieldValue(platform.id, field.key)"
               placement="bottom-start"
-              :disabled="field.value.length <= 5"
+              :disabled="getFieldValue(platform.id, field.key).length <= 5"
             >
-              <span class="id-value ellipsis-text">{{ field.value }}</span>
+              <span class="id-value ellipsis-text">{{ getFieldValue(platform.id, field.key) }}</span>
             </el-tooltip>
-            <span v-else class="id-value">{{ field.value || '-' }}</span>
+            <span v-else class="id-value">{{ getFieldValue(platform.id, field.key) || '-' }}</span>
             <el-button
               type="primary"
               size="small"
               class="copy-button"
-              @click="copyToClipboard(field.value || '')"
+              @click="copyToClipboard(getFieldValue(platform.id, field.key) || '')"
             >
               复制
             </el-button>
@@ -91,6 +91,7 @@ import { ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
 import {
   RegionTab,
+  OSType,
   type PlatformConfig,
   type ChinaADNConfig,
   type ADNConfig,
@@ -143,6 +144,9 @@ const fetchAppDetails = async (appId: string) => {
     // 模拟API调用，实际使用时替换为真实API
     await new Promise((resolve) => setTimeout(resolve, 500));
     appData.value = {
+      // 应用基础信息（从props.appId或其他方式获取）
+      os: OSType.IOS, // 模拟数据，实际应从API获取
+
       // TalkingData 数据
       talkingDataAppId: '3E2F2...',
 
@@ -154,6 +158,11 @@ const fetchAppDetails = async (appId: string) => {
       takuBannerUnitId: '', // 未填写，显示 "-"
       takuInterstitialUnitId: '', // 未填写，显示 "-"
       takuSplashUnitId: 'e76d2...',
+
+      // App Store Connect 数据（仅iOS）
+      appStoreConnectPrivateKey: '', // 未填写，显示 "-"
+      appStoreConnectKeyId: '', // 未填写，显示 "-"
+      appStoreConnectIssuerId: '', // 未填写，显示 "-"
 
       // 海外版平台数据
       adjustAppId: '',
@@ -292,6 +301,28 @@ const basePlatformConfigs: PlatformConfig[] = [
       { key: 'splashUnitId', label: '开屏 Unit ID', value: 'e76d2...' },
     ],
   },
+  {
+    id: 'appStoreConnect',
+    name: 'App Store Connect',
+    region: [RegionTab.OVERSEAS],
+    fields: [
+      {
+        key: 'privateKey',
+        label: 'Private Key',
+        value: '',
+      },
+      {
+        key: 'keyId',
+        label: 'Key ID',
+        value: '',
+      },
+      {
+        key: 'issuerId',
+        label: 'Issuer ID',
+        value: '',
+      },
+    ],
+  },
 ];
 
 // 动态平台配置，根据appData生成实际显示的值
@@ -311,6 +342,11 @@ const getFieldValue = (platformId: string, fieldKey: string): string => {
 
   // 根据平台ID和字段key从appData中获取对应的值
   switch (platformId) {
+    case 'appStoreConnect':
+      if (fieldKey === 'privateKey') return appData.value.appStoreConnectPrivateKey || '';
+      if (fieldKey === 'keyId') return appData.value.appStoreConnectKeyId || '';
+      if (fieldKey === 'issuerId') return appData.value.appStoreConnectIssuerId || '';
+      break;
     case 'talkingData':
       if (fieldKey === 'appId') return appData.value.talkingDataAppId || '';
       break;
@@ -420,9 +456,19 @@ const integratedADNConfig: ADNConfig = {
 
 // 根据当前区域过滤平台配置
 const filteredPlatforms = computed(() => {
-  return platformConfigs.value.filter((platform) =>
-    platform.region.includes(currentRegion.value)
-  );
+  return platformConfigs.value.filter((platform) => {
+    // 基础区域过滤
+    if (!platform.region.includes(currentRegion.value)) {
+      return false;
+    }
+    
+    // App Store Connect 只在 iOS 应用时显示
+    if (platform.id === 'appStoreConnect') {
+      return appData.value?.os === OSType.IOS;
+    }
+    
+    return true;
+  });
 });
 
 // 根据区域获取集成ADN列表

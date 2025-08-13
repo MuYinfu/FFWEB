@@ -119,6 +119,11 @@ export interface AppIdFormData {
     gameKey: string;
     secretKey: string;
   };
+  appStoreConnect: {
+    privateKey: string;
+    keyId: string;
+    issuerId: string;
+  };
   // 中国区域平台
   talkingData?: {
     appId: string;
@@ -225,6 +230,9 @@ export type ADNConfig = {
 
 // 查看应用ID数据接口
 export interface ViewAppData {
+  // 应用基础信息
+  os?: OSType;
+
   // TalkingData 数据
   talkingDataAppId?: string;
 
@@ -236,6 +244,11 @@ export interface ViewAppData {
   takuBannerUnitId?: string;
   takuInterstitialUnitId?: string;
   takuSplashUnitId?: string;
+
+  // App Store Connect 数据（仅iOS）
+  appStoreConnectPrivateKey?: string;
+  appStoreConnectKeyId?: string;
+  appStoreConnectIssuerId?: string;
 
   // 海外版平台数据
   // appsFlyerAppId?: string;
