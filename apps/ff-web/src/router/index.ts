@@ -62,6 +62,16 @@ const router = createRouter({
               name: 'SdkManagement',
               component: () => import('../views/app/sdk-management/index.vue'),
             },
+            {
+              meta: {
+                title: '广告样式编辑',
+                icon: Setting,
+                showInNav: false, // 不在导航中显示，通过其他页面跳转进入
+              },
+              path: '/app/ad-style-editor',
+              name: 'AdStyleEditor',
+              component: () => import('../views/app/ad-style-editor/index.vue'),
+            },
           ],
         },
         {

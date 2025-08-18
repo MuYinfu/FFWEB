@@ -233,6 +233,9 @@ export interface ViewAppData {
   // 应用基础信息
   os?: OSType;
 
+  // 聚浪引擎数据
+  julangEngineAppId?: string;
+
   // TalkingData 数据
   talkingDataAppId?: string;
 

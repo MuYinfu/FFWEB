@@ -1,0 +1,750 @@
+<template>
+  <div class="ad-style-editor">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <h2>广告样式编辑</h2>
+    </div>
+
+    <div class="editor-content">
+      <!-- 左侧内容区 -->
+      <div class="left-content">
+        <!-- 应用信息和广告位类型 -->
+        <div class="section app-and-ad-info">
+          <div class="info-row">
+            <!-- 应用信息 -->
+            <div class="app-info-block">
+              <h3 class="block-title">应用信息</h3>
+              <div class="app-card">
+                <img :src="appInfo.logo" alt="App Logo" class="app-logo" />
+                <div class="app-details">
+                  <div class="app-name">{{ appInfo.name }}</div>
+                  <div class="app-meta">
+                    <el-tag size="small" type="info">{{
+                      appInfo.industry
+                    }}</el-tag>
+                    <el-tag size="small" type="primary">{{
+                      appInfo.os
+                    }}</el-tag>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 广告位类型 -->
+            <div class="ad-type-block">
+              <h3 class="block-title">广告位类型</h3>
+              <div class="ad-type-info">
+                <el-tag type="success" size="large">{{ adTypeLabel }}</el-tag>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 广告样式部分 -->
+      <!-- 信息流广告样式 -->
+      <AdStyleSection
+        v-if="adType === 'feed'"
+        ref="adStyleRef"
+        :app-info="appInfo"
+        :ad-type="adType"
+        @update:selected-templates="handleSelectedTemplatesUpdate"
+        @update:material-type="handleMaterialTypeUpdate"
+      />
+      
+      <!-- 开屏广告样式 -->
+      <SplashAdStyleSection
+        v-if="adType === 'splash'"
+        ref="splashAdStyleRef"
+        :app-info="appInfo"
+        :ad-type="adType"
+        @update:orientation="handleOrientationUpdate"
+        @update:config="handleSplashConfigUpdate"
+      />
+      
+      <!-- 插屏广告样式 -->
+      <InterstitialAdStyleSection
+        v-if="adType === 'interstitial'"
+        ref="interstitialAdStyleRef"
+        :app-info="appInfo"
+        :ad-type="adType"
+        @update:selected-templates="handleInterstitialTemplatesUpdate"
+        @update:material-type="handleInterstitialMaterialTypeUpdate"
+      />
+      
+      <!-- Banner广告样式 -->
+      <BannerAdStyleSection
+        v-if="adType === 'banner'"
+        ref="bannerAdStyleRef"
+        :app-info="appInfo"
+        :ad-type="adType"
+        @update:selected-sizes="handleBannerSizesUpdate"
+        @update:carousel-type="handleBannerCarouselTypeUpdate"
+      />
+      
+      <!-- 激励视频广告样式 -->
+      <RewardAdStyleSection
+        v-if="adType === 'reward'"
+        ref="rewardAdStyleRef"
+        :app-info="appInfo"
+        :ad-type="adType"
+        @update:orientation="handleRewardOrientationUpdate"
+        @update:config="handleRewardConfigUpdate"
+      />
+      </div>
+
+      <!-- 右侧预览区 -->
+      <div class="right-preview">
+        <div class="preview-container">
+          <h3 class="preview-title">广告模版预览</h3>
+          <div class="preview-content">
+            <div v-if="selectedTemplates.length === 0" class="no-preview">
+              <i class="el-icon-picture"></i>
+              <p>请选择素材模版查看预览</p>
+            </div>
+            <div v-else class="preview-list">
+              <div
+                v-for="templateId in selectedTemplates"
+                :key="templateId"
+                class="preview-item"
+              >
+                <div class="preview-template">
+                  <div
+                    class="template-preview-image"
+                    :class="getTemplatePreviewClass(templateId)"
+                  >
+                    <!-- 这里可以放置实际的模版预览图 -->
+                    <div class="preview-placeholder">
+                      {{ getTemplateById(templateId)?.name }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部操作按钮 -->
+    <div class="footer-actions">
+      <el-button @click="handleCancel">取消</el-button>
+      <el-button type="primary" @click="handleConfirm">确认</el-button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import AdStyleSection from './components/AdStyleSection.vue';
+import SplashAdStyleSection from './components/SplashAdStyleSection.vue';
+import InterstitialAdStyleSection from './components/InterstitialAdStyleSection.vue';
+import BannerAdStyleSection from './components/BannerAdStyleSection.vue';
+import RewardAdStyleSection from './components/RewardAdStyleSection.vue';
+
+// 路由相关
+const route = useRoute();
+const router = useRouter();
+
+// 应用信息
+const appInfo = ref({
+  id: '',
+  name: 'App Name1',
+  logo: '/src/assets/app-icon.png',
+  industry: '小说阅读',
+  os: 'iOS',
+});
+
+// 广告位类型
+const adType = ref('feed'); // 从路由参数获取
+const adTypeLabel = computed(() => {
+  const typeMap: Record<string, string> = {
+    feed: '信息流',
+    splash: '开屏',
+    interstitial: '插屏',
+    banner: 'Banner',
+    reward: '激励视频',
+  };
+  return typeMap[adType.value] || '未知类型';
+});
+
+// 广告样式组件引用
+const adStyleRef = ref<InstanceType<typeof AdStyleSection>>();
+const splashAdStyleRef = ref<InstanceType<typeof SplashAdStyleSection>>();
+const interstitialAdStyleRef = ref<InstanceType<typeof InterstitialAdStyleSection>>();
+const bannerAdStyleRef = ref<InstanceType<typeof BannerAdStyleSection>>();
+const rewardAdStyleRef = ref<InstanceType<typeof RewardAdStyleSection>>();
+
+// 信息流广告：选中的模版和素材类型
+const selectedTemplates = ref<string[]>([]);
+const activeMaterialType = ref('image-text');
+
+// 开屏广告：屏幕方向和配置
+const activeOrientation = ref('portrait');
+const splashAdConfig = ref<any>(null);
+
+// 插屏广告：选中的模版和素材类型
+const interstitialSelectedTemplates = ref<string[]>([]);
+const interstitialMaterialType = ref('fullscreen');
+
+// Banner广告：选中的尺寸和轮播类型
+const bannerSelectedSizes = ref<string[]>([]);
+const bannerCarouselType = ref('no');
+
+// 激励视频广告：屏幕方向和配置
+const rewardActiveOrientation = ref('portrait');
+const rewardAdConfig = ref<any>(null);
+
+// 处理选中模版更新
+const handleSelectedTemplatesUpdate = (templates: string[]) => {
+  selectedTemplates.value = templates;
+};
+
+// 处理素材类型更新
+const handleMaterialTypeUpdate = (materialType: string) => {
+  activeMaterialType.value = materialType;
+};
+
+// 处理开屏广告屏幕方向更新
+const handleOrientationUpdate = (orientation: string) => {
+  activeOrientation.value = orientation;
+};
+
+// 处理开屏广告配置更新
+const handleSplashConfigUpdate = (config: any) => {
+  splashAdConfig.value = config;
+};
+
+// 处理插屏广告模版更新
+const handleInterstitialTemplatesUpdate = (data: any) => {
+  interstitialSelectedTemplates.value = data.selectedTemplates || [];
+};
+
+// 处理插屏广告素材类型更新
+const handleInterstitialMaterialTypeUpdate = (materialType: string) => {
+  interstitialMaterialType.value = materialType;
+};
+
+// 处理Banner广告尺寸更新
+const handleBannerSizesUpdate = (sizes: string[]) => {
+  bannerSelectedSizes.value = sizes;
+};
+
+// 处理Banner广告轮播类型更新
+const handleBannerCarouselTypeUpdate = (carouselType: string) => {
+  bannerCarouselType.value = carouselType;
+};
+
+// 处理激励视频广告屏幕方向更新
+const handleRewardOrientationUpdate = (orientation: string) => {
+  rewardActiveOrientation.value = orientation;
+};
+
+// 处理激励视频广告配置更新
+const handleRewardConfigUpdate = (config: any) => {
+  rewardAdConfig.value = config;
+};
+
+// 根据ID获取模版（用于预览）
+const getTemplateById = (id: string) => {
+  // 这里可以从子组件获取模版信息，或者定义一个简单的映射
+  const templateNames: Record<string, string> = {
+    'top-text-bottom-image': '上文下图',
+    'top-image-bottom-text': '上图下文',
+    'text-overlay': '文字浮层',
+    'vertical': '竖版',
+    'left-image-right-text': '左图右文',
+    'left-text-right-image': '左文右图',
+    'three-images': '三图',
+  };
+  return { name: templateNames[id] || '未知模版' };
+};
+
+// 获取预览样式类
+const getTemplatePreviewClass = (templateId: string) => {
+  return `preview-${templateId}`;
+};
+
+// 确认操作
+const handleConfirm = () => {
+  if (adType.value === 'feed') {
+    // 信息流广告校验
+    if (selectedTemplates.value.length === 0) {
+      ElMessage.warning('请至少选择一个素材模版');
+      return;
+    }
+
+    // 从子组件获取选中的模版数据
+    const selectedTemplateData = adStyleRef.value?.getSelectedTemplateData() || [];
+
+    // 保存信息流广告数据
+    console.log('保存信息流广告样式配置:', {
+      appId: appInfo.value.id,
+      adType: adType.value,
+      materialType: activeMaterialType.value,
+      templates: selectedTemplateData,
+    });
+  } else if (adType.value === 'splash') {
+    // 开屏广告校验
+    if (!splashAdConfig.value) {
+      ElMessage.warning('请配置开屏广告样式');
+      return;
+    }
+
+    const config = splashAdConfig.value;
+    const hasValidConfig = config.portraitConfig.enabled || config.landscapeConfig.enabled;
+    
+    if (!hasValidConfig) {
+      ElMessage.warning('请至少为一个屏幕方向配置CPM底价');
+      return;
+    }
+
+    // 保存开屏广告数据
+    console.log('保存开屏广告样式配置:', {
+      appId: appInfo.value.id,
+      adType: adType.value,
+      orientation: config.orientation,
+      portraitConfig: config.portraitConfig,
+      landscapeConfig: config.landscapeConfig,
+    });
+  } else if (adType.value === 'interstitial') {
+    // 插屏广告校验
+    if (interstitialSelectedTemplates.value.length === 0) {
+      ElMessage.warning('请至少选择一个素材模版');
+      return;
+    }
+
+    // 从子组件获取选中的模版数据
+    const selectedTemplateData = interstitialAdStyleRef.value?.getSelectedTemplateData();
+    
+    if (!selectedTemplateData || !selectedTemplateData.hasSelectedTemplates) {
+      ElMessage.warning('请选择素材模版并配置CPM底价');
+      return;
+    }
+
+    // 保存插屏广告数据
+    console.log('保存插屏广告样式配置:', {
+      appId: appInfo.value.id,
+      adType: adType.value,
+      materialType: selectedTemplateData.materialType,
+      templates: selectedTemplateData.selectedTemplates,
+    });
+  } else if (adType.value === 'banner') {
+    // Banner广告校验
+    if (bannerSelectedSizes.value.length === 0) {
+      ElMessage.warning('请至少选择一个广告尺寸');
+      return;
+    }
+
+    // 从子组件获取选中的尺寸数据
+    const selectedSizeData = bannerAdStyleRef.value?.getSelectedSizeData();
+    
+    if (!selectedSizeData || !selectedSizeData.hasSelectedSizes) {
+      ElMessage.warning('请选择广告尺寸并配置CPM底价');
+      return;
+    }
+
+    // 保存Banner广告数据
+    console.log('保存Banner广告样式配置:', {
+      appId: appInfo.value.id,
+      adType: adType.value,
+      carouselType: selectedSizeData.carouselType,
+      sizes: selectedSizeData.selectedSizes,
+    });
+  } else if (adType.value === 'reward') {
+    // 激励视频广告校验
+    if (!rewardAdConfig.value) {
+      ElMessage.warning('请配置激励视频广告样式');
+      return;
+    }
+
+    const config = rewardAdConfig.value;
+    const hasValidConfig = config.portraitConfig.enabled || config.landscapeConfig.enabled;
+    
+    if (!hasValidConfig) {
+      ElMessage.warning('请至少为一个屏幕方向配置CPM底价');
+      return;
+    }
+
+    // 保存激励视频广告数据
+    console.log('保存激励视频广告样式配置:', {
+      appId: appInfo.value.id,
+      adType: adType.value,
+      orientation: config.orientation,
+      portraitConfig: config.portraitConfig,
+      landscapeConfig: config.landscapeConfig,
+    });
+  }
+
+  ElMessage.success('广告样式保存成功');
+  router.back();
+};
+
+// 取消操作
+const handleCancel = () => {
+  router.back();
+};
+
+// 初始化
+onMounted(() => {
+  // 从路由参数获取应用ID和广告位类型
+  const { appId, type } = route.query;
+  if (appId) {
+    appInfo.value.id = appId as string;
+  }
+  if (type) {
+    adType.value = type as string;
+  }
+});
+</script>
+
+<style scoped lang="scss">
+.ad-style-editor {
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+
+  .page-header {
+    padding: 16px 24px;
+    background: #ffffff;
+    border-bottom: 1px solid #e4e7ed;
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      color: #303133;
+    }
+  }
+
+  .editor-content {
+    flex: 1;
+    display: flex;
+    gap: 24px;
+    padding: 24px;
+    background: #ffffff;
+  }
+
+  .left-content {
+    flex: 1;
+    min-width: 0; // 防止flex子元素溢出
+  }
+
+  .right-preview {
+    width: 400px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+    &:not(:last-child) {
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      margin: 0 0 16px 0;
+      color: #303133;
+      font-size: 18px;
+      font-weight: 600;
+      border-bottom: 2px solid #409eff;
+      padding-bottom: 8px;
+    }
+  }
+
+  // 应用信息和广告类型横向布局
+  .app-and-ad-info {
+    .info-row {
+      display: flex;
+      gap: 24px;
+
+      .app-info-block,
+      .ad-type-block {
+        flex: 1;
+
+        .block-title {
+          margin: 0 0 16px 0;
+          color: #303133;
+          font-size: 16px;
+          font-weight: 600;
+          border-bottom: 1px solid #e4e7ed;
+          padding-bottom: 8px;
+        }
+      }
+
+      .ad-type-block {
+        .ad-type-info {
+          display: flex;
+          align-items: center;
+          min-height: 64px;
+        }
+      }
+    }
+  }
+
+  .app-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    .app-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    .app-details {
+      .app-name {
+        font-size: 18px;
+        font-weight: 600;
+        color: #303133;
+        margin-bottom: 8px;
+      }
+
+      .app-meta {
+        display: flex;
+        gap: 8px;
+      }
+    }
+  }
+
+  .ad-type-info {
+    display: flex;
+    align-items: center;
+  }
+
+  .subsection-title {
+    margin: 0 0 16px 0;
+    color: #606266;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .material-type {
+    margin-bottom: 32px;
+  }
+
+  .templates-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .template-item {
+    border: 2px solid #e4e7ed;
+    border-radius: 8px;
+    padding: 16px;
+    position: relative;
+    transition: all 0.3s;
+
+    &:hover {
+      border-color: #409eff;
+      box-shadow: 0 2px 8px rgba(64, 158, 255, 0.2);
+    }
+
+    &.selected {
+      border-color: #409eff;
+      background: #f0f9ff;
+
+      .template-preview {
+        .template-icon {
+          background: #409eff;
+          color: white;
+        }
+      }
+    }
+
+    .template-checkbox {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 1;
+    }
+  }
+
+  .template-preview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+
+    .template-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      background: #f5f7fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #909399;
+      transition: all 0.3s;
+    }
+
+    .template-name {
+      font-size: 16px;
+      font-weight: 500;
+      color: #303133;
+    }
+  }
+
+  .template-details {
+    border-top: 1px solid #e4e7ed;
+    padding-top: 12px;
+
+    .template-id {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+
+      .label {
+        color: #606266;
+        font-size: 14px;
+      }
+
+      .id-text {
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        color: #409eff;
+        background: #f0f9ff;
+        padding: 2px 6px;
+        border-radius: 4px;
+        flex: 1;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .copy-btn {
+        font-size: 12px;
+      }
+    }
+
+    .cpm-price {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+
+      .label {
+        color: #606266;
+        font-size: 14px;
+        min-width: 80px;
+      }
+
+      .price-input {
+        width: 120px;
+      }
+
+      .unit {
+        color: #909399;
+        font-size: 14px;
+      }
+    }
+
+    .template-specs {
+      .spec-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        font-size: 12px;
+
+        .spec-label {
+          color: #909399;
+        }
+
+        .spec-value {
+          color: #606266;
+          font-family: 'Courier New', monospace;
+        }
+      }
+    }
+  }
+
+  .cmp-tip {
+    margin-top: 16px;
+  }
+
+  .preview-container {
+    background: white;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+
+    .preview-title {
+      margin: 0 0 16px 0;
+      color: #303133;
+      font-size: 18px;
+      font-weight: 600;
+      border-bottom: 2px solid #67c23a;
+      padding-bottom: 8px;
+    }
+
+    .no-preview {
+      text-align: center;
+      padding: 40px 20px;
+      color: #909399;
+
+      i {
+        font-size: 48px;
+        margin-bottom: 16px;
+        display: block;
+      }
+    }
+
+    .preview-content {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .preview-list {
+      .preview-item {
+        margin-bottom: 16px;
+
+        .template-preview-image {
+          width: 100%;
+          height: 200px;
+          border: 2px dashed #e4e7ed;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #fafafa;
+
+          .preview-placeholder {
+            color: #909399;
+            font-size: 14px;
+          }
+        }
+      }
+    }
+  }
+
+  .footer-actions {
+    padding: 16px 24px;
+    background: #ffffff;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    border-top: 1px solid #e4e7ed;
+  }
+}
+</style>

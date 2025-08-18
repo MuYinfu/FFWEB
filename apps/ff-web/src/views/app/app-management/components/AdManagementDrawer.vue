@@ -363,28 +363,67 @@ const initSortable = () => {
       if (container && container.children.length > 0) {
         try {
           sortableInstances[moduleType] = new Sortable(container, {
-            animation: 150,
+            animation: 300,
             ghostClass: 'sortable-ghost',
             chosenClass: 'sortable-chosen',
             dragClass: 'sortable-drag',
             filter: '.el-select, .el-button, .el-input',
             preventOnFilter: false,
             onStart: (evt) => {
-              if (evt.item) {
-                evt.item.style.opacity = '0.8';
+              // 添加拖拽激活状态
+              container.classList.add('sortable-active');
+              
+              // 为所有广告项添加置灰效果
+              const allItems = container.querySelectorAll('.ad-item');
+              allItems.forEach((item, index) => {
+                if (index !== evt.oldIndex) {
+                  item.classList.add('sortable-inactive');
+                }
+              });
+            },
+            onMove: (evt) => {
+              // 高亮交换目标
+              const allItems = container.querySelectorAll('.ad-item');
+              allItems.forEach(item => item.classList.remove('sortable-over'));
+              
+              if (evt.related && evt.related.classList.contains('ad-item')) {
+                evt.related.classList.add('sortable-over');
               }
             },
             onEnd: (evt) => {
               const { oldIndex, newIndex } = evt;
-              if (evt.item) {
-                evt.item.style.opacity = '1';
-              }
+              
+              // 移除拖拽状态
+              container.classList.remove('sortable-active');
+              
+              // 移除所有状态类
+              const allItems = container.querySelectorAll('.ad-item');
+              allItems.forEach(item => {
+                item.classList.remove('sortable-inactive', 'sortable-over');
+                item.classList.add('sortable-restore');
+              });
+              
+              // 清理恢复动画类
+              setTimeout(() => {
+                allItems.forEach(item => {
+                  item.classList.remove('sortable-restore');
+                });
+              }, 500);
               
               if (oldIndex !== undefined && newIndex !== undefined && oldIndex !== newIndex) {
                 const moduleData = adConfig[moduleType];
                 const [movedItem] = moduleData.splice(oldIndex, 1);
                 moduleData.splice(newIndex, 0, movedItem);
-                ElMessage.success(`${moduleType}排序已更新`);
+                
+                // 显示成功消息
+                const moduleNames = {
+                  feed: '信息流',
+                  interstitial: '插屏',
+                  splash: '开屏',
+                  banner: 'Banner',
+                  reward: '激励视频'
+                };
+                ElMessage.success(`${moduleNames[moduleType]}广告排序已更新`);
               }
             }
           });
@@ -679,30 +718,236 @@ const handleConfirm = () => {
   background: $bg-white;
 }
 
-// 拖拽样式
+// 拖拽样式优化 - 增强交换效果
 .sortable-ghost {
   opacity: 0.4;
-  background: $bg-light;
-  border: 2px dashed $color-primary;
+  background: linear-gradient(135deg, rgba(64, 158, 255, 0.15), rgba(64, 158, 255, 0.25));
+  border: 3px dashed $color-primary;
+  border-radius: $border-radius;
+  transform: scale(0.98);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: ghostPulse 1s infinite alternate;
+  
+  &::before {
+    content: '↓ 放置到此处 ↓';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: $color-primary;
+    font-size: $font-size-medium;
+    font-weight: 700;
+    pointer-events: none;
+    text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
+  }
 }
 
 .sortable-chosen {
-  background: $bg-light;
-  border-color: $color-primary !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  opacity: 0.6 !important;
+  background: rgba(200, 200, 200, 0.3) !important;
+  border: 2px solid #999 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transform: scale(0.95);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: grabbing !important;
+  z-index: 1000;
+  filter: grayscale(0.7);
+  
+  .ad-name {
+    color: #666 !important;
+    font-weight: 500;
+  }
+  
+  .ad-request, .ad-actions {
+    opacity: 0.5;
+  }
 }
 
 .sortable-drag {
   opacity: 0.8;
-  transform: rotate(5deg);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: rotate(2deg) scale(1.05);
+  box-shadow: 0 16px 40px rgba(64, 158, 255, 0.4), 0 8px 20px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(64, 158, 255, 0.1));
+  border: 3px solid $color-primary;
+  transition: all 0.2s ease;
+  z-index: 1001;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    right: -5px;
+    bottom: -5px;
+    background: linear-gradient(45deg, $color-primary, rgba(64, 158, 255, 0.6));
+    border-radius: $border-radius;
+    z-index: -1;
+    animation: dragGlow 0.8s infinite alternate;
+  }
 }
 
 .sortable-fallback {
-  opacity: 0.8;
-  background: $bg-white;
-  border: 2px solid $color-primary;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transform: rotate(2deg);
+  opacity: 0.9;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(64, 158, 255, 0.08));
+  border: 3px solid $color-primary;
+  box-shadow: 0 20px 50px rgba(64, 158, 255, 0.6), 0 10px 25px rgba(0, 0, 0, 0.2);
+  transform: rotate(1deg) scale(1.08);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 1002;
+}
+
+// 拖拽时的额外视觉效果
+.ad-item {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  
+  &:hover:not(.sortable-chosen):not(.sortable-ghost) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  }
+  
+  // 拖拽过程中其他元素置灰
+   .ad-list.sortable-active & {
+     &:not(.sortable-chosen):not(.sortable-ghost) {
+       opacity: 0.4;
+       filter: grayscale(0.8);
+       transform: scale(0.98);
+       transition: all 0.3s ease;
+     }
+   }
+   
+   // 非活动状态（置灰）
+   &.sortable-inactive {
+     opacity: 0.3 !important;
+     filter: grayscale(1) !important;
+     transform: scale(0.96) !important;
+     transition: all 0.3s ease !important;
+     
+     .ad-name {
+       color: #999 !important;
+     }
+     
+     .ad-request, .ad-actions {
+       opacity: 0.3 !important;
+     }
+   }
+  
+  // 交换目标高亮
+  &.sortable-over {
+    background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 193, 7, 0.2)) !important;
+    border: 2px solid #ffc107 !important;
+    transform: scale(1.02) !important;
+    box-shadow: 0 8px 20px rgba(255, 193, 7, 0.3) !important;
+    
+    .ad-name {
+      color: #f57c00 !important;
+      font-weight: 700;
+    }
+  }
+}
+
+// 拖拽动画效果
+@keyframes ghostPulse {
+  0% {
+    border-color: $color-primary;
+    background: linear-gradient(135deg, rgba(64, 158, 255, 0.15), rgba(64, 158, 255, 0.25));
+  }
+  100% {
+    border-color: rgba(64, 158, 255, 0.8);
+    background: linear-gradient(135deg, rgba(64, 158, 255, 0.25), rgba(64, 158, 255, 0.35));
+  }
+}
+
+@keyframes dragGlow {
+  0% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.6;
+    transform: scale(1.02);
+  }
+}
+
+// 拖拽区域指示器和状态管理
+.ad-list {
+  position: relative;
+  transition: all 0.3s ease;
+  
+  // 拖拽激活状态
+  &.sortable-active {
+    &::before {
+      content: '正在拖拽排序中...';
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(64, 158, 255, 0.9);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: $font-size-small;
+      font-weight: 600;
+      z-index: 1003;
+      animation: slideDown 0.3s ease;
+    }
+  }
+  
+  &.sortable-drag-over {
+    &::after {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      background: linear-gradient(135deg, rgba(64, 158, 255, 0.08), rgba(64, 158, 255, 0.15));
+      border: 3px dashed $color-primary;
+      border-radius: $border-radius;
+      pointer-events: none;
+      z-index: 1;
+      animation: borderPulse 1s infinite;
+    }
+  }
+}
+
+// 拖拽完成恢复动画
+.ad-item.sortable-restore {
+  animation: restoreItem 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes slideDown {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes borderPulse {
+  0%, 100% {
+    border-color: $color-primary;
+    opacity: 0.6;
+  }
+  50% {
+    border-color: rgba(64, 158, 255, 0.8);
+    opacity: 1;
+  }
+}
+
+@keyframes restoreItem {
+  0% {
+    opacity: 0.4;
+    filter: grayscale(0.8);
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    filter: grayscale(0);
+    transform: scale(1);
+  }
 }
 </style>

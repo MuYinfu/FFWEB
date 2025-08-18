@@ -147,6 +147,9 @@ const fetchAppDetails = async (appId: string) => {
       // 应用基础信息（从props.appId或其他方式获取）
       os: OSType.IOS, // 模拟数据，实际应从API获取
 
+      // 聚浪引擎数据
+      julangEngineAppId: 'JL2024001',
+
       // TalkingData 数据
       talkingDataAppId: '3E2F2...',
 
@@ -226,6 +229,18 @@ const openUpdateDialog = (platformId: string, platformName: string, fieldKey: st
 
 // 基础平台配置模板
 const basePlatformConfigs: PlatformConfig[] = [
+  {
+    id: 'julangEngine',
+    name: '聚浪引擎',
+    region: [RegionTab.CHINA, RegionTab.OVERSEAS],
+    fields: [
+      {
+        key: 'appId',
+        label: 'App ID',
+        value: '',
+      },
+    ],
+  },
   {
     id: ' adjust',
     name: 'Adjust',
@@ -342,6 +357,9 @@ const getFieldValue = (platformId: string, fieldKey: string): string => {
 
   // 根据平台ID和字段key从appData中获取对应的值
   switch (platformId) {
+    case 'julangEngine':
+      if (fieldKey === 'appId') return appData.value.julangEngineAppId || '';
+      break;
     case 'appStoreConnect':
       if (fieldKey === 'privateKey') return appData.value.appStoreConnectPrivateKey || '';
       if (fieldKey === 'keyId') return appData.value.appStoreConnectKeyId || '';

@@ -197,11 +197,18 @@
       @confirm="handleVerifyAppConfirm"
     />
 
-    <!-- 广告管理抽屉 -->
+    <!-- 内部广告管理抽屉 -->
     <AdManagementDrawer
       v-model="adManagementDrawerVisible"
       :appId="selectedAppId"
       @confirm="handleAdManagementConfirm"
+    />
+    
+    <!-- 外部广告管理抽屉 -->
+    <ExternalAdManagementDrawer
+      v-model="externalAdManagementDrawerVisible"
+      :appId="selectedAppId"
+      @confirm="handleExternalAdManagementConfirm"
     />
   </div>
 </template>
@@ -214,6 +221,7 @@ import ViewAppDrawer from './components/ViewAppDrawer.vue';
 import InputAppDrawer from './components/InputAppDrawer.vue';
 import VerifyAppDrawer from './components/VerifyAppDrawer.vue';
 import AdManagementDrawer from './components/AdManagementDrawer.vue';
+import ExternalAdManagementDrawer from './components/ExternalAdManagementDrawer.vue';
 // import { useUserStore } from '@ai/store/src/modules/user';
 
 // 导入图片
@@ -232,6 +240,8 @@ import type {
 
 // const userStore = useUserStore();
 const isKf = true;
+// 用户权限类型：internal(内部) | external(外部)
+const userType = ref<'internal' | 'external'>('external'); // 默认外部用户，可根据实际权限设置
 const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
 const pageSize = ref(10);
@@ -241,6 +251,7 @@ const viewAppDrawerVisible = ref(false);
 const inputAppDrawerVisible = ref(false);
 const verifyAppDrawerVisible = ref(false);
 const adManagementDrawerVisible = ref(false);
+const externalAdManagementDrawerVisible = ref(false);
 const selectedAppId = ref<string>('');
 const selectedApp = ref<App | undefined>();
 
@@ -392,7 +403,13 @@ const handleVerifyAppConfirm = (formData: VerifyAppFormData) => {
 const openAdManagement = (app: App) => {
   selectedAppId.value = app.id;
   selectedApp.value = app;
-  adManagementDrawerVisible.value = true;
+  
+  // 根据用户权限类型打开对应的抽屉
+  if (userType.value === 'internal') {
+    adManagementDrawerVisible.value = true;
+  } else {
+    externalAdManagementDrawerVisible.value = true;
+  }
 };
 
 // 处理广告管理确认
@@ -402,6 +419,15 @@ const handleAdManagementConfirm = (adConfigData: any) => {
   ElMessage.success('广告配置保存成功');
   // 可以调用API保存数据
   // saveAdConfig(selectedAppId.value, adConfigData);
+};
+
+// 处理外部广告管理确认
+const handleExternalAdManagementConfirm = (data: any) => {
+  // 这里可以调用API保存外部广告配置信息
+  console.log('保存外部广告配置信息:', data);
+  ElMessage.success('广告位创建成功');
+  // 可以调用API保存数据
+  // saveExternalAdConfig(selectedAppId.value, data);
 };
 
 onMounted(() => {
