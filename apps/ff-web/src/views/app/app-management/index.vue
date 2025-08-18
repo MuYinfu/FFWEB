@@ -146,6 +146,8 @@
                   @click="ipaUp(row)"
                   >apk上传</el-button
                 >
+
+                <el-button link size="small" @click="openAdManagement(row)">广告管理</el-button>
               </div>
             </template>
           </el-table-column>
@@ -194,6 +196,13 @@
       :appData="selectedApp"
       @confirm="handleVerifyAppConfirm"
     />
+
+    <!-- 广告管理抽屉 -->
+    <AdManagementDrawer
+      v-model="adManagementDrawerVisible"
+      :appId="selectedAppId"
+      @confirm="handleAdManagementConfirm"
+    />
   </div>
 </template>
 
@@ -204,6 +213,7 @@ import CreateAppDrawer from './components/CreateAppDrawer.vue';
 import ViewAppDrawer from './components/ViewAppDrawer.vue';
 import InputAppDrawer from './components/InputAppDrawer.vue';
 import VerifyAppDrawer from './components/VerifyAppDrawer.vue';
+import AdManagementDrawer from './components/AdManagementDrawer.vue';
 // import { useUserStore } from '@ai/store/src/modules/user';
 
 // 导入图片
@@ -230,6 +240,7 @@ const createAppDrawerVisible = ref(false);
 const viewAppDrawerVisible = ref(false);
 const inputAppDrawerVisible = ref(false);
 const verifyAppDrawerVisible = ref(false);
+const adManagementDrawerVisible = ref(false);
 const selectedAppId = ref<string>('');
 const selectedApp = ref<App | undefined>();
 
@@ -375,6 +386,22 @@ const handleVerifyAppConfirm = (formData: VerifyAppFormData) => {
   ElMessage.success('应用验证信息保存成功');
   // 可以调用API保存数据
   // saveVerifyInfo(selectedAppId.value, formData);
+};
+
+// 打开广告管理抽屉
+const openAdManagement = (app: App) => {
+  selectedAppId.value = app.id;
+  selectedApp.value = app;
+  adManagementDrawerVisible.value = true;
+};
+
+// 处理广告管理确认
+const handleAdManagementConfirm = (adConfigData: any) => {
+  // 这里可以调用API保存广告配置信息
+  console.log('保存广告配置信息:', adConfigData);
+  ElMessage.success('广告配置保存成功');
+  // 可以调用API保存数据
+  // saveAdConfig(selectedAppId.value, adConfigData);
 };
 
 onMounted(() => {
