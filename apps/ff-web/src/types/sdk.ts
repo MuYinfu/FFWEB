@@ -57,6 +57,7 @@ export interface CreateSDKFormData {
   description?: string;
   file?: File;
   fileName?: string;
+  fileUrl?: string;
 }
 
 // 分页信息接口

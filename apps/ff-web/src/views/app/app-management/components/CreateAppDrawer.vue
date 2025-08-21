@@ -43,12 +43,16 @@
               class="icon-uploader"
               :show-file-list="false"
               :before-upload="beforeIconUpload"
-              :on-success="handleIconSuccess"
-              :on-error="handleIconError"
+              :on-change="handleIconChange"
               action="#"
               :auto-upload="false"
+              :disabled="iconUploading"
             >
-              <div v-if="formData.icon" class="icon-preview">
+              <div v-if="iconUploading" class="icon-uploading">
+                <el-icon class="is-loading"><Loading /></el-icon>
+                <div class="upload-text">上传中...</div>
+              </div>
+              <div v-else-if="formData.icon" class="icon-preview">
                 <img :src="formData.icon" alt="应用图标" />
                 <div class="icon-overlay">
                   <el-icon><Edit /></el-icon>
@@ -367,7 +371,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Plus, Edit, Close, QuestionFilled } from '@element-plus/icons-vue';
+import { Plus, Edit, Close, QuestionFilled, Loading } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules, UploadProps } from 'element-plus';
 import {
   AppType,
@@ -375,6 +379,7 @@ import {
   RegionTab,
   type CreateAppFormData,
 } from '@/types/app';
+import { uploadSdkFile } from '@/api/sdk';
 
 interface Props {
   modelValue: boolean;
@@ -392,6 +397,7 @@ const emit = defineEmits<Emits>();
 const formRef = ref<FormInstance>();
 const uploadRef = ref();
 const submitting = ref(false);
+const iconUploading = ref(false);
 
 // 表单数据
 const formData = reactive<CreateAppFormData>({
@@ -563,25 +569,28 @@ const beforeIconUpload: UploadProps['beforeUpload'] = (file) => {
     return false;
   }
 
-  // 模拟上传，实际项目中应该上传到服务器
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    formData.icon = e.target?.result as string;
-  };
-  reader.readAsDataURL(file);
-
-  return false; // 阻止自动上传
+  return true; // 允许文件选择
 };
 
-// 图标上传成功
-const handleIconSuccess = () => {
-  ElMessage.success('图标上传成功');
+// 处理文件选择变化
+const handleIconChange = async (file: any) => {
+  if (!file.raw) return;
+  
+  // 开始上传图标
+  iconUploading.value = true;
+  try {
+    const response = await uploadSdkFile(file.raw);
+    formData.icon = response.url;
+    ElMessage.success('图标上传成功');
+  } catch (error) {
+    console.error('图标上传失败:', error);
+    ElMessage.error('图标上传失败，请重试');
+  } finally {
+    iconUploading.value = false;
+  }
 };
 
-// 图标上传失败
-const handleIconError = () => {
-  ElMessage.error('图标上传失败');
-};
+
 
 // 地区变化处理
 const handleRegionChange = () => {
@@ -850,6 +859,24 @@ watch(
   color: $text-light;
 
   .icon-plus {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+
+  .upload-text {
+    font-size: 12px;
+  }
+}
+
+.icon-uploading {
+  width: 80px;
+  height: 80px;
+  @include flex-center-all;
+  flex-direction: column;
+  color: $primary-color;
+  background-color: #f5f7fa;
+
+  .el-icon {
     font-size: 24px;
     margin-bottom: 8px;
   }

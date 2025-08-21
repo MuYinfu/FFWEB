@@ -33,7 +33,6 @@ const http = createRequest({
       // 例如：添加其他认证相关的header
       // config.headers['X-Client-Version'] = '1.0.0';
     }
-    console.log('Token设置:', config.headers.Authorization);
     return config;
   },
 
@@ -57,20 +56,35 @@ const http = createRequest({
 
   // 响应成功时的回调（可以添加全局的成功处理逻辑）
   onResponseSuccess: <T>(
-    response: AxiosResponse<ResponseData<T>>
-  ): T | undefined => {
+    response: AxiosResponse<ResponseData<T> | any>
+  ): T | any | undefined => {
     // 可以在这里添加全局的响应处理逻辑
     // 例如：记录日志、统计等
-    console.log('请求成功:', response.config.url);
+    console.log('请求成功:', response.config);
     console.log('响应数据:', response);
+
+    // 处理blob类型响应（文件下载）
+    if (response.status === 200 && response.config.responseType === 'blob') {
+      return response.data as any;
+    }
+
+    // 处理普通JSON响应
     if (
       response.status === 200 &&
+      response.data &&
+      typeof response.data === 'object' &&
+      'code' in response.data &&
       (response.data.code === 200 || response.data.code === 0)
     ) {
-      return response.data.data;
-    } else {
-      ElMessage.error(response.data.message);
+      return (response.data as ResponseData<T>).data;
+    } else if (
+      response.data &&
+      typeof response.data === 'object' &&
+      'message' in response.data
+    ) {
+      ElMessage.error((response.data as ResponseData<T>).message);
     }
+
     // 返回undefined表示使用默认处理
     return undefined;
   },

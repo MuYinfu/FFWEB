@@ -60,9 +60,7 @@
         <el-button type="primary" @click="openCreateAppDrawer"
           >新建应用</el-button
         >
-        <el-button type="primary" @click="openCreateAppDrawer"
-          >信息下载</el-button
-        >
+        <el-button type="primary" @click="downloadAppList">信息下载</el-button>
       </div>
     </div>
 
@@ -224,7 +222,8 @@ import InputAppDrawer from './components/InputAppDrawer.vue';
 import VerifyAppDrawer from './components/VerifyAppDrawer.vue';
 import AdManagementDrawer from './components/AdManagementDrawer.vue';
 import ExternalAdManagementDrawer from './components/ExternalAdManagementDrawer.vue';
-import { getAppList } from '@/api/app';
+import { getAppList, downloadApp } from '@/api/app';
+import { handleDownloadResponse } from '@/utils/download';
 // import { useUserStore } from '@ai/store/src/modules/user';
 
 import { AppType, OSType, RegionTab } from '@/types/app';
@@ -376,6 +375,21 @@ const handleCurrentChange = (page: number) => {
 // 打开新建应用抽屉
 const openCreateAppDrawer = () => {
   createAppDrawerVisible.value = true;
+};
+
+// 下载应用列表
+const downloadAppList = () => {
+  downloadApp({
+    app_incr_ids: [11],
+  })
+    .then((res) => {
+      // 使用通用下载方法处理文件流
+      handleDownloadResponse(res, 'app_download', 'zip');
+    })
+    .catch((error) => {
+      console.error('下载失败:', error);
+      ElMessage.error('下载失败，请重试');
+    });
 };
 
 // 处理创建应用成功
