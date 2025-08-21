@@ -117,7 +117,7 @@ const props = defineProps<Props>();
 // Emits
 const emit = defineEmits<{
   'update:orientation': [orientation: string];
-  'update:config': [config: any];
+  'update:config': [config: Record<string, unknown>];
 }>();
 
 // 响应式数据
@@ -155,7 +155,7 @@ const copyTemplateId = async (templateId: string) => {
 };
 
 // 处理屏幕方向切换
-const handleOrientationChange = (tab: any) => {
+const handleOrientationChange = (tab: { name: string }) => {
   activeOrientation.value = tab.name;
   emit('update:orientation', tab.name);
 };

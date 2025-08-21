@@ -247,16 +247,30 @@ const handleConfigPage = () => {
 
 // 查看详情抽屉相关
 const drawerVisible = ref(false);
-const selectedPageData = ref(null);
+interface PageData {
+  id: string;
+  columnName: string;
+  brandName: string;
+  brandSort: number;
+  startTime: string;
+  endTime: string;
+  isOnline: boolean;
+  titleText?: string;
+  buttonText?: string;
+  jumpUrl?: string;
+  pageUrl?: string;
+}
+
+const selectedPageData = ref<PageData | null>(null);
 
 // 查看详情
-const handleViewDetail = (row: any) => {
+const handleViewDetail = (row: PageData) => {
   selectedPageData.value = row;
   drawerVisible.value = true;
 };
 
 // 处理页面更新
-const handlePageUpdate = (updateData: any) => {
+const handlePageUpdate = (updateData: Partial<PageData>) => {
   const targetItem = pageList.value.find((item) => item.id === updateData.id);
   if (targetItem) {
     Object.assign(targetItem, updateData);

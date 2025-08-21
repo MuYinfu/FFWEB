@@ -73,17 +73,21 @@
             <template #default="{ row }">
               <div class="app-info">
                 <div class="app-icon">
-                  <img :src="row.icon" :alt="row.name" />
+                  <img :src="row.image_url" :alt="row.app_name" />
                 </div>
-                <div class="app-name">{{ row.name }}</div>
+                <div class="app-name">{{ row.app_name }}</div>
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="type" label="应用类型" min-width="100" />
-          <el-table-column prop="os" label="OS" min-width="100" />
+          <el-table-column prop="app_type" label="应用类型" min-width="100" />
+          <el-table-column prop="os" label="OS" min-width="100">
+            <template #default="{ row }">
+              {{ row.os === 1 ? 'iOS' : 'Android' }}
+            </template>
+          </el-table-column>
           <el-table-column label="包名" min-width="120">
             <template #default="{ row }">
-              {{ row.packageName || '-' }}
+              {{ row.package_name || '-' }}
             </template>
           </el-table-column>
           <el-table-column prop="id" label="应用ID" min-width="120">
@@ -214,7 +218,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateAppDrawer from './components/CreateAppDrawer.vue';
 import ViewAppDrawer from './components/ViewAppDrawer.vue';
@@ -222,13 +226,12 @@ import InputAppDrawer from './components/InputAppDrawer.vue';
 import VerifyAppDrawer from './components/VerifyAppDrawer.vue';
 import AdManagementDrawer from './components/AdManagementDrawer.vue';
 import ExternalAdManagementDrawer from './components/ExternalAdManagementDrawer.vue';
-import { getAppList, downloadApp } from '@/api/app';
+import { getAppList, downloadApp, createApp } from '@/api/app';
 import { handleDownloadResponse } from '@/utils/download';
 // import { useUserStore } from '@ai/store/src/modules/user';
 
 import { AppType, OSType, RegionTab } from '@/types/app';
 import type {
-  App,
   AppSearchForm,
   CreateAppFormData,
   AppIdFormData,
@@ -336,8 +339,6 @@ const verifyApp = (app: AppDetail) => {
 };
 
 const deleteApp = (app: AppDetail) => {
-  // ElMessage.warning(`删除应用: ${app.app_name}`);
-
   ElMessageBox.confirm(
     `确定删除应用: ${app.app_name} 吗？删除后，平台将不再记录该应用相关。历史数据将会保留，如需查看历史数据，请联系平台管理员。"`,
     '应用删除',
@@ -348,7 +349,15 @@ const deleteApp = (app: AppDetail) => {
       cancelButtonText: '取消',
     }
   ).then(() => {
-    ElMessage.success(`删除应用: ${app.app_name}`);
+    createApp({
+      app: {
+        id: app.id,
+        is_delete: 1,
+      },
+    }).then(() => {
+      ElMessage.success(`删除应用: ${app.app_name}`);
+      fetchAppList();
+    });
   });
 };
 
@@ -431,7 +440,7 @@ const openAdManagement = (app: AppDetail) => {
 };
 
 // 处理广告管理确认
-const handleAdManagementConfirm = (adConfigData: any) => {
+const handleAdManagementConfirm = (adConfigData: { feed: { id: string; name: string; request: string; }[]; interstitial: { id: string; name: string; request: string; }[]; splash: { id: string; name: string; request: string; }[]; banner: { id: string; name: string; request: string; }[]; reward: { id: string; name: string; request: string; }[]; }) => {
   // 这里可以调用API保存广告配置信息
   console.log('保存广告配置信息:', adConfigData);
   ElMessage.success('广告配置保存成功');
@@ -440,7 +449,7 @@ const handleAdManagementConfirm = (adConfigData: any) => {
 };
 
 // 处理外部广告管理确认
-const handleExternalAdManagementConfirm = (data: any) => {
+const handleExternalAdManagementConfirm = (data: Record<string, unknown>) => {
   // 这里可以调用API保存外部广告配置信息
   console.log('保存外部广告配置信息:', data);
   ElMessage.success('广告位创建成功');

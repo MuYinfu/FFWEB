@@ -56,7 +56,7 @@ export function downloadFile(
  * @param fileExtension 文件扩展名
  */
 export function handleDownloadResponse(
-  response: any,
+  response: unknown,
   fileName?: string,
   fileExtension?: string
 ): void {

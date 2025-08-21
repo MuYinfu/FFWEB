@@ -4,8 +4,8 @@ import type { LoginRequest, LoginResponse } from '@/types/user';
 /**
  * 用户登录
  */
-export async function login(data: LoginRequest): Promise<LoginResponse> {
-  return await http.post<LoginResponse>('/api/v1/login', data);
+export function login(data: LoginRequest): Promise<LoginResponse> {
+  return http.post<LoginResponse>('/api/v1/login', data);
 }
 
 // 注意：登出功能已移至客户端实现，只需清空本地状态即可

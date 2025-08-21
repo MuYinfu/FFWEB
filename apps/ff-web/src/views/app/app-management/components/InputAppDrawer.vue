@@ -62,7 +62,7 @@
             <template v-else>
               <el-input
                 v-if="editingFields[field.editingKey]"
-                :ref="(el: any) => setInputRef(field.editingKey, el)"
+                :ref="(el: unknown) => setInputRef(field.editingKey, el)"
                 :model-value="getFieldValue(platform.id, field.key)"
                 :placeholder="field.placeholder"
                 :maxlength="field.maxlength"
@@ -99,7 +99,7 @@
                 </template>
                 <el-input
                   v-else
-                  :ref="(el: any) => setInputRef(field.editingKey, el)"
+                  :ref="(el: unknown) => setInputRef(field.editingKey, el)"
                   :model-value="getFieldValue(platform.id, field.key)"
                   :placeholder="field.placeholder"
                   :maxlength="field.maxlength"

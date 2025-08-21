@@ -56,8 +56,8 @@ const http = createRequest({
 
   // 响应成功时的回调（可以添加全局的成功处理逻辑）
   onResponseSuccess: <T>(
-    response: AxiosResponse<ResponseData<T> | any>
-  ): T | any | undefined => {
+    response: AxiosResponse<ResponseData<T>>
+  ): T | undefined => {
     // 可以在这里添加全局的响应处理逻辑
     // 例如：记录日志、统计等
     console.log('请求成功:', response.config);
@@ -65,7 +65,8 @@ const http = createRequest({
 
     // 处理blob类型响应（文件下载）
     if (response.status === 200 && response.config.responseType === 'blob') {
-      return response.data as any;
+      // 对于blob类型，直接返回undefined让默认处理器处理
+      return undefined;
     }
 
     // 处理普通JSON响应
@@ -92,15 +93,15 @@ const http = createRequest({
   // 自定义错误处理
   onResponseError: (error: unknown) => {
     // 处理401未授权错误
-    // if (error && typeof error === 'object' && 'response' in error) {
-    //   const axiosError = error as { response?: { status?: number } };
-    //   if (axiosError.response?.status === 401) {
-    //     // 清除登录状态
-    //     authManager.clearLoginState();
-    //     // 重定向到登录页
-    //     router.push('/login');
-    //   }
-    // }
+    if (error && typeof error === 'object' && 'response' in error) {
+      const axiosError = error as { response?: { status?: number } };
+      if (axiosError.response?.status === 401) {
+        // 清除登录状态
+        authManager.clearLoginState();
+        // 重定向到登录页
+        router.push('/login');
+      }
+    }
     return Promise.reject(error);
   },
 });

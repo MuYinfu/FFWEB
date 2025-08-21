@@ -446,7 +446,7 @@ const handleBrandChange = (brandId: string) => {
   }
 }
 
-const handleRegionChange = (value: string | string[], selectedItems: any[]) => {
+const handleRegionChange = (value: string | string[], selectedItems: { label: string; value: string; level: number; }[]) => {
   const values = Array.isArray(value) ? value : [value]
   selectedRegions.value = values
   formData.regionTarget.regions = values

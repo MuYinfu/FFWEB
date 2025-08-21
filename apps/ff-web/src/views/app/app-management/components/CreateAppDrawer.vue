@@ -371,15 +371,23 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Plus, Edit, Close, QuestionFilled, Loading } from '@element-plus/icons-vue';
+import {
+  Plus,
+  Edit,
+  Close,
+  QuestionFilled,
+  Loading,
+} from '@element-plus/icons-vue';
 import type { FormInstance, FormRules, UploadProps } from 'element-plus';
 import {
   AppType,
   OSType,
   RegionTab,
   type CreateAppFormData,
+  type CreateAppRequest,
 } from '@/types/app';
 import { uploadSdkFile } from '@/api/sdk';
+import { createApp } from '@/api/app';
 
 interface Props {
   modelValue: boolean;
@@ -573,9 +581,9 @@ const beforeIconUpload: UploadProps['beforeUpload'] = (file) => {
 };
 
 // 处理文件选择变化
-const handleIconChange = async (file: any) => {
+const handleIconChange = async (file: { raw?: File }) => {
   if (!file.raw) return;
-  
+
   // 开始上传图标
   iconUploading.value = true;
   try {
@@ -589,8 +597,6 @@ const handleIconChange = async (file: any) => {
     iconUploading.value = false;
   }
 };
-
-
 
 // 地区变化处理
 const handleRegionChange = () => {
@@ -691,24 +697,65 @@ const handleClose = () => {
 };
 
 // 提交表单
-const handleSubmit = async () => {
+const handleSubmit = () => {
   if (!formRef.value) return;
 
-  try {
-    await formRef.value.validate();
+  formRef.value.validate((val) => {
+    if (val) {
+      submitting.value = true;
 
-    submitting.value = true;
+      // 构造API请求数据
+      const requestData: CreateAppRequest = {
+        app: {
+          app_name: formData.appName,
+          package_name: formData.packageName || '',
+          region: formData.region === RegionTab.CHINA ? '中国' : '海外',
+          os: formData.os === OSType.IOS ? 1 : 2,
+          app_type: formData.appType,
+          online_status: getOnlineStatus(),
+          image_url: formData.icon || '',
+          currency_symbol: formData.currency || '',
+          channnel_name: formData.channelName || '',
+        },
+      };
 
-    // 模拟API调用
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+      // 调用创建应用API
+      createApp(requestData)
+        .then(() => {
+          emit('success', { ...formData });
+          handleClose();
+        })
+        .finally(() => {
+          submitting.value = false;
+        });
+    }
+  });
+};
 
-    ElMessage.success('应用创建成功');
-    emit('success', { ...formData });
-    handleClose();
-  } catch (error) {
-    console.error('表单验证失败:', error);
-  } finally {
-    submitting.value = false;
+// 获取上线状态
+const getOnlineStatus = (): number => {
+  if (formData.os === OSType.IOS) {
+    switch (formData.iosStatus) {
+      case 'published':
+        return 1; // 已上线
+      case 'pending':
+        return 2; // 待审核
+      case 'unpublished':
+        return 3; // 未发布
+      default:
+        return 2;
+    }
+  } else {
+    switch (formData.androidStatus) {
+      case 'published':
+        return 1; // 已上线
+      case 'pending':
+        return 2; // 待审核
+      case 'unpublished':
+        return 3; // 未发布
+      default:
+        return 2;
+    }
   }
 };
 

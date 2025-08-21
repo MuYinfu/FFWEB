@@ -413,30 +413,36 @@ const cascadeData = [
 ]
 
 // 响应式数据
+interface SelectedItem {
+  label: string;
+  value: string;
+  level: number;
+}
+
 const multiSelectValue = ref<string[]>([])
-const multiSelectItems = ref<any[]>([])
+const multiSelectItems = ref<SelectedItem[]>([])
 const multiSelectValueNoSearch = ref<string[]>([])
-const multiSelectItemsNoSearch = ref<any[]>([])
+const multiSelectItemsNoSearch = ref<SelectedItem[]>([])
 const singleSelectValue = ref<string>('')
-const singleSelectItem = ref<any>(null)
+const singleSelectItem = ref<SelectedItem | null>(null)
 
 // 事件处理
-const handleMultiSelectChange = (value: string | string[], items: any[]) => {
+const handleMultiSelectChange = (value: string | string[], items: SelectedItem[]) => {
   console.log('多选变化（带搜索）:', { value, items })
   multiSelectItems.value = items
 }
 
-const handleMultiSelectChangeNoSearch = (value: string | string[], items: any[]) => {
+const handleMultiSelectChangeNoSearch = (value: string | string[], items: SelectedItem[]) => {
   console.log('多选变化（不带搜索）:', { value, items })
   multiSelectItemsNoSearch.value = items
 }
 
-const handleSingleSelectChange = (value: string | string[], items: any[]) => {
+const handleSingleSelectChange = (value: string | string[], items: SelectedItem[]) => {
   console.log('单选变化:', { value, items })
   singleSelectItem.value = items[0] || null
 }
 
-const handleExport = (items: any[]) => {
+const handleExport = (items: SelectedItem[]) => {
   console.log('导出数据:', items)
   alert(`导出 ${items.length} 个选中项`)
 }

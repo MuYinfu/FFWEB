@@ -189,7 +189,7 @@ const props = withDefaults(defineProps<Props>(), {
 // 定义 emits
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void;
-  (e: 'confirm', data: any): void;
+  (e: 'confirm', data: Record<string, unknown>): void;
 }>();
 
 // 控制抽屉显示

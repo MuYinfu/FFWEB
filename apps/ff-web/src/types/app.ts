@@ -168,7 +168,7 @@ export interface AppDetail {
   app_store_connect: AppStoreConnectConfig; // AppStoreConnect应用信息
   talking_data: TalkingDataConfig; // TalkingData应用信息
   taku: TakuConfig; // taku应用信息
-  adns: any; // 集成ADN
+  adns: Record<string, unknown>; // 集成ADN
   online_status: number; // 应用上线状态
   image_url: string; // 图片链接
   package_url: string; // 应用包链接
@@ -372,4 +372,31 @@ export interface VerifyAppFormData {
   privateKey: string;
   keyId: string;
   issuerId: string;
+}
+
+// 创建应用请求接口
+export interface CreateAppRequest {
+  app: {
+    id?: string | number;
+    is_delete?: number;
+    app_name?: string;
+    package_name?: string;
+    region?: string;
+    os?: number; // 1: iOS, 2: Android
+    app_type?: string;
+    online_status?: number;
+    image_url?: string;
+    currency_symbol?: string;
+    channnel_name?: string;
+    package_url?: string;
+  };
+}
+
+// 创建应用响应接口
+export interface CreateAppResponse {
+  code: number;
+  message: string;
+  data: {
+    app: AppDetail;
+  };
 }

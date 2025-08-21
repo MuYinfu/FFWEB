@@ -181,8 +181,22 @@ const selectedTemplates = ref<string[]>([]);
 const activeMaterialType = ref('image-text');
 
 // 开屏广告：屏幕方向和配置
+interface SplashAdConfig {
+  orientation: string;
+  portraitConfig: {
+    templateId: string;
+    cpmPrice: number;
+    enabled: boolean;
+  };
+  landscapeConfig: {
+    templateId: string;
+    cpmPrice: number;
+    enabled: boolean;
+  };
+}
+
 const activeOrientation = ref('portrait');
-const splashAdConfig = ref<any>(null);
+const splashAdConfig = ref<SplashAdConfig | null>(null);
 
 // 插屏广告：选中的模版和素材类型
 const interstitialSelectedTemplates = ref<string[]>([]);
@@ -194,7 +208,7 @@ const bannerCarouselType = ref('no');
 
 // 激励视频广告：屏幕方向和配置
 const rewardActiveOrientation = ref('portrait');
-const rewardAdConfig = ref<any>(null);
+const rewardAdConfig = ref<Record<string, unknown> | null>(null);
 
 // 处理选中模版更新
 const handleSelectedTemplatesUpdate = (templates: string[]) => {
@@ -212,12 +226,12 @@ const handleOrientationUpdate = (orientation: string) => {
 };
 
 // 处理开屏广告配置更新
-const handleSplashConfigUpdate = (config: any) => {
+const handleSplashConfigUpdate = (config: SplashAdConfig) => {
   splashAdConfig.value = config;
 };
 
 // 处理插屏广告模版更新
-const handleInterstitialTemplatesUpdate = (data: any) => {
+const handleInterstitialTemplatesUpdate = (data: { selectedTemplates?: string[] }) => {
   interstitialSelectedTemplates.value = data.selectedTemplates || [];
 };
 
@@ -242,7 +256,7 @@ const handleRewardOrientationUpdate = (orientation: string) => {
 };
 
 // 处理激励视频广告配置更新
-const handleRewardConfigUpdate = (config: any) => {
+const handleRewardConfigUpdate = (config: Record<string, unknown>) => {
   rewardAdConfig.value = config;
 };
 
@@ -359,7 +373,11 @@ const handleConfirm = () => {
       return;
     }
 
-    const config = rewardAdConfig.value;
+    const config = rewardAdConfig.value as {
+      orientation: string;
+      portraitConfig: { enabled: boolean };
+      landscapeConfig: { enabled: boolean };
+    };
     const hasValidConfig = config.portraitConfig.enabled || config.landscapeConfig.enabled;
     
     if (!hasValidConfig) {

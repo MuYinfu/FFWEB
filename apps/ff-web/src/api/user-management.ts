@@ -21,48 +21,48 @@ export interface GetUsersResponse {
 /**
  * 获取用户列表
  */
-export async function getUsers(params?: GetUsersParams): Promise<GetUsersResponse> {
-  return await http.get<GetUsersResponse>('/users', { params });
+export function getUsers(params?: GetUsersParams): Promise<GetUsersResponse> {
+  return http.get<GetUsersResponse>('/users', { params });
 }
 
 /**
  * 获取用户详情
  */
-export async function getUser(id: string): Promise<UserInfo> {
-  return await http.get<UserInfo>(`/users/${id}`);
+export function getUser(id: string): Promise<UserInfo> {
+  return http.get<UserInfo>(`/users/${id}`);
 }
 
 /**
  * 创建用户
  */
-export async function createUser(data: Omit<UserInfo, 'id' | 'createdAt' | 'updatedAt'>): Promise<UserInfo> {
-  return await http.post<UserInfo>('/users', data);
+export function createUser(data: Omit<UserInfo, 'id' | 'createdAt' | 'updatedAt'>): Promise<UserInfo> {
+  return http.post<UserInfo>('/users', data);
 }
 
 /**
  * 更新用户
  */
-export async function updateUser(id: string, data: Partial<UserInfo>): Promise<UserInfo> {
-  return await http.put<UserInfo>(`/users/${id}`, data);
+export function updateUser(id: string, data: Partial<UserInfo>): Promise<UserInfo> {
+  return http.put<UserInfo>(`/users/${id}`, data);
 }
 
 /**
  * 删除用户
  */
-export async function deleteUser(id: string): Promise<void> {
-  await http.delete(`/users/${id}`);
+export function deleteUser(id: string): Promise<void> {
+  return http.delete(`/users/${id}`);
 }
 
 /**
  * 重置用户密码
  */
-export async function resetUserPassword(id: string, newPassword: string): Promise<void> {
-  await http.post(`/users/${id}/reset-password`, { newPassword });
+export function resetUserPassword(id: string, newPassword: string): Promise<void> {
+  return http.post(`/users/${id}/reset-password`, { newPassword });
 }
 
 /**
  * 启用/禁用用户
  */
-export async function toggleUserStatus(id: string, enabled: boolean): Promise<void> {
-  await http.patch(`/users/${id}/status`, { enabled });
+export function toggleUserStatus(id: string, enabled: boolean): Promise<void> {
+  return http.patch(`/users/${id}/status`, { enabled });
 }
