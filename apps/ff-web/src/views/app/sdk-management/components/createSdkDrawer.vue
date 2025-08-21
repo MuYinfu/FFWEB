@@ -52,13 +52,17 @@
             <el-button
               type="primary"
               class="upload-button"
+              :loading="uploading"
               @click="handleFileUpload"
             >
-              <el-icon><Upload /></el-icon>
+              <el-icon v-if="!uploading"><Upload /></el-icon>
             </el-button>
           </div>
           <div v-if="versionError" class="error-text">{{ versionError }}</div>
-          <div v-if="uploadedFileName" class="uploaded-file">
+          <div v-if="uploading" class="uploading-text">
+            正在上传文件...
+          </div>
+          <div v-if="uploadedFileName && !uploading" class="uploaded-file">
             {{ uploadedFileName }}
           </div>
         </el-form-item>
@@ -104,6 +108,7 @@ import {
   RegionTab,
   type CreateSDKFormData,
 } from '@/types/sdk';
+import { uploadSdkFile } from '@/api/sdk';
 
 interface Props {
   modelValue: boolean;
@@ -122,6 +127,8 @@ const fileInputRef = ref<HTMLInputElement>();
 const submitting = ref(false);
 const versionError = ref('');
 const uploadedFileName = ref('');
+const uploadedFileUrl = ref('');
+const uploading = ref(false);
 
 // 表单数据
 const formData = reactive<CreateSDKFormData>({
@@ -164,6 +171,8 @@ watch(
   () => formData.os,
   () => {
     uploadedFileName.value = '';
+    uploadedFileUrl.value = '';
+    uploading.value = false;
     if (fileInputRef.value) {
       fileInputRef.value.value = '';
     }
@@ -191,7 +200,7 @@ const handleFileUpload = () => {
 };
 
 // 处理文件选择
-const handleFileChange = (event: Event) => {
+const handleFileChange = async (event: Event) => {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];
 
@@ -207,7 +216,20 @@ const handleFileChange = (event: Event) => {
       return;
     }
 
-    uploadedFileName.value = fileName;
+    // 开始上传文件
+    uploading.value = true;
+    try {
+      const response = await uploadSdkFile(file);
+      uploadedFileName.value = fileName;
+      uploadedFileUrl.value = response.url;
+      ElMessage.success('文件上传成功');
+    } catch (error) {
+      console.error('文件上传失败:', error);
+      ElMessage.error('文件上传失败，请重试');
+      target.value = '';
+    } finally {
+      uploading.value = false;
+    }
   }
 };
 
@@ -225,6 +247,8 @@ const resetForm = () => {
   formData.status = SDKStatus.ONLINE;
   versionError.value = '';
   uploadedFileName.value = '';
+  uploadedFileUrl.value = '';
+  uploading.value = false;
   if (fileInputRef.value) {
     fileInputRef.value.value = '';
   }
@@ -251,25 +275,27 @@ const handleSubmit = async () => {
 
     submitting.value = true;
 
-    // 模拟API调用
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    // 模拟不同的响应情况
-    const random = Math.random();
-    if (random < 0.1) {
-      // 10% 概率重复上传
-      ElMessage.warning('SDK已经是最新版');
-    } else if (random < 0.2) {
-      // 10% 概率上传失败
-      ElMessage.error('SDK上传失败，请重试！');
-    } else {
-      // 80% 概率上传成功
-      ElMessage.success('SDK上传成功');
+    try {
+      // 这里可以调用创建SDK的API
+      // const response = await createSdk({
+      //   ...formData,
+      //   fileName: uploadedFileName.value,
+      //   fileUrl: uploadedFileUrl.value,
+      // });
+      
+      // 模拟API调用延迟
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      
+      ElMessage.success('SDK创建成功');
       emit('success', {
         ...formData,
         fileName: uploadedFileName.value,
+        fileUrl: uploadedFileUrl.value,
       });
       handleClose();
+    } catch (error) {
+      console.error('SDK创建失败:', error);
+      ElMessage.error('SDK创建失败，请重试');
     }
   } catch (error) {
     console.error('表单验证失败:', error);
@@ -347,6 +373,13 @@ watch(visible, (newVal) => {
 
 .uploaded-file {
   color: #409eff;
+  font-size: 12px;
+  margin-top: 4px;
+  line-height: 1.2;
+}
+
+.uploading-text {
+  color: #e6a23c;
   font-size: 12px;
   margin-top: 4px;
   line-height: 1.2;
