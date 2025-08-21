@@ -10,7 +10,7 @@ export interface UserInfo {
   company?: string;
   cookie: string;
   avatar?: string;
-  roles: string[];
+  role: string;
   permissions: string[];
 }
 

@@ -119,10 +119,10 @@ const auth = toRef(useAuth());
 const isDev = import.meta.env.DEV;
 
 const form = ref({
-  email: '',
-  password: '',
-  autoLogin: false,
-  agree: false,
+  email: 'muyinfu@163.com',
+  password: 'qwer1234',
+  autoLogin: true,
+  agree: true,
 });
 
 const formRef = ref();
@@ -157,15 +157,15 @@ const onLogin = async () => {
         password_free: form.value.autoLogin,
       }).then(async (res) => {
         const loginResponse = {
-          token: res?.user_info?.cookie,
+          token: res?.user_info?.cookie || '',
           user_info: {
-            id: res.user_info.id,
-            username: res.user_info.email.split('@')[0],
-            email: res.user_info.email,
-            phone_number: res.user_info.phone_number,
-            roles: ['user'],
+            id: res?.user_info?.id || '',
+            username: res?.user_info?.email?.split('@')[0] || '',
+            email: res?.user_info?.email || '',
+            phone_number: res?.user_info?.phone_number || 0,
+            role: res?.user_info?.role || '',
             permissions: [],
-            cookie: res.user_info.cookie,
+            cookie: res?.user_info?.cookie || '',
           },
         };
         const success = await auth.value.login(

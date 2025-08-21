@@ -2,41 +2,50 @@
 
 // SDK状态枚举
 export enum SDKStatus {
-  ONLINE = 'online',
-  OFFLINE = 'offline',
+  ONLINE = 0, // 上线
+  OFFLINE = 1, // 下线
 }
 
 // 操作系统类型枚举
 export enum OSType {
-  IOS = 'ios',
-  ANDROID = 'android',
+  IOS = 1,
+  ANDROID = 2,
 }
 
 // 地区标签枚举
 export enum RegionTab {
-  CHINA = 'china',
-  OVERSEAS = 'overseas',
+  CHINA = '中国',
+  OVERSEAS = '海外',
 }
 
 // SDK接口
 export interface SDK {
-  id: string;
-  region: RegionTab;
+  id: number;
+  region: string; // "中国" | "海外"
   version: string;
-  os: OSType;
-  status: SDKStatus;
-  createTime: string;
-  updateTime?: string;
-  downloadUrl?: string;
-  description?: string;
-  size?: string;
+  os: number; // 1: iOS, 2: Android
+  status: number; // 0: 上线, 1: 下线
+  sdk_url: string;
+  owner: string[];
+  created_time: string;
+  updated_time: string;
 }
 
 // SDK搜索表单接口
 export interface SDKSearchForm {
-  version: string;
-  os: OSType | '';
-  status: SDKStatus | '';
+  region: string[];
+  os: number[];
+  version: string[];
+  status: number[];
+  page_size: number;
+  page_num: number;
+  no_page: boolean;
+}
+
+// SDK列表响应接口
+export interface SDKListResponse {
+  sdk_list: SDK[];
+  total_count: number;
 }
 
 // 创建SDK表单数据接口

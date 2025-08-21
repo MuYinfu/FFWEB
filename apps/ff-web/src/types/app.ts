@@ -96,6 +96,96 @@ export interface CreateAppFormData {
   bundle?: string;
 }
 
+// 应用列表请求参数接口
+export interface AppListRequest {
+  region: string[]; // 地区：["中国", "海外"]
+  os: number[]; // 操作系统：1-iOS, 2-Android
+  app_search: string[]; // 应用id，名称模糊查询
+  app_type: string[]; // 应用类型
+  page_size: number; // 每页数量
+  page_num: number; // 页码
+  no_page: boolean; // 不分页，下载等场景
+}
+
+// 第三方平台配置接口
+export interface AdjustConfig {
+  app_id: string;
+  identity_code: string;
+}
+
+export interface FacebookConfig {
+  app_id: string;
+  token: string;
+  install_ref_key: string;
+}
+
+export interface MaxConfig {
+  sdk_key: string;
+  incentive_unit_id: string;
+  interstitial_unit_id: string;
+  banner_unit_id: string;
+  native_unit_id: string;
+  admob_unit_id: string;
+}
+
+export interface GameAnalyticsConfig {
+  game_key: string;
+  secret_key: string;
+}
+
+export interface AppStoreConnectConfig {
+  private_key: string;
+  key_id: string;
+  issuer_id: string;
+}
+
+export interface TalkingDataConfig {
+  app_id: string;
+}
+
+export interface TakuConfig {
+  app_id: string;
+  app_key: string;
+  native_unit_id: string;
+  incentive_unit_id: string;
+  interstitial_unit_id: string;
+  open_screen_unit_id: string;
+  banner_unit_id: string;
+}
+
+// 应用详细信息接口
+export interface AppDetail {
+  id: number; // 自增id
+  app_name: string; // 应用名称
+  package_name: string; // 包名
+  region: string; // 地区
+  os: number; // 系统，1: iOS 2: Android
+  app_type: string; // 应用类型,行业细分
+  adjust: AdjustConfig; // Adjust应用信息
+  facebook: FacebookConfig; // Facebook应用信息
+  max: MaxConfig; // max应用信息
+  game_analytics: GameAnalyticsConfig; // GameAnalytics 应用信息
+  app_store_connect: AppStoreConnectConfig; // AppStoreConnect应用信息
+  talking_data: TalkingDataConfig; // TalkingData应用信息
+  taku: TakuConfig; // taku应用信息
+  adns: any; // 集成ADN
+  online_status: number; // 应用上线状态
+  image_url: string; // 图片链接
+  package_url: string; // 应用包链接
+  currency_symbol: string;
+  is_delete: number; // 是否删除，0:正常，1:已删除
+  channnel_name: string; // 渠道名称
+  owner: string[]; // 应用负责人
+  created_time: string;
+  updated_time: string;
+}
+
+// 应用列表响应接口
+export interface AppListResponse {
+  app_list: AppDetail[];
+  total_count: number;
+}
+
 // 应用ID输入表单接口
 export interface AppIdFormData {
   adjust: {

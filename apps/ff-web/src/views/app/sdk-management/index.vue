@@ -34,6 +34,7 @@
           placeholder="请选择操作系统"
           class="filter-select"
           clearable
+          multiple
         >
           <el-option label="iOS" :value="OSType.IOS" />
           <el-option label="Android" :value="OSType.ANDROID" />
@@ -65,22 +66,34 @@
         <el-table :data="sdkList" style="width: 100%">
           <el-table-column prop="region" label="国家地区" min-width="120">
             <template #default="{ row }">
-              <el-tag
-                :type="row.region === RegionTab.CHINA ? 'primary' : 'success'"
-              >
-                {{ row.region === RegionTab.CHINA ? '中国' : '海外' }}
+              <el-tag :type="row.region === '中国' ? 'primary' : 'success'">
+                {{ row.region }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="os" label="OS" min-width="120" />
+          <el-table-column prop="os" label="OS" min-width="120">
+            <template #default="{ row }">
+              {{ row.os === 1 ? 'iOS' : 'Android' }}
+            </template>
+          </el-table-column>
           <el-table-column prop="version" label="SDK版本号" min-width="120" />
           <el-table-column prop="status" label="状态" min-width="120">
             <template #default="{ row }">
-              <el-tag
-                :type="row.status === SDKStatus.ONLINE ? 'success' : 'danger'"
-              >
-                {{ row.status === SDKStatus.ONLINE ? '上线' : '下线' }}
+              <el-tag :type="row.status === 0 ? 'success' : 'danger'">
+                {{ row.status === 0 ? '上线' : '下线' }}
               </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="created_time"
+            label="创建时间"
+            min-width="160"
+          />
+          <el-table-column prop="sdk_url" label="下载链接" min-width="200">
+            <template #default="{ row }">
+              <el-button link size="small" @click="downloadSDK(row.sdk_url)">
+                下载SDK
+              </el-button>
             </template>
           </el-table-column>
           <el-table-column label="操作" min-width="160">
@@ -136,6 +149,7 @@ import {
   type SDKSearchForm,
   type CreateSDKFormData,
 } from '@/types/sdk';
+import { getSdkList } from '@/api/sdk';
 
 const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
@@ -147,51 +161,38 @@ const currentEditSDK = ref<SDK | undefined>();
 
 // 搜索表单
 const searchForm = reactive<SDKSearchForm>({
-  version: '',
-  os: '',
-  status: '',
+  region: [],
+  os: [1, 2],
+  version: [],
+  status: [],
+  page_size: 10,
+  page_num: 1,
+  no_page: false,
 });
 
 // SDK列表数据
-const sdkList = ref<SDK[]>([
-  {
-    id: '1',
-    region: RegionTab.CHINA,
-    version: '1.0',
-    os: OSType.IOS,
-    status: SDKStatus.ONLINE,
-    createTime: '2024-01-15T10:30:00Z',
-    description: '中国地区iOS SDK，支持基础广告功能',
-    size: '2.5MB',
-  },
-  {
-    id: '2',
-    region: RegionTab.CHINA,
-    version: '1.1',
-    os: OSType.IOS,
-    status: SDKStatus.OFFLINE,
-    createTime: '2024-01-20T14:20:00Z',
-    description: '中国地区iOS SDK升级版，新增激励视频功能',
-    size: '2.8MB',
-  },
-  {
-    id: '3',
-    region: RegionTab.OVERSEAS,
-    version: '1.2',
-    os: OSType.ANDROID,
-    status: SDKStatus.ONLINE,
-    createTime: '2024-01-25T09:15:00Z',
-    description: '海外地区Android SDK，集成多家广告平台',
-    size: '3.2MB',
-  },
-]);
+const sdkList = ref<SDK[]>([]);
 
 const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
+  // 切换tab时重置搜索参数
+  searchForm.version = [];
+  searchForm.os = [1, 2];
+  searchForm.status = [];
+  currentPage.value = 1;
+  // 重新加载数据
+  loadSDKList();
 };
 
-const searchSDKs = () => {
-  ElMessage.success('搜索功能待实现');
+const searchSDKs = async () => {
+  try {
+    searchForm.page_num = 1;
+    currentPage.value = 1;
+    await loadSDKList();
+  } catch (error) {
+    console.error('搜索SDK失败:', error);
+    ElMessage.error('搜索失败，请重试');
+  }
 };
 
 const createNewSDK = () => {
@@ -201,6 +202,14 @@ const createNewSDK = () => {
 const editSDK = (sdk: SDK) => {
   currentEditSDK.value = sdk;
   editSDKDrawerVisible.value = true;
+};
+
+const downloadSDK = (url: string) => {
+  if (url) {
+    window.open(url, '_blank');
+  } else {
+    ElMessage.warning('下载链接不可用');
+  }
 };
 
 const handleEditSDKSuccess = (updatedSDK: SDK) => {
@@ -214,32 +223,38 @@ const handleEditSDKSuccess = (updatedSDK: SDK) => {
 
 const handleSizeChange = (size: number) => {
   pageSize.value = size;
+  currentPage.value = 1;
+  loadSDKList();
 };
 
 const handleCurrentChange = (page: number) => {
   currentPage.value = page;
+  loadSDKList();
 };
 
 // 加载SDK列表
-const loadSDKList = () => {
-  // 这里可以调用API加载SDK列表
-  total.value = sdkList.value.length;
+const loadSDKList = async () => {
+  try {
+    searchForm.page_num = currentPage.value;
+    searchForm.page_size = pageSize.value;
+    // 根据activeTab设置region字段
+    searchForm.region = [activeTab.value];
+
+    const response = await getSdkList(searchForm);
+    if (response) {
+      sdkList.value = response.sdk_list;
+      total.value = response.total_count;
+    }
+  } catch (error) {
+    console.error('加载SDK列表失败:', error);
+    ElMessage.error('加载SDK列表失败，请重试');
+  }
 };
 
 // 处理创建SDK成功
 const handleCreateSDKSuccess = (sdkData: CreateSDKFormData) => {
-  // 添加新SDK到列表
-  const newSDK: SDK = {
-    id: Date.now().toString(),
-    region: sdkData.region,
-    version: sdkData.version,
-    os: sdkData.os,
-    status: sdkData.status,
-    createTime: new Date().toISOString(),
-    description: sdkData.description,
-  };
-  sdkList.value.unshift(newSDK);
-  total.value = sdkList.value.length;
+  // 重新加载SDK列表
+  loadSDKList();
   ElMessage.success(`SDK "${sdkData.version}" 创建成功`);
 };
 

@@ -63,6 +63,7 @@ class HttpRequest {
       //   : '/api',
       baseURL: '/api',
       timeout: 10000,
+      withCredentials: true, // 自动发送Cookie
       ...axiosConfig,
     });
 
@@ -92,7 +93,7 @@ class HttpRequest {
         if (this.customOptions.onSetToken) {
           this.customOptions.onSetToken(config, token);
         } else if (token && !config.ignoreAuth) {
-          config.headers.Authorization = `Bearer ${token}`;
+          config.headers.Authorization = `${token}`;
         }
 
         return config;

@@ -147,7 +147,9 @@
                   >apk上传</el-button
                 >
 
-                <el-button link size="small" @click="openAdManagement(row)">广告管理</el-button>
+                <el-button link size="small" @click="openAdManagement(row)"
+                  >广告管理</el-button
+                >
               </div>
             </template>
           </el-table-column>
@@ -203,7 +205,7 @@
       :appId="selectedAppId"
       @confirm="handleAdManagementConfirm"
     />
-    
+
     <!-- 外部广告管理抽屉 -->
     <ExternalAdManagementDrawer
       v-model="externalAdManagementDrawerVisible"
@@ -214,7 +216,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateAppDrawer from './components/CreateAppDrawer.vue';
 import ViewAppDrawer from './components/ViewAppDrawer.vue';
@@ -222,13 +224,9 @@ import InputAppDrawer from './components/InputAppDrawer.vue';
 import VerifyAppDrawer from './components/VerifyAppDrawer.vue';
 import AdManagementDrawer from './components/AdManagementDrawer.vue';
 import ExternalAdManagementDrawer from './components/ExternalAdManagementDrawer.vue';
+import { getAppList } from '@/api/app';
 // import { useUserStore } from '@ai/store/src/modules/user';
 
-// 导入图片
-import icon1 from './image/1.png';
-import icon2 from './image/2.png';
-import icon3 from './image/3.png';
-import icon4 from './image/4.png';
 import { AppType, OSType, RegionTab } from '@/types/app';
 import type {
   App,
@@ -236,6 +234,8 @@ import type {
   CreateAppFormData,
   AppIdFormData,
   VerifyAppFormData,
+  AppDetail,
+  AppListRequest,
 } from '@/types/app';
 
 // const userStore = useUserStore();
@@ -253,7 +253,7 @@ const verifyAppDrawerVisible = ref(false);
 const adManagementDrawerVisible = ref(false);
 const externalAdManagementDrawerVisible = ref(false);
 const selectedAppId = ref<string>('');
-const selectedApp = ref<App | undefined>();
+const selectedApp = ref<AppDetail | undefined>();
 
 const searchForm = reactive<AppSearchForm>({
   appName: '',
@@ -262,71 +262,85 @@ const searchForm = reactive<AppSearchForm>({
   packageName: '',
 });
 
-// 初始化空数组，避免在setup阶段就有复杂的响应式数据
-const appList = ref<App[]>([]);
+// 应用列表数据
+const appList = ref<AppDetail[]>([]);
+const loading = ref(false);
 
-// 模拟数据，在组件挂载后设置
-const mockAppData: App[] = [
-  {
-    id: '1',
-    name: '我的世界杯',
-    type: AppType.IOS,
-    os: OSType.IOS,
-    packageName: 'id8769876791',
-    // 导入 image下的图片
-    icon: icon1,
-  },
-  {
-    id: '2',
-    name: '羊羊大作战',
-    type: AppType.ANDROID,
-    os: OSType.ANDROID,
-    packageName: 'com.wegame.android.miemie',
-    icon: icon2,
-  },
-  {
-    id: '3',
-    name: '小怪物来袭',
-    type: AppType.IOS,
-    os: OSType.IOS,
-    packageName: 'id8678435432',
-    icon: icon3,
-  },
-  {
-    id: '4',
-    name: '就问你怕不怕',
-    type: AppType.ANDROID,
-    os: OSType.ANDROID,
-    packageName: 'com.wegame.android.virus',
-    icon: icon4,
-  },
-];
+// 获取应用列表的方法
+const fetchAppList = async () => {
+  try {
+    loading.value = true;
+
+    // 构建请求参数
+    const requestData: AppListRequest = {
+      region: activeTab.value === RegionTab.CHINA ? ['中国'] : ['海外'],
+      os: searchForm.os ? [searchForm.os === 'ios' ? 1 : 2] : [1, 2],
+      app_search: searchForm.appName ? [searchForm.appName] : [],
+      app_type: searchForm.appType ? [searchForm.appType] : [],
+      page_size: pageSize.value,
+      page_num: currentPage.value,
+      no_page: false,
+    };
+
+    const response = await getAppList(requestData);
+    appList.value = response.app_list;
+    total.value = response.total_count;
+  } catch (error) {
+    console.error('获取应用列表失败:', error);
+    ElMessage.error('获取应用列表失败');
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 转换OS类型显示
+const getOSDisplay = (os: number) => {
+  return os === 1 ? 'iOS' : 'Android';
+};
+
+// 获取应用状态显示
+const getStatusDisplay = (status: number) => {
+  const statusMap: Record<number, string> = {
+    1: 'Google Play已上架',
+    2: 'Google Play待批准/未发布',
+    3: '三方应用商店上架',
+    4: 'App Store已上架',
+    5: 'App Store待批准/未发布',
+  };
+  return statusMap[status] || '未知状态';
+};
+
+// 获取应用状态类型
+const getStatusType = (status: number) => {
+  return [1, 3, 4].includes(status) ? 'success' : 'warning';
+};
 
 const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
+  fetchAppList(); // 切换tab时重新获取数据
 };
 
-const viewApp = (app: App) => {
-  selectedAppId.value = app.id;
+const viewApp = (app: AppDetail) => {
+  selectedAppId.value = app.id.toString();
   viewAppDrawerVisible.value = true;
 };
 
-const inputAppId = (app: App) => {
-  selectedAppId.value = app.id;
+const inputAppId = (app: AppDetail) => {
+  selectedAppId.value = app.id.toString();
   inputAppDrawerVisible.value = true;
 };
 
-const verifyApp = (app: App) => {
-  selectedAppId.value = app.id;
+const verifyApp = (app: AppDetail) => {
+  selectedAppId.value = app.id.toString();
   selectedApp.value = app;
   verifyAppDrawerVisible.value = true;
 };
 
-const deleteApp = (app: App) => {
-  // ElMessage.warning(`删除应用: ${app.name}`);
+const deleteApp = (app: AppDetail) => {
+  // ElMessage.warning(`删除应用: ${app.app_name}`);
 
   ElMessageBox.confirm(
-    `确定删除应用: ${app.name} 吗？删除后，平台将不再记录该应用相关。历史数据将会保留，如需查看历史数据，请联系平台管理员。”`,
+    `确定删除应用: ${app.app_name} 吗？删除后，平台将不再记录该应用相关。历史数据将会保留，如需查看历史数据，请联系平台管理员。"`,
     '应用删除',
     {
       type: 'warning',
@@ -335,20 +349,20 @@ const deleteApp = (app: App) => {
       cancelButtonText: '取消',
     }
   ).then(() => {
-    ElMessage.success(`删除应用: ${app.name}`);
+    ElMessage.success(`删除应用: ${app.app_name}`);
   });
 };
 
-const downloadSDK = (app: App) => {
-  ElMessage.info(`下载SDK: ${app.name}`);
+const downloadSDK = (app: AppDetail) => {
+  ElMessage.info(`下载SDK: ${app.app_name}`);
 };
 
-const integrationGuide = (app: App) => {
-  ElMessage.info(`集成方式: ${app.name}`);
+const integrationGuide = (app: AppDetail) => {
+  ElMessage.info(`集成方式: ${app.app_name}`);
 };
 
-const ipaUp = (app: App) => {
-  ElMessage.info(`Ipa上传: ${app.name}`);
+const ipaUp = (app: AppDetail) => {
+  ElMessage.info(`Ipa上传: ${app.app_name}`);
 };
 
 const handleSizeChange = (size: number) => {
@@ -366,18 +380,8 @@ const openCreateAppDrawer = () => {
 
 // 处理创建应用成功
 const handleCreateAppSuccess = (appData: CreateAppFormData) => {
-  // 添加新应用到列表
-  const newApp: App = {
-    id: Date.now().toString(),
-    name: appData.appName,
-    type: appData.appType,
-    os: appData.os,
-    packageName: appData.packageName,
-    icon: appData.icon || '/src/assets/image/app-icon.svg',
-    createTime: new Date().toISOString(),
-  };
-  appList.value.unshift(newApp);
-  total.value = appList.value.length;
+  // 重新获取应用列表
+  fetchAppList();
   ElMessage.success(`应用 "${appData.appName}" 创建成功`);
 };
 
@@ -400,10 +404,10 @@ const handleVerifyAppConfirm = (formData: VerifyAppFormData) => {
 };
 
 // 打开广告管理抽屉
-const openAdManagement = (app: App) => {
-  selectedAppId.value = app.id;
+const openAdManagement = (app: AppDetail) => {
+  selectedAppId.value = app.id.toString();
   selectedApp.value = app;
-  
+
   // 根据用户权限类型打开对应的抽屉
   if (userType.value === 'internal') {
     adManagementDrawerVisible.value = true;
@@ -431,9 +435,8 @@ const handleExternalAdManagementConfirm = (data: any) => {
 };
 
 onMounted(() => {
-  // 在组件挂载后设置数据，避免setup阶段的响应式问题
-  appList.value = mockAppData;
-  total.value = appList.value.length;
+  // 在组件挂载后获取应用列表数据
+  fetchAppList();
 });
 </script>
 

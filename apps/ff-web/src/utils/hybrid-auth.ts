@@ -239,7 +239,7 @@ class HybridAuthManager {
    */
   getAuthHeader(): Record<string, string> | null {
     const token = this.getToken();
-    return token ? { Authorization: `Bearer ${token}` } : null;
+    return token ? { Authorization: `${token}` } : null;
   }
 
   /**
@@ -255,7 +255,7 @@ class HybridAuthManager {
    */
   hasRole(role: string): boolean {
     const userInfo = this.getUserInfo();
-    return userInfo?.roles?.includes(role) ?? false;
+    return userInfo?.role?.includes(role) ?? false;
   }
 
   /**
@@ -350,7 +350,7 @@ export const simulateLogin = (
       avatar: 'https://via.placeholder.com/100x100',
       phone_number: 15097386441,
       cookie: token,
-      roles: ['user', 'admin'],
+      role: 'internal',
       permissions: ['read', 'write', 'delete'],
       ...customUserInfo,
     },

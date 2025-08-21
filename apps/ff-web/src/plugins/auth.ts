@@ -12,14 +12,14 @@ export default {
       if (!authManager.isLoggedIn()) {
         authManager.restoreFromRemembered();
       }
-      
+      console.log(authManager.getToken());
       console.log('认证状态初始化完成');
     } catch (error) {
       console.error('初始化认证状态失败:', error);
       authManager.clearLoginState();
     }
-    
+
     // 将认证管理器添加到全局属性
     app.config.globalProperties.$auth = authManager;
-  }
+  },
 };

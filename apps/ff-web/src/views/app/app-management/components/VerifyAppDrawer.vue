@@ -166,11 +166,11 @@
 import { reactive, computed, ref, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close, QuestionFilled } from '@element-plus/icons-vue';
-import type { App, VerifyAppFormData } from '@/types/app';
+import type { App, AppDetail, VerifyAppFormData } from '@/types/app';
 
 interface Props {
   modelValue: boolean;
-  appData?: App;
+  appData?: AppDetail;
 }
 
 interface Emits {
@@ -194,10 +194,10 @@ const loading = ref(false);
 const appInfo = computed(() => {
   if (props.appData) {
     return {
-      icon: props.appData.icon,
-      name: props.appData.name,
-      type: props.appData.type,
-      os: props.appData.os,
+      icon: '/src/assets/image/app-icon.svg',
+      name: props.appData.app_name,
+      type: props.appData.app_type,
+      os: props.appData.os === 1 ? 'iOS' : 'Android',
     };
   }
   return {
@@ -212,10 +212,7 @@ const appInfo = computed(() => {
 const adjustData = computed(() => {
   if (props.appData) {
     // 根据操作系统类型解析应用ID或包名
-    const appIdOrPackage =
-      props.appData.os === 'ios'
-        ? props.appData.packageName // iOS 使用 Bundle ID 或应用ID
-        : props.appData.packageName; // Android 使用包名
+    const appIdOrPackage = props.appData.package_name;
 
     return {
       appIdOrPackage,
@@ -230,7 +227,7 @@ const adjustData = computed(() => {
 
 // 表单数据
 const formData = reactive<VerifyAppFormData>({
-  appId: props.appData?.id || '',
+  appId: props.appData?.id.toString() || '',
   appToken: '',
   privateKey: '',
   keyId: '',

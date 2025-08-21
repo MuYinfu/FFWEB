@@ -23,11 +23,18 @@ const http = createRequest({
   // 自定义token设置（可以添加更多逻辑，如token格式化等）
   onSetToken: (config, token) => {
     if (token && !config.ignoreAuth) {
-      // 可以在这里添加更复杂的token处理逻辑
-      config.headers.Authorization = `Bearer ${token}`;
+      // 使用Authorization头部进行认证
+      config.headers.Authorization = ` ${token}`;
+      // 注意：浏览器不允许通过JavaScript直接设置Cookie头部
+      // 如果后端需要Cookie认证，请确保:
+      // 1. axios配置了withCredentials: true（已配置）
+      // 2. 后端设置了正确的CORS头部
+      // 3. Cookie是通过后端Set-Cookie响应头设置的
       // 例如：添加其他认证相关的header
       // config.headers['X-Client-Version'] = '1.0.0';
     }
+    console.log('Token设置:', config.headers.Authorization);
+    return config;
   },
 
   // 请求开始时的回调（显示loading）
@@ -71,15 +78,15 @@ const http = createRequest({
   // 自定义错误处理
   onResponseError: (error: unknown) => {
     // 处理401未授权错误
-    if (error && typeof error === 'object' && 'response' in error) {
-      const axiosError = error as { response?: { status?: number } };
-      if (axiosError.response?.status === 401) {
-        // 清除登录状态
-        authManager.clearLoginState();
-        // 重定向到登录页
-        router.push('/login');
-      }
-    }
+    // if (error && typeof error === 'object' && 'response' in error) {
+    //   const axiosError = error as { response?: { status?: number } };
+    //   if (axiosError.response?.status === 401) {
+    //     // 清除登录状态
+    //     authManager.clearLoginState();
+    //     // 重定向到登录页
+    //     router.push('/login');
+    //   }
+    // }
     return Promise.reject(error);
   },
 });
