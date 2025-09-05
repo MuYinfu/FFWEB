@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mermaid 图表生成器</title>
-    <script src="/website/js/mermaid.min.js"></script>
+    <script src="./js/mermaid.min.js"></script>
     <style>
       * {
         margin: 0;
@@ -325,17 +325,45 @@
     style B fill:#fff3e0`,
 
         sequence: `sequenceDiagram
-    participant 用户
-    participant 前端
-    participant 后端
-    participant 数据库
+    participant C as Client SDK
+    participant S as Ad Server
+    participant B as Brand Module
+    participant SSB as SSB Engine
+    participant W as Waterfall
+    participant A as ADN/ADX
 
-    用户->>前端: 登录请求
-    前端->>后端: 验证用户信息
-    后端->>数据库: 查询用户
-    数据库-->>后端: 返回用户数据
-    后端-->>前端: 验证结果
-    前端-->>用户: 登录成功`,
+    C->>S: 1. Ad Request
+    Note right of C: AppID, AdUnitID, DeviceInfo, etc.
+
+    S->>B: 2. Check Brand Campaign
+    B-->>S: 3. Result (Yes/No)
+
+    alt Brand Campaign Exists
+        S-->>C: 4a. Return Brand Creative
+        C->>S: 5a. Impression/Click Report
+    else No Brand Campaign
+        S->>SSB: 4b. Initiate SSB Auction
+        SSB->>A: 5. Parallel BidRequests
+        A-->>SSB: 6. BidResponses (CPM, AdObject)
+        SSB->>SSB: 7. Filter & Sort by CPM
+        SSB-->>S: 8. Return Winning Bid (or null)
+        
+        alt SSB Wins
+            S-->>C: 9a. SSB Win Notice
+            Note right of S: Winning ADN info, Macro-filled URL
+            C->>A: 10a. Request Creative from Winning ADN
+            A-->>C: 11a. Return Creative
+            C->>A: 12a. Win Notice & Impression/Click Report
+            C->>S: 13a. Impression/Click Report (For Reconciliation)
+        else SSB Loses or Timeout
+            S->>W: 9b. Initiate Waterfall
+            W->>A: 10b. Ad Request (with Floor Price)
+            A-->>W: 11b. Return Creative
+            W-->>S: 12b. Return Creative
+            S-->>C: 13b. Return Creative
+            C->>A: 14b. Impression/Click Report
+        end
+    end`,
 
         gantt: `gantt
     title 项目开发计划
@@ -474,7 +502,7 @@
 
       // 页面加载完成后加载默认示例
       window.addEventListener('load', function () {
-        loadExample('flowchart');
+        loadExample('sequence');
       });
     </script>
   </body>

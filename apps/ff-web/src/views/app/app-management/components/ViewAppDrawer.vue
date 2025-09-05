@@ -96,12 +96,13 @@ import {
   type ChinaADNConfig,
   type ADNConfig,
   type ViewAppData,
+  type AppDetail,
 } from '@/types/app';
 import UpdateAppIdDialog from './UpdateAppIdDialog.vue';
 
 interface Props {
   modelValue: boolean;
-  appId?: string;
+  appData?: AppDetail; // 直接接收应用数据
   region?: RegionTab;
 }
 
@@ -131,74 +132,22 @@ const currentRegion = computed(() => {
   return props.region || inject('currentRegion', RegionTab.CHINA);
 });
 
-// 根据应用ID获取应用详情
-const fetchAppDetails = async (appId: string) => {
-  if (!appId) return;
+// 初始化应用详情数据
+const initAppData = () => {
+  if (!props.appData) return;
 
-  loading.value = true;
-  try {
-    // TODO: 调用实际的API接口获取应用详情
-    // const response = await getAppDetails(appId);
-    // appData.value = response.data;
-
-    // 模拟API调用，实际使用时替换为真实API
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    appData.value = {
-      // 应用基础信息（从props.appId或其他方式获取）
-      os: OSType.IOS, // 模拟数据，实际应从API获取
-
-      // 聚浪引擎数据
-      julangEngineAppId: 'JL2024001',
-
-      // TalkingData 数据
-      talkingDataAppId: '3E2F2...',
-
-      // Taku 数据
-      takuAppId: '3E2F2...',
-      takuAppKey: '6s70R...',
-      takuNativeUnitId: 'e76d2...',
-      takuRewardUnitId: 'e76d2...',
-      takuBannerUnitId: '', // 未填写，显示 "-"
-      takuInterstitialUnitId: '', // 未填写，显示 "-"
-      takuSplashUnitId: 'e76d2...',
-
-      // App Store Connect 数据（仅iOS）
-      appStoreConnectPrivateKey: '', // 未填写，显示 "-"
-      appStoreConnectKeyId: '', // 未填写，显示 "-"
-      appStoreConnectIssuerId: '', // 未填写，显示 "-"
-
-      // 海外版平台数据
-      adjustAppId: '',
-      adjustDevKey: '',
-      facebookAppId: '',
-      facebookToken: '',
-      facebookInstallReferrerKey: '25755...',
-      maxSdkKey: '6s70R...',
-      maxRewardUnitId: 'e76d2...',
-      maxInterstitialUnitId: '',
-      maxBannerUnitId: '',
-      maxNativeUnitId: 'e76d2...',
-      maxAdmobUnitId: 'ca-ap...',
-      gameAnalyticsGameKey: '77d1f...',
-      gameAnalyticsSecretKey: '164b8...',
-
-      // 集成ADN选择情况
-      integratedADN: ['Mintegral', 'Unity'], // 运营选择的可选媒体
-    };
-  } catch (error) {
-    console.error('获取应用详情失败:', error);
-    ElMessage.error('获取应用详情失败');
-  } finally {
-    loading.value = false;
-  }
+  // 直接使用传入的应用数据，无需API调用
+  // 这里直接将AppDetail数据赋值给appData，因为getFieldValue函数会直接从props.appData中获取数据
+  appData.value = props.appData as any;
+  loading.value = false;
 };
 
-// 监听appId变化，自动获取应用详情
+// 监听appData变化，自动初始化应用详情
 watch(
-  () => props.appId,
-  (newAppId) => {
-    if (newAppId && props.modelValue) {
-      fetchAppDetails(newAppId);
+  () => props.appData,
+  (newAppData) => {
+    if (newAppData && props.modelValue) {
+      initAppData();
     }
   },
   { immediate: true }
@@ -208,8 +157,8 @@ watch(
 watch(
   () => props.modelValue,
   (isVisible) => {
-    if (isVisible && props.appId) {
-      fetchAppDetails(props.appId);
+    if (isVisible && props.appData) {
+      initAppData();
     }
   }
 );
@@ -353,71 +302,72 @@ const platformConfigs = computed(() => {
 
 // 根据平台ID和字段key获取对应的值
 const getFieldValue = (platformId: string, fieldKey: string): string => {
-  if (!appData.value) return '';
+  if (!props.appData) return '';
 
-  // 根据平台ID和字段key从appData中获取对应的值
+  // 根据平台ID和字段key从props.appData中获取对应的值
   switch (platformId) {
     case 'julangEngine':
-      if (fieldKey === 'appId') return appData.value.julangEngineAppId || '';
+      // 聚浪引擎使用应用ID
+      if (fieldKey === 'appId') return props.appData.id?.toString() || '';
       break;
     case 'appStoreConnect':
-      if (fieldKey === 'privateKey') return appData.value.appStoreConnectPrivateKey || '';
-      if (fieldKey === 'keyId') return appData.value.appStoreConnectKeyId || '';
-      if (fieldKey === 'issuerId') return appData.value.appStoreConnectIssuerId || '';
+      if (fieldKey === 'privateKey') return props.appData.app_store_connect?.private_key || '';
+      if (fieldKey === 'keyId') return props.appData.app_store_connect?.key_id || '';
+      if (fieldKey === 'issuerId') return props.appData.app_store_connect?.issuer_id || '';
       break;
     case 'talkingData':
-      if (fieldKey === 'appId') return appData.value.talkingDataAppId || '';
+      if (fieldKey === 'appId') return props.appData.talking_data?.app_id || '';
       break;
     case 'taku':
       switch (fieldKey) {
         case 'appId':
-          return appData.value.takuAppId || '';
+          return props.appData.taku?.app_id || '';
         case 'appKey':
-          return appData.value.takuAppKey || '';
+          return props.appData.taku?.app_key || '';
         case 'nativeUnitId':
-          return appData.value.takuNativeUnitId || '';
+          return props.appData.taku?.native_unit_id || '';
         case 'rewardUnitId':
-          return appData.value.takuRewardUnitId || '';
+          return props.appData.taku?.incentive_unit_id || '';
         case 'bannerUnitId':
-          return appData.value.takuBannerUnitId || '';
+          return props.appData.taku?.banner_unit_id || '';
         case 'interstitialUnitId':
-          return appData.value.takuInterstitialUnitId || '';
+          return props.appData.taku?.interstitial_unit_id || '';
         case 'splashUnitId':
-          return appData.value.takuSplashUnitId || '';
+          return props.appData.taku?.open_screen_unit_id || '';
       }
       break;
     // 海外版平台的数据获取逻辑
     case 'adjust':
-      if (fieldKey === 'appId') return appData.value.adjustAppId || '';
-      if (fieldKey === 'devKey') return appData.value.adjustDevKey || '';
+      if (fieldKey === 'appId') return props.appData.adjust?.app_id || '';
+      if (fieldKey === 'devKey') return props.appData.adjust?.identity_code || '';
       break;
     case 'facebook':
-      if (fieldKey === 'appId') return appData.value.facebookAppId || '';
-      if (fieldKey === 'token') return appData.value.facebookToken || '';
+      if (fieldKey === 'appId') return props.appData.facebook?.app_id || '';
+      if (fieldKey === 'token') return props.appData.facebook?.token || '';
       if (fieldKey === 'installReferrerKey')
-        return appData.value.facebookInstallReferrerKey || '';
+        return props.appData.facebook?.install_ref_key || '';
       break;
     case 'max':
       switch (fieldKey) {
         case 'sdkKey':
-          return appData.value.maxSdkKey || '';
+          return props.appData.max?.sdk_key || '';
         case 'rewardUnitId':
-          return appData.value.maxRewardUnitId || '';
+          return props.appData.max?.incentive_unit_id || '';
         case 'interstitialUnitId':
-          return appData.value.maxInterstitialUnitId || '';
+          return props.appData.max?.interstitial_unit_id || '';
         case 'bannerUnitId':
-          return appData.value.maxBannerUnitId || '';
+          return props.appData.max?.banner_unit_id || '';
         case 'nativeUnitId':
-          return appData.value.maxNativeUnitId || '';
+          return props.appData.max?.native_unit_id || '';
         case 'admobUnitId':
-          return appData.value.maxAdmobUnitId || '';
+          return props.appData.max?.admob_unit_id || '';
       }
       break;
     case 'gameAnalytics':
       if (fieldKey === 'gameKey')
-        return appData.value.gameAnalyticsGameKey || '';
+        return props.appData.game_analytics?.game_key || '';
       if (fieldKey === 'secretKey')
-        return appData.value.gameAnalyticsSecretKey || '';
+        return props.appData.game_analytics?.secret_key || '';
       break;
   }
 

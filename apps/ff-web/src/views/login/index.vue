@@ -163,7 +163,7 @@ const onLogin = async () => {
             username: res?.user_info?.email?.split('@')[0] || '',
             email: res?.user_info?.email || '',
             phone_number: res?.user_info?.phone_number || 0,
-            role: res?.user_info?.role || '',
+            role: 'external' || res?.user_info?.role || '',
             permissions: [],
             cookie: res?.user_info?.cookie || '',
           },
@@ -175,6 +175,14 @@ const onLogin = async () => {
         if (success) {
           // 同时更新旧的store（保持兼容性）
           userStore.setToken(loginResponse.token);
+          // 设置用户角色
+          const userRole = loginResponse.user_info?.role;
+          if (userRole === 'internal' || userRole === 'external') {
+            userStore.setRole(userRole);
+          } else {
+            // 如果角色信息不明确，默认设置为外部用户
+            userStore.setRole('external');
+          }
           ElMessage.success('登录成功！');
           // 跳转到首页或之前的页面
           const redirect = router.currentRoute.value.query.redirect as string;

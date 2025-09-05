@@ -74,3 +74,42 @@ export interface SDKDownloadInfo {
   downloadUrl: string;
   size: string;
 }
+
+// 保存SDK请求接口
+export interface SaveSDKRequest {
+  sdk: {
+    id?: number;
+    region: string;
+    os: number;
+    version: string;
+    status: number;
+    sdk_url: string;
+  };
+}
+
+// 更新SDK请求接口
+export interface UpdateSDKRequest {
+  sdk: {
+    id: number;
+    status: number;
+  };
+}
+
+// 保存SDK响应接口
+export interface SaveSDKResponse {
+  code: number;
+  message: string;
+  data: {
+    sdk: {
+      id: number;
+      region: string;
+      os: number;
+      version: string;
+      status: number;
+      sdk_url: string;
+      owner: string | null;
+      created_time: string;
+      updated_time: string;
+    };
+  };
+}

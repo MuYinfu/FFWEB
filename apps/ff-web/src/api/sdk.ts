@@ -1,5 +1,5 @@
 import http from '@/utils/http';
-import type { SDKSearchForm, SDKListResponse } from '@/types/sdk';
+import type { SDKSearchForm, SDKListResponse, SaveSDKRequest, SaveSDKResponse, UpdateSDKRequest } from '@/types/sdk';
 
 /**
  * 获取SDK列表
@@ -24,4 +24,22 @@ export const uploadSdkFile = (file: File) => {
       'Content-Type': 'multipart/form-data',
     },
   });
+};
+
+/**
+ * 保存SDK
+ * @param params SDK数据
+ * @returns 保存响应
+ */
+export const saveSdk = (params: SaveSDKRequest) => {
+  return http.post<SaveSDKResponse>('/api/v1/save_sdk', params);
+};
+
+/**
+ * 更新SDK状态
+ * @param params 更新参数（只需要id和status）
+ * @returns 保存响应
+ */
+export const updateSdk = (params: UpdateSDKRequest) => {
+  return http.post<SaveSDKResponse>('/api/v1/save_sdk', params);
 };

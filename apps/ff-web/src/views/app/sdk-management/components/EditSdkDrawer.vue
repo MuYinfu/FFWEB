@@ -11,7 +11,9 @@
       <div class="custom-drawer-header">
         <span class="drawer-title">SDK编辑</span>
         <el-button class="close-button" link @click="handleClose">
-          <el-icon><Close /></el-icon>
+          <el-icon>
+            <Close />
+          </el-icon>
         </el-button>
       </div>
     </template>
@@ -50,7 +52,9 @@
               disabled
             />
             <el-button type="primary" class="upload-button" disabled>
-              <el-icon><Upload /></el-icon>
+              <el-icon>
+                <Upload />
+              </el-icon>
             </el-button>
           </div>
         </el-form-item>
@@ -82,6 +86,7 @@ import { ElMessage } from 'element-plus';
 import { Close, Upload } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules } from 'element-plus';
 import { SDKStatus, OSType, RegionTab, type SDK } from '@/types/sdk';
+import { updateSdk } from '@/api/sdk';
 
 interface Props {
   modelValue: boolean;
@@ -90,6 +95,7 @@ interface Props {
 
 interface Emits {
   (e: 'update:modelValue', value: boolean): void;
+
   (e: 'success', data: SDK): void;
 }
 
@@ -101,14 +107,15 @@ const submitting = ref(false);
 
 // 表单数据
 const formData = reactive<SDK>({
-  id: '',
+  id: 0,
   region: RegionTab.OVERSEAS,
   os: OSType.IOS,
   version: '',
   status: SDKStatus.ONLINE,
-  createTime: '',
-  description: '',
-  size: '',
+  sdk_url: '',
+  owner: [],
+  created_time: '',
+  updated_time: '',
 });
 
 // 表单验证规则
@@ -125,10 +132,7 @@ const visible = computed({
 // 初始化表单数据
 const initFormData = () => {
   if (props.sdkData) {
-    Object.assign(formData, {
-      ...props.sdkData,
-      description: props.sdkData.description || '',
-    });
+    Object.assign(formData, props.sdkData);
   }
 };
 
@@ -138,37 +142,32 @@ const handleClose = () => {
 };
 
 // 处理提交
-const handleSubmit = async () => {
+const handleSubmit = () => {
   if (!formRef.value) return;
 
-  try {
-    await formRef.value.validate();
+  formRef.value.validate((valid) => {
+    if (!valid) return;
 
     submitting.value = true;
 
-    // 模拟API调用
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    // 调用更新SDK API
+    updateSdk({
+      sdk: {
+        id: Number(formData.id),
+        status: formData.status,
+      },
+    })
+      .then(() => {
+        // 创建符合SDK接口的数据对象
+        ElMessage.success('SDK更新成功');
+        emit('success', formData);
+        handleClose();
+      })
 
-    // 模拟不同的响应情况
-    const random = Math.random();
-    if (random < 0.1) {
-      // 10% 概率更新失败
-      ElMessage.error('SDK更新失败，请重试！');
-    } else {
-      // 90% 概率更新成功
-      ElMessage.success('SDK更新成功');
-      const updatedData = {
-        ...formData,
-        updateTime: new Date().toISOString(),
-      };
-      emit('success', updatedData);
-      handleClose();
-    }
-  } catch (error) {
-    console.error('表单验证失败:', error);
-  } finally {
-    submitting.value = false;
-  }
+      .finally(() => {
+        submitting.value = false;
+      });
+  });
 };
 
 // 监听抽屉打开，初始化表单数据

@@ -108,7 +108,7 @@ import {
   RegionTab,
   type CreateSDKFormData,
 } from '@/types/sdk';
-import { uploadSdkFile } from '@/api/sdk';
+import { uploadSdkFile, saveSdk } from '@/api/sdk';
 
 interface Props {
   modelValue: boolean;
@@ -256,52 +256,47 @@ const resetForm = () => {
 };
 
 // 处理提交
-const handleSubmit = async () => {
+const handleSubmit = () => {
   if (!formRef.value) return;
 
-  try {
-    await formRef.value.validate();
+  formRef.value.validate((val) => {
+    if (val) {
+      // 检查版本号是否重复
+      if (versionError.value) {
+        return;
+      }
 
-    // 检查版本号是否重复
-    if (versionError.value) {
-      return;
+      // 检查是否上传了文件
+      if (!uploadedFileName.value) {
+        ElMessage.warning('请上传SDK文件');
+        return;
+      }
+
+      submitting.value = true;
+
+      // 调用保存SDK的API
+      saveSdk({
+        sdk: {
+          region: formData.region,
+          os: formData.os,
+          version: formData.version,
+          status: formData.status,
+          sdk_url: uploadedFileUrl.value,
+        },
+      })
+        .then(() => {
+          emit('success', {
+              ...formData,
+              fileName: uploadedFileName.value,
+              fileUrl: uploadedFileUrl.value,
+            });
+            handleClose();
+        })
+        .finally(() => {
+          submitting.value = false;
+        });
     }
-
-    // 检查是否上传了文件
-    if (!uploadedFileName.value) {
-      ElMessage.warning('请上传SDK文件');
-      return;
-    }
-
-    submitting.value = true;
-
-    try {
-      // 这里可以调用创建SDK的API
-      // const response = await createSdk({
-      //   ...formData,
-      //   fileName: uploadedFileName.value,
-      //   fileUrl: uploadedFileUrl.value,
-      // });
-      
-      // 模拟API调用延迟
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      
-      ElMessage.success('SDK创建成功');
-      emit('success', {
-        ...formData,
-        fileName: uploadedFileName.value,
-        fileUrl: uploadedFileUrl.value,
-      });
-      handleClose();
-    } catch (error) {
-      console.error('SDK创建失败:', error);
-      ElMessage.error('SDK创建失败，请重试');
-    }
-  } catch (error) {
-    console.error('表单验证失败:', error);
-  } finally {
-    submitting.value = false;
-  }
+  });
 };
 
 // 监听抽屉打开，重置表单

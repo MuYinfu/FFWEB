@@ -2,11 +2,16 @@
   <div class="reward-ad-style-section">
     <div class="section">
       <h3 class="section-title">广告样式</h3>
-      <p class="section-note">注：配置CPM底价后，返回广告内容；未配置，默认不返回</p>
-      
+      <p class="section-note">
+        注：配置CPM底价后，返回广告内容；未配置，默认不返回
+      </p>
+
       <div class="screen-orientation">
         <h4 class="subsection-title">屏幕方向</h4>
-        <el-tabs v-model="activeOrientation" @tab-click="handleOrientationChange">
+        <el-tabs
+          v-model="activeOrientation"
+          @tab-click="handleOrientationChange"
+        >
           <el-tab-pane label="竖屏" name="portrait">
             <div class="orientation-config">
               <!-- 模版ID -->
@@ -14,9 +19,9 @@
                 <label class="field-label">模版ID：</label>
                 <div class="template-id-container">
                   <span class="template-id">{{ portraitTemplateId }}</span>
-                  <el-button 
-                    type="primary" 
-                    size="small" 
+                  <el-button
+                    type="primary"
+                    size="small"
                     class="copy-btn"
                     @click="copyTemplateId(portraitTemplateId)"
                   >
@@ -24,7 +29,7 @@
                   </el-button>
                 </div>
               </div>
-              
+
               <!-- CPM底价 -->
               <div class="cpm-price">
                 <label class="field-label">CPM底价：</label>
@@ -43,7 +48,7 @@
               </div>
             </div>
           </el-tab-pane>
-          
+
           <el-tab-pane label="横屏" name="landscape">
             <div class="orientation-config">
               <!-- 模版ID -->
@@ -51,9 +56,9 @@
                 <label class="field-label">模版ID：</label>
                 <div class="template-id-container">
                   <span class="template-id">{{ landscapeTemplateId }}</span>
-                  <el-button 
-                    type="primary" 
-                    size="small" 
+                  <el-button
+                    type="primary"
+                    size="small"
                     class="copy-btn"
                     @click="copyTemplateId(landscapeTemplateId)"
                   >
@@ -61,7 +66,7 @@
                   </el-button>
                 </div>
               </div>
-              
+
               <!-- CPM底价 -->
               <div class="cpm-price">
                 <label class="field-label">CPM底价：</label>
@@ -82,7 +87,7 @@
           </el-tab-pane>
         </el-tabs>
       </div>
-      
+
       <!-- CPM提示 -->
       <div class="cpm-tip">
         <el-alert
@@ -139,7 +144,7 @@ const generateTemplateId = (orientation: string) => {
   const industry = props.appInfo.industry || '未知行业';
   const os = props.appInfo.os || 'iOS';
   const adType = 'reward';
-  
+
   return `${industry}_${os}_${adType}_${orientation}`;
 };
 
@@ -172,7 +177,7 @@ const handlePriceInput = (orientation: string, value: string) => {
       landscapeCpmPrice.value = formattedValue;
     }
   }
-  
+
   // 发送配置更新
   emitConfigUpdate();
 };
@@ -184,15 +189,17 @@ const emitConfigUpdate = () => {
     portraitConfig: {
       templateId: portraitTemplateId.value,
       cpmPrice: parseFloat(portraitCpmPrice.value) || 0,
-      enabled: !!portraitCpmPrice.value && parseFloat(portraitCpmPrice.value) > 0
+      enabled:
+        !!portraitCpmPrice.value && parseFloat(portraitCpmPrice.value) > 0,
     },
     landscapeConfig: {
       templateId: landscapeTemplateId.value,
       cpmPrice: parseFloat(landscapeCpmPrice.value) || 0,
-      enabled: !!landscapeCpmPrice.value && parseFloat(landscapeCpmPrice.value) > 0
-    }
+      enabled:
+        !!landscapeCpmPrice.value && parseFloat(landscapeCpmPrice.value) > 0,
+    },
   };
-  
+
   emit('update:config', config);
 };
 
@@ -203,20 +210,23 @@ const getConfigData = () => {
     portraitConfig: {
       templateId: portraitTemplateId.value,
       cpmPrice: parseFloat(portraitCpmPrice.value) || 0,
-      enabled: !!portraitCpmPrice.value && parseFloat(portraitCpmPrice.value) > 0
+      enabled:
+        !!portraitCpmPrice.value && parseFloat(portraitCpmPrice.value) > 0,
     },
     landscapeConfig: {
       templateId: landscapeTemplateId.value,
       cpmPrice: parseFloat(landscapeCpmPrice.value) || 0,
-      enabled: !!landscapeCpmPrice.value && parseFloat(landscapeCpmPrice.value) > 0
-    }
+      enabled:
+        !!landscapeCpmPrice.value && parseFloat(landscapeCpmPrice.value) > 0,
+    },
   };
-  
-  const hasValidConfig = config.portraitConfig.enabled || config.landscapeConfig.enabled;
-  
+
+  const hasValidConfig =
+    config.portraitConfig.enabled || config.landscapeConfig.enabled;
+
   return {
     hasValidConfig,
-    config
+    config,
   };
 };
 
@@ -227,7 +237,7 @@ watch([portraitCpmPrice, landscapeCpmPrice], () => {
 
 // 暴露方法给父组件
 defineExpose({
-  getConfigData
+  getConfigData,
 });
 </script>
 

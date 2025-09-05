@@ -90,12 +90,17 @@
               {{ row.package_name || '-' }}
             </template>
           </el-table-column>
-          <el-table-column prop="id" label="应用ID" min-width="120">
+          <el-table-column prop="id" label="应用ID" min-width="200">
             <template #default="{ row }">
-              <el-button link size="small" @click="viewApp(row)" type="primary"
+              <el-button
+                link
+                size="small"
+                type="primary"
+                @click="viewApp(row)"
                 >查看</el-button
               >
-              <template v-if="isKf">
+              <!-- 内部用户显示：查看 + 输入应用ID -->
+              <template v-if="userStore.isInternal">
                 <el-button
                   link
                   size="small"
@@ -104,14 +109,16 @@
                   >输入应用ID</el-button
                 >
               </template>
-
-              <el-button
-                link
-                size="small"
-                type="primary"
-                @click="verifyApp(row)"
-                >验证</el-button
-              >
+              <!-- 外部用户显示：查看 + 验证 -->
+              <template v-if="userStore.isExternal">
+                <el-button
+                  link
+                  size="small"
+                  type="primary"
+                  @click="verifyApp(row)"
+                  >验证</el-button
+                >
+              </template>
             </template>
           </el-table-column>
           <el-table-column prop="status" label="应用状态" min-width="120">
@@ -181,7 +188,7 @@
     <!-- 查看应用抽屉 -->
     <ViewAppDrawer
       v-model="viewAppDrawerVisible"
-      :appId="selectedAppId"
+      :appData="selectedApp"
       :region="activeTab"
       @update:visible="viewAppDrawerVisible = $event"
     />
@@ -228,7 +235,7 @@ import AdManagementDrawer from './components/AdManagementDrawer.vue';
 import ExternalAdManagementDrawer from './components/ExternalAdManagementDrawer.vue';
 import { getAppList, downloadApp, createApp } from '@/api/app';
 import { handleDownloadResponse } from '@/utils/download';
-// import { useUserStore } from '@ai/store/src/modules/user';
+import { useUserStore } from '@ai/store/src/modules/user';
 
 import { AppType, OSType, RegionTab } from '@/types/app';
 import type {
@@ -240,10 +247,8 @@ import type {
   AppListRequest,
 } from '@/types/app';
 
-// const userStore = useUserStore();
+const userStore = useUserStore();
 const isKf = true;
-// 用户权限类型：internal(内部) | external(外部)
-const userType = ref<'internal' | 'external'>('external'); // 默认外部用户，可根据实际权限设置
 const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
 const pageSize = ref(10);
@@ -323,7 +328,7 @@ const setActiveTab = (tab: RegionTab) => {
 };
 
 const viewApp = (app: AppDetail) => {
-  selectedAppId.value = app.id.toString();
+  selectedApp.value = app;
   viewAppDrawerVisible.value = true;
 };
 
@@ -432,7 +437,7 @@ const openAdManagement = (app: AppDetail) => {
   selectedApp.value = app;
 
   // 根据用户权限类型打开对应的抽屉
-  if (userType.value === 'internal') {
+  if (userStore.isInternal) {
     adManagementDrawerVisible.value = true;
   } else {
     externalAdManagementDrawerVisible.value = true;

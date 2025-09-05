@@ -55,7 +55,14 @@
     <!-- 操作区 -->
     <div class="operation-area">
       <div class="operation-controls">
-        <el-button type="primary" @click="createNewSDK">新建SDK</el-button>
+        <!-- 只有内部用户才能新建SDK -->
+        <el-button 
+          v-if="userStore.isInternal" 
+          type="primary" 
+          @click="createNewSDK"
+        >
+          新建SDK
+        </el-button>
       </div>
     </div>
 
@@ -150,7 +157,9 @@ import {
   type CreateSDKFormData,
 } from '@/types/sdk';
 import { getSdkList } from '@/api/sdk';
+import { useUserStore } from '@ai/store/src/modules/user';
 
+const userStore = useUserStore();
 const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
 const pageSize = ref(10);
@@ -212,13 +221,8 @@ const downloadSDK = (url: string) => {
   }
 };
 
-const handleEditSDKSuccess = (updatedSDK: SDK) => {
-  // 更新列表中的SDK数据
-  const index = sdkList.value.findIndex((item) => item.id === updatedSDK.id);
-  if (index !== -1) {
-    sdkList.value[index] = updatedSDK;
-  }
-  ElMessage.success(`SDK ${updatedSDK.version} 更新成功`);
+const handleEditSDKSuccess = () => {
+  loadSDKList();
 };
 
 const handleSizeChange = (size: number) => {
