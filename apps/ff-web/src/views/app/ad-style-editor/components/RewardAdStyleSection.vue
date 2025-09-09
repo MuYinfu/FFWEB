@@ -10,9 +10,9 @@
         <h4 class="subsection-title">屏幕方向</h4>
         <el-tabs
           v-model="activeOrientation"
-          @tab-click="handleOrientationChange"
+          @tab-change="handleOrientationChange"
         >
-          <el-tab-pane label="竖屏" name="portrait">
+          <el-tab-pane label="竖屏" name="reward_portrait_video">
             <div class="orientation-config">
               <!-- 模版ID -->
               <div class="template-id-section">
@@ -49,7 +49,7 @@
             </div>
           </el-tab-pane>
 
-          <el-tab-pane label="横屏" name="landscape">
+          <el-tab-pane label="横屏" name="reward_landscape_video">
             <div class="orientation-config">
               <!-- 模版ID -->
               <div class="template-id-section">
@@ -102,7 +102,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 
 // Props
@@ -126,7 +126,7 @@ const emit = defineEmits<{
 }>();
 
 // 响应式数据
-const activeOrientation = ref('portrait');
+const activeOrientation = ref('reward_portrait_video');
 const portraitCpmPrice = ref('');
 const landscapeCpmPrice = ref('');
 
@@ -160,10 +160,17 @@ const copyTemplateId = async (templateId: string) => {
 };
 
 // 处理屏幕方向切换
-const handleOrientationChange = (tab: { name: string }) => {
-  activeOrientation.value = tab.name;
-  emit('update:orientation', tab.name);
+const handleOrientationChange = (TabPaneName: string) => {
+  activeOrientation.value = TabPaneName;
+  emit('update:orientation', TabPaneName);
 };
+
+onMounted(() => {
+  activeOrientation.value = 'reward_portrait_video';
+  emit('update:orientation', 'reward_portrait_video');
+  // 初始化时发送配置更新
+  emitConfigUpdate();
+});
 
 // 处理价格输入
 const handlePriceInput = (orientation: string, value: string) => {
@@ -189,14 +196,12 @@ const emitConfigUpdate = () => {
     portraitConfig: {
       templateId: portraitTemplateId.value,
       cpmPrice: parseFloat(portraitCpmPrice.value) || 0,
-      enabled:
-        !!portraitCpmPrice.value && parseFloat(portraitCpmPrice.value) > 0,
+      enabled: true, // 激励视频广告竖屏方向始终启用
     },
     landscapeConfig: {
       templateId: landscapeTemplateId.value,
       cpmPrice: parseFloat(landscapeCpmPrice.value) || 0,
-      enabled:
-        !!landscapeCpmPrice.value && parseFloat(landscapeCpmPrice.value) > 0,
+      enabled: true, // 激励视频广告横屏方向始终启用
     },
   };
 

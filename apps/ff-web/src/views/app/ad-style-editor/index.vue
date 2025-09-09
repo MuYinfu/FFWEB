@@ -41,76 +41,76 @@
         </div>
 
         <!-- 广告样式部分 -->
-      <!-- 信息流广告样式 -->
-      <AdStyleSection
-        v-if="adType === 'feed'"
-        ref="adStyleRef"
-        :app-info="appInfo"
-        :ad-type="adType"
-        @update:selected-templates="handleSelectedTemplatesUpdate"
-        @update:material-type="handleMaterialTypeUpdate"
-      />
-      
-      <!-- 开屏广告样式 -->
-      <SplashAdStyleSection
-        v-if="adType === 'splash'"
-        ref="splashAdStyleRef"
-        :app-info="appInfo"
-        :ad-type="adType"
-        @update:orientation="handleOrientationUpdate"
-        @update:config="handleSplashConfigUpdateGeneric"
-      />
-      
-      <!-- 插屏广告样式 -->
-      <InterstitialAdStyleSection
-        v-if="adType === 'interstitial'"
-        ref="interstitialAdStyleRef"
-        :app-info="appInfo"
-        :ad-type="adType"
-        @update:selected-templates="handleInterstitialTemplatesUpdate"
-        @update:material-type="handleInterstitialMaterialTypeUpdate"
-      />
-      
-      <!-- Banner广告样式 -->
-      <BannerAdStyleSection
-        v-if="adType === 'banner'"
-        ref="bannerAdStyleRef"
-        :app-info="appInfo"
-        :ad-type="adType"
-        @update:selected-sizes="handleBannerSizesUpdate"
-        @update:carousel-type="handleBannerCarouselTypeUpdate"
-      />
-      
-      <!-- 激励视频广告样式 -->
-      <RewardAdStyleSection
-        v-if="adType === 'reward'"
-        ref="rewardAdStyleRef"
-        :app-info="appInfo"
-        :ad-type="adType"
-        @update:orientation="handleRewardOrientationUpdate"
-        @update:config="handleRewardConfigUpdate"
-      />
+        <!-- 信息流广告样式 -->
+        <AdStyleSection
+          v-if="adType === 'feed'"
+          ref="adStyleRef"
+          :app-info="appInfo"
+          :ad-type="adType"
+          @update:selected-templates="handleSelectedTemplatesUpdate"
+          @update:material-type="handleMaterialTypeUpdate"
+        />
+
+        <!-- 开屏广告样式 -->
+        <SplashAdStyleSection
+          v-if="adType === 'splash'"
+          ref="splashAdStyleRef"
+          :app-info="appInfo"
+          :ad-type="adType"
+          @update:orientation="handleOrientationUpdate"
+          @update:config="handleSplashConfigUpdateGeneric"
+        />
+
+        <!-- 插屏广告样式 -->
+        <InterstitialAdStyleSection
+          v-if="adType === 'interstitial'"
+          ref="interstitialAdStyleRef"
+          :app-info="appInfo"
+          :ad-type="adType"
+          @update:selected-templates="handleInterstitialTemplatesUpdate"
+          @update:material-type="handleInterstitialMaterialTypeUpdate"
+        />
+
+        <!-- Banner广告样式 -->
+        <BannerAdStyleSection
+          v-if="adType === 'banner'"
+          ref="bannerAdStyleRef"
+          :app-info="appInfo"
+          :ad-type="adType"
+          @update:selected-sizes="handleBannerSizesUpdate"
+          @update:carousel-type="handleBannerCarouselTypeUpdate"
+        />
+
+        <!-- 激励视频广告样式 -->
+        <RewardAdStyleSection
+          v-if="adType === 'reward'"
+          ref="rewardAdStyleRef"
+          :app-info="appInfo"
+          :ad-type="adType"
+          @update:orientation="handleRewardOrientationUpdate"
+          @update:config="handleRewardConfigUpdate"
+        />
       </div>
 
       <!-- 右侧预览区 -->
       <div class="right-preview">
         <div class="preview-container">
           <h3 class="preview-title">广告模版预览</h3>
-          
+
           <!-- Tab导航 -->
           <div class="preview-tabs" v-if="hasSelectedTemplates">
             <el-tabs v-model="activePreviewTab" @tab-change="handleTabChange">
-              <el-tab-pane 
-                v-for="template in getSelectedTemplatesList" 
-                :key="template.id" 
-                :label="template.name" 
+              <el-tab-pane
+                v-for="template in getSelectedTemplatesList"
+                :key="template.id"
+                :label="template.name"
                 :name="template.id"
               >
                 <!-- Tab内容在下方显示 -->
               </el-tab-pane>
             </el-tabs>
           </div>
-          
+
           <!-- 预览内容区域 -->
           <div class="preview-content">
             <div v-if="!hasSelectedTemplates" class="no-preview">
@@ -120,16 +120,16 @@
             <div v-else class="preview-display">
               <div class="template-preview-area">
                 <div class="preview-template-card">
-                  <div 
+                  <div
                     class="template-preview-image"
                     :class="getTemplatePreviewClass(activePreviewTab)"
                   >
-                    <img 
+                    <img
                       v-if="getTemplatePreviewImage(activePreviewTab)"
                       :src="getTemplatePreviewImage(activePreviewTab)"
                       :alt="getCurrentTemplateInfo?.name"
                       class="preview-image"
-                      style="width: 100%; height: auto;"
+                      style="width: 100%; height: auto"
                     />
                     <div v-else class="preview-placeholder">
                       {{ getCurrentTemplateInfo?.description }}
@@ -190,7 +190,8 @@ const adTypeLabel = computed(() => {
 // 广告样式组件引用
 const adStyleRef = ref<InstanceType<typeof AdStyleSection>>();
 const splashAdStyleRef = ref<InstanceType<typeof SplashAdStyleSection>>();
-const interstitialAdStyleRef = ref<InstanceType<typeof InterstitialAdStyleSection>>();
+const interstitialAdStyleRef =
+  ref<InstanceType<typeof InterstitialAdStyleSection>>();
 const bannerAdStyleRef = ref<InstanceType<typeof BannerAdStyleSection>>();
 const rewardAdStyleRef = ref<InstanceType<typeof RewardAdStyleSection>>();
 
@@ -249,174 +250,203 @@ const hasSelectedTemplates = computed(() => {
 
 // 计算属性：获取选中的模版列表
 const getSelectedTemplatesList = computed(() => {
-  const templateNames: Record<string, { name: string; type: string; scene: string; description: string }> = {
+  const templateNames: Record<
+    string,
+    { name: string; type: string; scene: string; description: string }
+  > = {
     // 信息流广告模版
-    'top-text-bottom-image': { 
-      name: '上文下图', 
-      type: '图文混合', 
-      scene: '新闻资讯', 
-      description: '文字在上，图片在下的经典布局'
+    'top-text-bottom-image': {
+      name: '上文下图',
+      type: '图文混合',
+      scene: '新闻资讯',
+      description: '文字在上，图片在下的经典布局',
     },
-    'top-image-bottom-text': { 
-      name: '上图下文', 
-      type: '图文混合', 
-      scene: '商品展示', 
-      description: '图片在上，文字在下的视觉冲击布局'
+    'top-image-bottom-text': {
+      name: '上图下文',
+      type: '图文混合',
+      scene: '商品展示',
+      description: '图片在上，文字在下的视觉冲击布局',
     },
-    'text-overlay': { 
-      name: '文字浮层', 
-      type: '图文叠加', 
-      scene: '品牌宣传', 
-      description: '文字覆盖在图片上的沉浸式体验'
+    'text-overlay': {
+      name: '文字浮层',
+      type: '图文叠加',
+      scene: '品牌宣传',
+      description: '文字覆盖在图片上的沉浸式体验',
     },
-    'vertical': { 
-      name: '竖版', 
-      type: '全屏展示', 
-      scene: '视频内容', 
-      description: '适合移动端的竖屏全屏展示'
+    vertical: {
+      name: '竖版',
+      type: '全屏展示',
+      scene: '视频内容',
+      description: '适合移动端的竖屏全屏展示',
     },
-    'left-image-right-text': { 
-      name: '左图右文', 
-      type: '图文并列', 
-      scene: '产品介绍', 
-      description: '图片和文字左右并列的平衡布局'
+    'left-image-right-text': {
+      name: '左图右文',
+      type: '图文并列',
+      scene: '产品介绍',
+      description: '图片和文字左右并列的平衡布局',
     },
-    'left-text-right-image': { 
-      name: '左文右图', 
-      type: '图文并列', 
-      scene: '内容阅读', 
-      description: '文字和图片左右并列的阅读友好布局'
+    'left-text-right-image': {
+      name: '左文右图',
+      type: '图文并列',
+      scene: '内容阅读',
+      description: '文字和图片左右并列的阅读友好布局',
     },
-    'three-images': { 
-      name: '三图', 
-      type: '多图展示', 
-      scene: '商品推荐', 
-      description: '三张图片组合展示，信息丰富'
+    'three-images': {
+      name: '三图',
+      type: '多图展示',
+      scene: '商品推荐',
+      description: '三张图片组合展示，信息丰富',
     },
     // 插屏广告模版
-    'portrait_image': {
+    portrait_image: {
       name: '竖版图片',
       type: '图片素材',
       scene: '全屏展示',
-      description: '9:16竖版图片，适合移动端全屏展示'
+      description: '9:16竖版图片，适合移动端全屏展示',
     },
-    'portrait_video': {
+    portrait_video: {
       name: '竖版视频',
       type: '视频素材',
       scene: '全屏展示',
-      description: '9:16竖版视频，沉浸式视频体验'
+      description: '9:16竖版视频，沉浸式视频体验',
     },
-    'portrait_mixed': {
+    portrait_mixed: {
       name: '竖版图片+视频',
       type: '混合素材',
       scene: '全屏展示',
-      description: '9:16竖版图片和视频混合展示'
+      description: '9:16竖版图片和视频混合展示',
     },
-    'landscape_image': {
+    landscape_image: {
       name: '横版图片',
       type: '图片素材',
       scene: '全屏展示',
-      description: '16:9横版图片，适合横屏展示'
+      description: '16:9横版图片，适合横屏展示',
     },
-    'landscape_video': {
+    landscape_video: {
       name: '横版视频',
       type: '视频素材',
       scene: '全屏展示',
-      description: '16:9横版视频，宽屏视频体验'
+      description: '16:9横版视频，宽屏视频体验',
     },
-    'landscape_mixed': {
+    landscape_mixed: {
       name: '横版图片+视频',
       type: '混合素材',
       scene: '全屏展示',
-      description: '16:9横版图片和视频混合展示'
+      description: '16:9横版图片和视频混合展示',
     },
-    'half_portrait_image': {
+    half_portrait_image: {
       name: '半屏竖版图片',
       type: '图片素材',
       scene: '半屏展示',
-      description: '9:16竖版图片，半屏展示模式'
+      description: '9:16竖版图片，半屏展示模式',
     },
-    'half_portrait_video': {
+    half_portrait_video: {
       name: '半屏竖版视频',
       type: '视频素材',
       scene: '半屏展示',
-      description: '9:16竖版视频，半屏展示模式'
+      description: '9:16竖版视频，半屏展示模式',
     },
-    'half_portrait_mixed': {
+    half_portrait_mixed: {
       name: '半屏竖版图片+视频',
       type: '混合素材',
       scene: '半屏展示',
-      description: '9:16竖版图片和视频混合，半屏展示'
+      description: '9:16竖版图片和视频混合，半屏展示',
     },
-    'half_landscape_image': {
+    half_landscape_image: {
       name: '半屏横版图片',
       type: '图片素材',
       scene: '半屏展示',
-      description: '16:9横版图片，半屏展示模式'
+      description: '16:9横版图片，半屏展示模式',
     },
-    'half_landscape_video': {
+    half_landscape_video: {
       name: '半屏横版视频',
       type: '视频素材',
       scene: '半屏展示',
-      description: '16:9横版视频，半屏展示模式'
+      description: '16:9横版视频，半屏展示模式',
     },
-    'half_landscape_mixed': {
+    half_landscape_mixed: {
       name: '半屏横版图片+视频',
       type: '混合素材',
       scene: '半屏展示',
-      description: '16:9横版图片和视频混合，半屏展示'
+      description: '16:9横版图片和视频混合，半屏展示',
+    },
+    // 开屏广告模版
+    splash_portrait: {
+      name: '竖屏开屏',
+      type: '开屏广告',
+      scene: '应用启动',
+      description: '竖屏开屏广告，应用启动时展示',
+    },
+    splash_landscape: {
+      name: '横屏开屏',
+      type: '开屏广告',
+      scene: '应用启动',
+      description: '横屏开屏广告，应用启动时展示',
+    },
+    // 激励视频广告模版
+    reward_portrait_video: {
+      name: '竖屏激励视频',
+      type: '激励视频',
+      scene: '奖励获取',
+      description: '竖屏激励视频广告，用户观看获得奖励',
+    },
+    reward_landscape_video: {
+      name: '横屏激励视频',
+      type: '激励视频',
+      scene: '奖励获取',
+      description: '横屏激励视频广告，用户观看获得奖励',
     },
     // Banner广告模版
-    'size_300x150': {
+    size_300x150: {
       name: '300×150',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '300*150dp/pt 标准横幅广告尺寸'
+      description: '300*150dp/pt 标准横幅广告尺寸',
     },
-    'size_300x200': {
+    size_300x200: {
       name: '300×200',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '300*200dp/pt 中等横幅广告尺寸'
+      description: '300*200dp/pt 中等横幅广告尺寸',
     },
-    'size_300x250': {
+    size_300x250: {
       name: '300×250',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '300*250dp/pt 大型横幅广告尺寸'
+      description: '300*250dp/pt 大型横幅广告尺寸',
     },
-    'size_300x130': {
+    size_300x130: {
       name: '300×130',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '300*130dp/pt 紧凑横幅广告尺寸'
+      description: '300*130dp/pt 紧凑横幅广告尺寸',
     },
-    'size_300x45': {
+    size_300x45: {
       name: '300×45',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '300*45dp/pt 窄条横幅广告尺寸'
+      description: '300*45dp/pt 窄条横幅广告尺寸',
     },
-    'size_300x75': {
+    size_300x75: {
       name: '300×75',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '300*75dp/pt 小型横幅广告尺寸'
+      description: '300*75dp/pt 小型横幅广告尺寸',
     },
-    'size_300x50': {
+    size_300x50: {
       name: '300×50',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '300*50dp/pt 迷你横幅广告尺寸'
+      description: '300*50dp/pt 迷你横幅广告尺寸',
     },
-    'size_345x194': {
+    size_345x194: {
       name: '345×194',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '345*194dp/pt 宽屏横幅广告尺寸'
+      description: '345*194dp/pt 宽屏横幅广告尺寸',
     },
   };
-  
+
   let templates: string[] = [];
   if (adType.value === 'feed') {
     templates = selectedTemplates.value;
@@ -424,55 +454,110 @@ const getSelectedTemplatesList = computed(() => {
     templates = interstitialSelectedTemplates.value;
   } else if (adType.value === 'banner') {
     templates = bannerSelectedSizes.value;
+  } else if (adType.value === 'splash') {
+    // 开屏广告只显示当前选中的屏幕方向
+    templates = [];
+    if (splashAdConfig.value) {
+      const orientation = splashAdConfig.value.orientation;
+      if (orientation === 'splash_portrait') {
+        templates.push('splash_portrait');
+      } else if (orientation === 'splash_landscape') {
+        templates.push('splash_landscape');
+      }
+    }
+  } else if (adType.value === 'reward') {
+    // 激励视频广告只显示当前选中的屏幕方向
+    templates = [];
+    if (rewardAdConfig.value) {
+      const config = rewardAdConfig.value as {
+        orientation: string;
+      };
+      if (config.orientation === 'reward_portrait_video') {
+        templates.push('reward_portrait_video');
+      } else if (config.orientation === 'reward_landscape_video') {
+        templates.push('reward_landscape_video');
+      }
+    }
   }
-  
-  return templates.map(id => ({
+
+  return templates.map((id) => ({
     id,
-    ...templateNames[id] || { name: '未知模版', type: '未知', scene: '未知', description: '未知模版类型' }
+    ...(templateNames[id] || {
+      name: '未知模版',
+      type: '未知',
+      scene: '未知',
+      description: '未知模版类型',
+    }),
   }));
 });
 
 // 计算属性：获取当前选中tab的模版信息
 const getCurrentTemplateInfo = computed(() => {
-  return getSelectedTemplatesList.value.find(template => template.id === activePreviewTab.value);
+  return getSelectedTemplatesList.value.find(
+    (template) => template.id === activePreviewTab.value
+  );
 });
 
 // 获取模版预览图片路径
 const getTemplatePreviewImage = (templateId: string) => {
   const previewImageMap: Record<string, string> = {
     // 信息流广告预览图片
-    'top-text-bottom-image': '/src/assets/image/ad-style/feed-text-top-image-bottom-preview.png',
-    'top-image-bottom-text': '/src/assets/image/ad-style/feed-image-top-text-bottom-preview.png',
+    'top-text-bottom-image':
+      '/src/assets/image/ad-style/feed-text-top-image-bottom-preview.png',
+    'top-image-bottom-text':
+      '/src/assets/image/ad-style/feed-image-top-text-bottom-preview.png',
     'text-overlay': '/src/assets/image/ad-style/feed-text-overlay-preview.png',
-    'vertical': '/src/assets/image/ad-style/feed-vertical-layout-preview.png',
-    'left-image-right-text': '/src/assets/image/ad-style/feed-image-left-text-right-preview.png',
-    'left-text-right-image': '/src/assets/image/ad-style/feed-text-left-image-right-preview.png',
+    vertical: '/src/assets/image/ad-style/feed-vertical-layout-preview.png',
+    'left-image-right-text':
+      '/src/assets/image/ad-style/feed-image-left-text-right-preview.png',
+    'left-text-right-image':
+      '/src/assets/image/ad-style/feed-text-left-image-right-preview.png',
     'three-images': '/src/assets/image/ad-style/feed-three-images-preview.png',
     // 插屏广告预览图片 - 竖版模版
-    'portrait_image': '/src/assets/image/ad-style/interstitial-portrait-image-preview.png',
-    'portrait_video': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
-    'portrait_mixed': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
-    'half_portrait_image': '/src/assets/image/ad-style/interstitial-portrait-half-image-preview.png',
-    'half_portrait_video': '/src/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
-    'half_portrait_mixed': '/src/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
+    portrait_image:
+      '/src/assets/image/ad-style/interstitial-portrait-image-preview.png',
+    portrait_video:
+      '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+    portrait_mixed:
+      '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+    half_portrait_image:
+      '/src/assets/image/ad-style/interstitial-portrait-half-image-preview.png',
+    half_portrait_video:
+      '/src/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
+    half_portrait_mixed:
+      '/src/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
     // 插屏广告预览图片 - 横版模版
-    'landscape_image': '/src/assets/image/ad-style/interstitial-landscape-image-preview.png',
-    'landscape_video': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
-    'landscape_mixed': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
-    'half_landscape_image': '/src/assets/image/ad-style/interstitial-landscape-half-image-preview.png',
-    'half_landscape_video': '/src/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
-    'half_landscape_mixed': '/src/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
+    landscape_image:
+      '/src/assets/image/ad-style/interstitial-landscape-image-preview.png',
+    landscape_video:
+      '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
+    landscape_mixed:
+      '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
+    half_landscape_image:
+      '/src/assets/image/ad-style/interstitial-landscape-half-image-preview.png',
+    half_landscape_video:
+      '/src/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
+    half_landscape_mixed:
+      '/src/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
     // Banner广告预览图片
-    'size_300x150': '/src/assets/image/ad-style/banner-300x150-preview.png',
-    'size_300x200': '/src/assets/image/ad-style/banner-300x200-preview.png',
-    'size_300x250': '/src/assets/image/ad-style/banner-300x250-preview.png',
-    'size_300x130': '/src/assets/image/ad-style/banner-300x130-preview.png',
-    'size_300x45': '/src/assets/image/ad-style/banner-300x45-preview.png',
-    'size_300x75': '/src/assets/image/ad-style/banner-300x75-preview.png',
-    'size_300x50': '/src/assets/image/ad-style/banner-300x50-preview.png',
-    'size_345x194': '/src/assets/image/ad-style/banner-345x194-preview.png',
+    size_300x150: '/src/assets/image/ad-style/banner-300x150-preview.png',
+    size_300x200: '/src/assets/image/ad-style/banner-300x200-preview.png',
+    size_300x250: '/src/assets/image/ad-style/banner-300x250-preview.png',
+    size_300x130: '/src/assets/image/ad-style/banner-300x130-preview.png',
+    size_300x45: '/src/assets/image/ad-style/banner-300x45-preview.png',
+    size_300x75: '/src/assets/image/ad-style/banner-300x75-preview.png',
+    size_300x50: '/src/assets/image/ad-style/banner-300x50-preview.png',
+    size_345x194: '/src/assets/image/ad-style/banner-345x194-preview.png',
+    // 开屏广告预览图片
+    splash_portrait: '/src/assets/image/ad-style/splash-portrait-preview.png',
+    splash_landscape: '/src/assets/image/ad-style/splash-landscape-preview.svg',
+    // 激励视频广告预览图片
+    reward_portrait_video:
+      '/src/assets/image/ad-style/reward-portrait-video-preview.png',
+    reward_landscape_video:
+      '/src/assets/image/ad-style/reward-landscape-video-preview.png',
   };
-  
+
   return previewImageMap[templateId] || '';
 };
 
@@ -482,15 +567,29 @@ const handleTabChange = (tabName: string) => {
 };
 
 // 监听选中模版变化，自动设置第一个tab为激活状态
-watch(getSelectedTemplatesList, (newList: Array<{id: string; name: string; type: string; scene: string; description: string}>) => {
-  if (newList.length > 0 && !activePreviewTab.value) {
-    activePreviewTab.value = newList[0].id;
-  } else if (newList.length === 0) {
-    activePreviewTab.value = '';
-  } else if (!newList.find((t: {id: string}) => t.id === activePreviewTab.value)) {
-    activePreviewTab.value = newList[0].id;
-  }
-}, { immediate: true });
+watch(
+  getSelectedTemplatesList,
+  (
+    newList: Array<{
+      id: string;
+      name: string;
+      type: string;
+      scene: string;
+      description: string;
+    }>
+  ) => {
+    if (newList.length > 0 && !activePreviewTab.value) {
+      activePreviewTab.value = newList[0].id;
+    } else if (newList.length === 0) {
+      activePreviewTab.value = '';
+    } else if (
+      !newList.find((t: { id: string }) => t.id === activePreviewTab.value)
+    ) {
+      activePreviewTab.value = newList[0].id;
+    }
+  },
+  { immediate: true }
+);
 
 // 处理选中模版更新
 const handleSelectedTemplatesUpdate = (templates: string[]) => {
@@ -505,11 +604,13 @@ const handleMaterialTypeUpdate = (materialType: string) => {
 // 处理开屏广告屏幕方向更新
 const handleOrientationUpdate = (orientation: string) => {
   activeOrientation.value = orientation;
-};
-
-// 处理开屏广告配置更新
-const handleSplashConfigUpdate = (config: SplashAdConfig) => {
-  splashAdConfig.value = config;
+  // 触发配置更新，确保预览区域能够响应方向变化
+  if (splashAdConfig.value) {
+    splashAdConfig.value = {
+      ...splashAdConfig.value,
+      orientation: orientation
+    };
+  }
 };
 
 // 处理开屏广告配置更新（通用版本）
@@ -518,8 +619,9 @@ const handleSplashConfigUpdateGeneric = (config: Record<string, unknown>) => {
 };
 
 // 处理插屏广告模版更新
-const handleInterstitialTemplatesUpdate = (data: { selectedTemplates?: string[] }) => {
-  console.log(data.selectedTemplates)
+const handleInterstitialTemplatesUpdate = (data: {
+  selectedTemplates?: string[];
+}) => {
   interstitialSelectedTemplates.value = data.selectedTemplates || [];
 };
 
@@ -529,7 +631,11 @@ const handleInterstitialMaterialTypeUpdate = (materialType: string) => {
 };
 
 // 处理Banner广告尺寸更新
-const handleBannerSizesUpdate = (data: { selectedSizes: string[]; sizePrices: Record<string, number>; carouselType: string }) => {
+const handleBannerSizesUpdate = (data: {
+  selectedSizes: string[];
+  sizePrices: Record<string, number>;
+  carouselType: string;
+}) => {
   bannerSelectedSizes.value = data.selectedSizes;
 };
 
@@ -541,26 +647,18 @@ const handleBannerCarouselTypeUpdate = (carouselType: string) => {
 // 处理激励视频广告屏幕方向更新
 const handleRewardOrientationUpdate = (orientation: string) => {
   rewardActiveOrientation.value = orientation;
+  // 触发配置更新，确保预览区域能够响应方向变化
+  if (rewardAdConfig.value) {
+    rewardAdConfig.value = {
+      ...rewardAdConfig.value,
+      orientation: orientation
+    };
+  }
 };
 
 // 处理激励视频广告配置更新
 const handleRewardConfigUpdate = (config: Record<string, unknown>) => {
   rewardAdConfig.value = config;
-};
-
-// 根据ID获取模版（用于预览）
-const getTemplateById = (id: string) => {
-  // 这里可以从子组件获取模版信息，或者定义一个简单的映射
-  const templateNames: Record<string, string> = {
-    'top-text-bottom-image': '上文下图',
-    'top-image-bottom-text': '上图下文',
-    'text-overlay': '文字浮层',
-    'vertical': '竖版',
-    'left-image-right-text': '左图右文',
-    'left-text-right-image': '左文右图',
-    'three-images': '三图',
-  };
-  return { name: templateNames[id] || '未知模版' };
 };
 
 // 获取预览样式类
@@ -578,7 +676,8 @@ const handleConfirm = () => {
     }
 
     // 从子组件获取选中的模版数据
-    const selectedTemplateData = adStyleRef.value?.getSelectedTemplateData() || [];
+    const selectedTemplateData =
+      adStyleRef.value?.getSelectedTemplateData() || [];
 
     // 保存信息流广告数据
     console.log('保存信息流广告样式配置:', {
@@ -595,8 +694,9 @@ const handleConfirm = () => {
     }
 
     const config = splashAdConfig.value;
-    const hasValidConfig = config.portraitConfig.enabled || config.landscapeConfig.enabled;
-    
+    const hasValidConfig =
+      config.portraitConfig.enabled || config.landscapeConfig.enabled;
+
     if (!hasValidConfig) {
       ElMessage.warning('请至少为一个屏幕方向配置CPM底价');
       return;
@@ -618,8 +718,9 @@ const handleConfirm = () => {
     }
 
     // 从子组件获取选中的模版数据
-    const selectedTemplateData = interstitialAdStyleRef.value?.getSelectedTemplateData();
-    
+    const selectedTemplateData =
+      interstitialAdStyleRef.value?.getSelectedTemplateData();
+
     if (!selectedTemplateData || !selectedTemplateData.hasSelectedTemplates) {
       ElMessage.warning('请选择素材模版并配置CPM底价');
       return;
@@ -641,7 +742,7 @@ const handleConfirm = () => {
 
     // 从子组件获取选中的尺寸数据
     const selectedSizeData = bannerAdStyleRef.value?.getSelectedSizeData();
-    
+
     if (!selectedSizeData || !selectedSizeData.hasSelectedSizes) {
       ElMessage.warning('请选择广告尺寸并配置CPM底价');
       return;
@@ -666,8 +767,9 @@ const handleConfirm = () => {
       portraitConfig: { enabled: boolean };
       landscapeConfig: { enabled: boolean };
     };
-    const hasValidConfig = config.portraitConfig.enabled || config.landscapeConfig.enabled;
-    
+    const hasValidConfig =
+      config.portraitConfig.enabled || config.landscapeConfig.enabled;
+
     if (!hasValidConfig) {
       ElMessage.warning('请至少为一个屏幕方向配置CPM底价');
       return;
@@ -1019,15 +1121,15 @@ onMounted(() => {
     .preview-content {
       flex: 1;
       overflow-y: auto;
-      
+
       .preview-display {
         width: 100%;
-        
+
         .template-preview-area {
           width: 100%;
         }
       }
-      
+
       .no-preview {
         display: flex;
         flex-direction: column;
@@ -1035,12 +1137,12 @@ onMounted(() => {
         justify-content: center;
         height: 200px;
         color: #909399;
-        
+
         i {
           font-size: 48px;
           margin-bottom: 16px;
         }
-        
+
         p {
           margin: 0;
           font-size: 14px;
@@ -1083,7 +1185,7 @@ onMounted(() => {
 
       .preview-template-card {
         width: 100%;
-        
+
         .template-preview-image {
           width: 100%;
           border-radius: 8px;
