@@ -241,124 +241,124 @@ defineExpose({
 });
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .reward-ad-style-section {
   width: 100%;
-}
 
-.section {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
+  .section {
+    background: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 
-.section-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #303133;
-  margin: 0 0 8px 0;
-  border-bottom: 2px solid #409eff;
-  padding-bottom: 8px;
-}
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #303133;
+      margin: 0 0 8px 0;
+      border-bottom: 2px solid #409eff;
+      padding-bottom: 8px;
+    }
 
-.section-note {
-  font-size: 12px;
-  color: #909399;
-  margin: 0 0 24px 0;
-}
+    .section-note {
+      font-size: 12px;
+      color: #909399;
+      margin: 0 0 24px 0;
+    }
 
-.subsection-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #606266;
-  margin: 0 0 16px 0;
-}
+    .subsection-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #606266;
+      margin: 0 0 16px 0;
+    }
 
-.screen-orientation {
-  margin-bottom: 24px;
-}
+    .screen-orientation {
+      margin-bottom: 24px;
 
-.screen-orientation :deep(.el-tabs__header) {
-  margin: 0 0 24px 0;
-}
+      :deep(.el-tabs__header) {
+        margin: 0 0 24px 0;
+      }
 
-.screen-orientation :deep(.el-tabs__nav-wrap::after) {
-  background-color: #e4e7ed;
-}
+      :deep(.el-tabs__nav-wrap::after) {
+        background-color: #e4e7ed;
+      }
 
-.screen-orientation :deep(.el-tabs__item) {
-  font-size: 14px;
-  color: #606266;
-}
+      :deep(.el-tabs__item) {
+        font-size: 14px;
+        color: #606266;
 
-.screen-orientation :deep(.el-tabs__item.is-active) {
-  color: #409eff;
-  font-weight: 500;
-}
+        &.is-active {
+          color: #409eff;
+          font-weight: 500;
+        }
+      }
+    }
 
-.orientation-config {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
+    .orientation-config {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
 
-.template-id-section,
-.cpm-price {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+    .template-id-section,
+    .cpm-price {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
 
-.field-label {
-  font-size: 14px;
-  color: #606266;
-  min-width: 80px;
-  font-weight: 500;
-}
+    .field-label {
+      font-size: 14px;
+      color: #606266;
+      min-width: 80px;
+      font-weight: 500;
+    }
 
-.template-id-container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+    .template-id-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
 
-.template-id {
-  font-size: 14px;
-  color: #409eff;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  background: #f0f9ff;
-  padding: 4px 8px;
-  border-radius: 4px;
-  border: 1px solid #b3d8ff;
-}
+    .template-id {
+      font-size: 14px;
+      color: #409eff;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      background: #f0f9ff;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #b3d8ff;
+    }
 
-.copy-btn {
-  height: 28px;
-  padding: 0 12px;
-  font-size: 12px;
-}
+    .copy-btn {
+      height: 28px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
 
-.price-input-container {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+    .price-input-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-.price-input {
-  width: 120px;
-}
+    .price-input {
+      width: 120px;
 
-.price-input :deep(.el-input__inner) {
-  text-align: right;
-}
+      :deep(.el-input__inner) {
+        text-align: right;
+      }
+    }
 
-.unit {
-  font-size: 14px;
-  color: #606266;
-}
+    .unit {
+      font-size: 14px;
+      color: #606266;
+    }
 
-.cpm-tip {
-  margin-top: 16px;
+    .cpm-tip {
+      margin-top: 16px;
+    }
+  }
 }
 </style>

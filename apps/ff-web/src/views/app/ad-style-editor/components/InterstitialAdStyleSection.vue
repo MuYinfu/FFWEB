@@ -33,7 +33,16 @@
 
             <div class="template-preview">
               <div class="template-icon" :class="template.iconClass">
-                <i :class="template.icon"></i>
+                <img
+                  :src="template.iconSrc"
+                  :alt="template.name"
+                  class="icon-default"
+                />
+                <img
+                  :src="template.iconSrcHover"
+                  :alt="template.name"
+                  class="icon-hover"
+                />
               </div>
               <div class="template-name">{{ template.name }}</div>
             </div>
@@ -228,24 +237,48 @@ const templateDefinitions = {
 // 当前可用模版
 const availableTemplates = computed(() => {
   const templates = templateDefinitions[materialType.value] || [];
-  return templates.map((template) => ({
-    ...template,
-    icon: getTemplateIcon(template.type),
-    templateId: generateTemplateId(template.type),
-  }));
+  return templates.map((template) => {
+    const iconConfig = getTemplateIcon(template.type);
+    return {
+      ...template,
+      ...iconConfig,
+      templateId: generateTemplateId(template.type),
+    };
+  });
 });
 
 // 获取模板图标
 const getTemplateIcon = (templateType) => {
   const iconMap = {
-    portrait_image: 'el-icon-picture',
-    portrait_video: 'el-icon-video-camera',
-    portrait_mixed: 'el-icon-collection',
-    landscape_image: 'el-icon-picture-outline',
-    landscape_video: 'el-icon-video-camera-solid',
-    landscape_mixed: 'el-icon-folder-opened',
+    portrait_image: {
+      iconSrc: '/src/assets/image/ad-style/interstitial-portrait-default.svg',
+      iconSrcHover: '/src/assets/image/ad-style/interstitial-portrait-hover.svg',
+    },
+    portrait_video: {
+      iconSrc: '/src/assets/image/ad-style/interstitial-portrait-default.svg',
+      iconSrcHover: '/src/assets/image/ad-style/interstitial-portrait-hover.svg',
+    },
+    portrait_mixed: {
+      iconSrc: '/src/assets/image/ad-style/interstitial-portrait-default.svg',
+      iconSrcHover: '/src/assets/image/ad-style/interstitial-portrait-hover.svg',
+    },
+    landscape_image: {
+      iconSrc: '/src/assets/image/ad-style/interstitial-landscape-default.svg',
+      iconSrcHover: '/src/assets/image/ad-style/interstitial-landscape-hover.svg',
+    },
+    landscape_video: {
+      iconSrc: '/src/assets/image/ad-style/interstitial-landscape-default.svg',
+      iconSrcHover: '/src/assets/image/ad-style/interstitial-landscape-hover.svg',
+    },
+    landscape_mixed: {
+      iconSrc: '/src/assets/image/ad-style/interstitial-landscape-default.svg',
+      iconSrcHover: '/src/assets/image/ad-style/interstitial-landscape-hover.svg',
+    },
   };
-  return iconMap[templateType] || 'el-icon-document';
+  return iconMap[templateType] || {
+    iconSrc: '/src/assets/image/ad-style/interstitial-portrait-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/interstitial-portrait-hover.svg',
+  };
 };
 
 // 生成模版ID
@@ -434,8 +467,26 @@ defineExpose({
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 24px;
-          color: #ffffff;
+          overflow: hidden;
+          position: relative;
+
+          .icon-default {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity 0.3s ease;
+          }
+
+          .icon-hover {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+          }
         }
 
         .template-name {
@@ -523,38 +574,20 @@ defineExpose({
     }
   }
 
-  .portrait-image-icon {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+  .template-item:hover .template-icon .icon-hover {
+    opacity: 1 !important;
   }
 
-  .portrait-video-icon {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%) !important;
+  .template-item:hover .template-icon .icon-default {
+    opacity: 0 !important;
   }
 
-  .portrait-mixed-icon {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
+  .template-item.selected .template-icon .icon-hover {
+    opacity: 1 !important;
   }
 
-  .landscape-image-icon {
-    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%) !important;
-  }
-
-  .landscape-video-icon {
-    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%) !important;
-  }
-
-  .landscape-mixed-icon {
-    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%) !important;
-  }
-
-  .template-icon::before {
-    content: '📱';
-  }
-
-  .landscape-image-icon::before,
-  .landscape-video-icon::before,
-  .landscape-mixed-icon::before {
-    content: '🖥️';
+  .template-item.selected .template-icon .icon-default {
+    opacity: 0 !important;
   }
 }
 </style>

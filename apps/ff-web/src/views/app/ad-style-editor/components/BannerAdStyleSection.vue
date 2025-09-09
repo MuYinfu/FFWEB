@@ -7,7 +7,10 @@
       <!-- 是否轮播 -->
       <div class="carousel-type">
         <h4 class="subsection-title">是否轮播</h4>
-        <el-radio-group v-model="carouselType" @change="handleCarouselTypeChange">
+        <el-radio-group
+          v-model="carouselType"
+          @change="handleCarouselTypeChange"
+        >
           <el-radio label="no">否</el-radio>
           <el-radio label="yes">是</el-radio>
         </el-radio-group>
@@ -23,19 +26,22 @@
             class="size-item"
             :class="{ selected: selectedSizes.includes(size.id) }"
           >
-            <!-- 右上角复选框 -->
-            <div class="size-checkbox">
-              <el-checkbox
-                :model-value="selectedSizes.includes(size.id)"
-                @change="toggleSize(size.id)"
-              />
-            </div>
-
-            <div class="size-preview">
-              <div class="size-icon">
-                <div class="size-display">{{ size.display }}</div>
+            <!-- 上部：图标和复选框 -->
+            <div class="size-header">
+              <div class="size-checkbox">
+                <el-checkbox
+                  :model-value="selectedSizes.includes(size.id)"
+                  @change="toggleSize(size.id)"
+                />
               </div>
-              <div class="size-name">{{ size.name }}</div>
+              <div class="size-preview">
+                <div 
+                  class="size-icon" 
+                  :style="{ width: size.iconWidth + 'px', height: size.iconHeight + 'px' }"
+                >
+                </div>
+                <div class="size-name">{{ size.name }}</div>
+              </div>
             </div>
 
             <!-- 尺寸详情 -->
@@ -104,30 +110,54 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, computed, watch } from 'vue';
+import { ElMessage } from 'element-plus';
 
 const props = defineProps({
   appInfo: {
     type: Object,
-    default: () => ({})
+    default: () => ({}),
   },
   adType: {
     type: String,
-    default: 'banner'
-  }
-})
+    default: 'banner',
+  },
+});
 
-const emit = defineEmits(['update:selected-sizes', 'update:carousel-type'])
+const emit = defineEmits(['update:selected-sizes', 'update:carousel-type']);
 
 // 是否轮播
-const carouselType = ref('no')
+const carouselType = ref('no');
 
 // 选中的尺寸
-const selectedSizes = ref([])
+const selectedSizes = ref([]);
 
 // 尺寸价格
-const sizePrices = ref({})
+const sizePrices = ref({});
+
+// 计算图标尺寸
+const calculateIconSize = (width, height) => {
+  const maxWidth = 80;
+  const maxHeight = 40;
+  const ratio = width / height;
+
+  let iconWidth, iconHeight;
+
+  if (ratio > maxWidth / maxHeight) {
+    // 宽度为主导
+    iconWidth = maxWidth;
+    iconHeight = maxWidth / ratio;
+  } else {
+    // 高度为主导
+    iconHeight = maxHeight;
+    iconWidth = maxHeight * ratio;
+  }
+
+  return {
+    width: Math.round(iconWidth),
+    height: Math.round(iconHeight),
+  };
+};
 
 // 广告尺寸定义
 const availableSizes = computed(() => {
@@ -136,162 +166,183 @@ const availableSizes = computed(() => {
       id: 'size_300x150',
       name: '300*150dp/pt',
       display: '300×150',
-      materialSize: '300*150dp/pt'
+      materialSize: '300*150dp/pt',
+      width: 300,
+      height: 150,
     },
     {
       id: 'size_300x200',
       name: '300*200dp/pt',
       display: '300×200',
-      materialSize: '300*200dp/pt'
+      materialSize: '300*200dp/pt',
+      width: 300,
+      height: 200,
     },
     {
       id: 'size_300x250',
       name: '300*250dp/pt',
       display: '300×250',
-      materialSize: '300*250dp/pt'
+      materialSize: '300*250dp/pt',
+      width: 300,
+      height: 250,
     },
     {
       id: 'size_300x130',
       name: '300*130dp/pt',
       display: '300×130',
-      materialSize: '300*130dp/pt'
+      materialSize: '300*130dp/pt',
+      width: 300,
+      height: 130,
     },
     {
       id: 'size_300x45',
       name: '300*45dp/pt',
       display: '300×45',
-      materialSize: '300*45dp/pt'
+      materialSize: '300*45dp/pt',
+      width: 300,
+      height: 45,
     },
     {
       id: 'size_300x75',
       name: '300*75dp/pt',
       display: '300×75',
-      materialSize: '300*75dp/pt'
+      materialSize: '300*75dp/pt',
+      width: 300,
+      height: 75,
     },
     {
       id: 'size_300x50',
       name: '300*50dp/pt',
       display: '300×50',
-      materialSize: '300*50dp/pt'
+      materialSize: '300*50dp/pt',
+      width: 300,
+      height: 50,
     },
     {
       id: 'size_345x194',
       name: '345*194dp/pt',
       display: '345×194',
-      materialSize: '345*194dp/pt'
-    }
-  ]
-  
-  return sizes.map(size => ({
-    ...size,
-    templateId: generateTemplateId(size.id)
-  }))
-})
+      materialSize: '345*194dp/pt',
+      width: 345,
+      height: 194,
+    },
+  ];
+
+  return sizes.map((size) => {
+    const iconSize = calculateIconSize(size.width, size.height);
+    return {
+      ...size,
+      templateId: generateTemplateId(size.id),
+      iconWidth: iconSize.width,
+      iconHeight: iconSize.height,
+    };
+  });
+});
 
 // 生成模版ID
 const generateTemplateId = (sizeId) => {
-  const industry = props.appInfo?.industry || 'unknown'
-  const os = props.appInfo?.os || 'unknown'
-  const adType = props.adType || 'banner'
-  const carouselTypeStr = carouselType.value || 'no'
-  const sizeStr = sizeId.replace('size_', '').replace('x', '_')
-  
-  return `${industry}_${os}_${adType}_${carouselTypeStr}_${sizeStr}_${Date.now()}`
-}
+  const industry = props.appInfo?.industry || 'unknown';
+  const os = props.appInfo?.os || 'unknown';
+  const adType = props.adType || 'banner';
+  const carouselTypeStr = carouselType.value || 'no';
+  const sizeStr = sizeId.replace('size_', '').replace('x', '_');
+
+  return `${industry}_${os}_${adType}_${carouselTypeStr}_${sizeStr}_${Date.now()}`;
+};
 
 // 切换尺寸选择
 const toggleSize = (sizeId) => {
-  const index = selectedSizes.value.indexOf(sizeId)
+  const index = selectedSizes.value.indexOf(sizeId);
   if (index > -1) {
-    selectedSizes.value.splice(index, 1)
+    selectedSizes.value.splice(index, 1);
     // 移除对应的价格
-    delete sizePrices.value[sizeId]
+    delete sizePrices.value[sizeId];
   } else {
-    selectedSizes.value.push(sizeId)
+    selectedSizes.value.push(sizeId);
     // 设置默认价格
     if (!sizePrices.value[sizeId]) {
-      sizePrices.value[sizeId] = '0.00'
+      sizePrices.value[sizeId] = '0.00';
     }
   }
-  
-  emitUpdates()
-}
+
+  emitUpdates();
+};
 
 // 更新尺寸价格
 const updateSizePrice = (sizeId, price) => {
   // 确保价格格式正确
-  const numPrice = parseFloat(price)
+  const numPrice = parseFloat(price);
   if (!isNaN(numPrice) && numPrice >= 0) {
-    sizePrices.value[sizeId] = numPrice.toFixed(2)
+    sizePrices.value[sizeId] = numPrice.toFixed(2);
   } else if (price === '' || price === null || price === undefined) {
-    sizePrices.value[sizeId] = '0.00'
+    sizePrices.value[sizeId] = '0.00';
   }
-  
-  emitUpdates()
-}
+
+  emitUpdates();
+};
 
 // 复制模版ID
 const copyTemplateId = async (templateId) => {
   try {
-    await navigator.clipboard.writeText(templateId)
-    ElMessage.success('模版ID已复制到剪贴板')
+    await navigator.clipboard.writeText(templateId);
+    ElMessage.success('模版ID已复制到剪贴板');
   } catch (err) {
-    ElMessage.error('复制失败，请手动复制')
-    console.error('复制失败:', err)
+    ElMessage.error('复制失败，请手动复制');
+    console.error('复制失败:', err);
   }
-}
+};
 
 // 发送更新事件
 const emitUpdates = () => {
   emit('update:selected-sizes', {
     selectedSizes: selectedSizes.value,
     sizePrices: sizePrices.value,
-    carouselType: carouselType.value
-  })
-  emit('update:carousel-type', carouselType.value)
-}
+    carouselType: carouselType.value,
+  });
+  emit('update:carousel-type', carouselType.value);
+};
 
 // 处理轮播类型变化
 const handleCarouselTypeChange = (type) => {
-  carouselType.value = type
+  carouselType.value = type;
   // 清空选中的尺寸和价格
-  selectedSizes.value = []
-  sizePrices.value = {}
-  emitUpdates()
-}
+  selectedSizes.value = [];
+  sizePrices.value = {};
+  emitUpdates();
+};
 
 // 监听轮播类型变化
 watch(carouselType, () => {
   // 清空选中的尺寸和价格
-  selectedSizes.value = []
-  sizePrices.value = {}
-  emitUpdates()
-})
+  selectedSizes.value = [];
+  sizePrices.value = {};
+  emitUpdates();
+});
 
 // 获取选中的尺寸数据（供父组件调用）
 const getSelectedSizeData = () => {
-  const selectedData = selectedSizes.value.map(sizeId => {
-    const size = availableSizes.value.find(s => s.id === sizeId)
+  const selectedData = selectedSizes.value.map((sizeId) => {
+    const size = availableSizes.value.find((s) => s.id === sizeId);
     return {
       templateId: size?.templateId,
       sizeName: size?.name,
       materialSize: size?.materialSize,
       cpmPrice: sizePrices.value[sizeId] || '0.00',
-      carouselType: carouselType.value
-    }
-  })
-  
+      carouselType: carouselType.value,
+    };
+  });
+
   return {
     carouselType: carouselType.value,
     selectedSizes: selectedData,
-    hasSelectedSizes: selectedSizes.value.length > 0
-  }
-}
+    hasSelectedSizes: selectedSizes.value.length > 0,
+  };
+};
 
 // 暴露方法给父组件
 defineExpose({
-  getSelectedSizeData
-})
+  getSelectedSizeData,
+});
 </script>
 
 <style lang="scss" scoped>
@@ -353,39 +404,56 @@ defineExpose({
       cursor: pointer;
       transition: all 0.3s ease;
       background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      min-height: 200px;
 
       &:hover {
         border-color: #409eff;
         box-shadow: 0 2px 8px rgba(64, 158, 255, 0.2);
+
+        .size-preview .size-icon {
+          background: #409eff !important;
+          color: #ffffff !important;
+        }
       }
 
       &.selected {
         border-color: #409eff;
         background: #f0f9ff;
         box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
+
+        .size-preview .size-icon {
+          background: #409eff !important;
+          color: #ffffff !important;
+        }
       }
 
-      .size-checkbox {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        z-index: 10;
+      .size-header {
+        position: relative;
+        flex-shrink: 0;
+        margin-bottom: 16px;
+
+        .size-checkbox {
+          position: absolute;
+          top: 0;
+          right: 0;
+          z-index: 10;
+        }
       }
 
       .size-preview {
         text-align: center;
-        margin-bottom: 16px;
 
         .size-icon {
-          width: 60px;
-          height: 30px;
           margin: 0 auto 8px;
           border-radius: 4px;
           display: flex;
           align-items: center;
           justify-content: center;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          color: #ffffff;
+          background: #e4e7ed;
+          color: #909399;
+          transition: all 0.3s ease;
 
           .size-display {
             font-size: 10px;
@@ -401,6 +469,10 @@ defineExpose({
       }
 
       .size-details {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
         .template-id {
           display: flex;
           align-items: center;

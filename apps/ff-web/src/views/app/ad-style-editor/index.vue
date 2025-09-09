@@ -58,7 +58,7 @@
         :app-info="appInfo"
         :ad-type="adType"
         @update:orientation="handleOrientationUpdate"
-        @update:config="handleSplashConfigUpdate"
+        @update:config="handleSplashConfigUpdateGeneric"
       />
       
       <!-- 插屏广告样式 -->
@@ -96,25 +96,43 @@
       <div class="right-preview">
         <div class="preview-container">
           <h3 class="preview-title">广告模版预览</h3>
+          
+          <!-- Tab导航 -->
+          <div class="preview-tabs" v-if="hasSelectedTemplates">
+            <el-tabs v-model="activePreviewTab" @tab-change="handleTabChange">
+              <el-tab-pane 
+                v-for="template in getSelectedTemplatesList" 
+                :key="template.id" 
+                :label="template.name" 
+                :name="template.id"
+              >
+                <!-- Tab内容在下方显示 -->
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+          
+          <!-- 预览内容区域 -->
           <div class="preview-content">
-            <div v-if="selectedTemplates.length === 0" class="no-preview">
+            <div v-if="!hasSelectedTemplates" class="no-preview">
               <i class="el-icon-picture"></i>
               <p>请选择素材模版查看预览</p>
             </div>
-            <div v-else class="preview-list">
-              <div
-                v-for="templateId in selectedTemplates"
-                :key="templateId"
-                class="preview-item"
-              >
-                <div class="preview-template">
-                  <div
+            <div v-else class="preview-display">
+              <div class="template-preview-area">
+                <div class="preview-template-card">
+                  <div 
                     class="template-preview-image"
-                    :class="getTemplatePreviewClass(templateId)"
+                    :class="getTemplatePreviewClass(activePreviewTab)"
                   >
-                    <!-- 这里可以放置实际的模版预览图 -->
-                    <div class="preview-placeholder">
-                      {{ getTemplateById(templateId)?.name }}
+                    <img 
+                      v-if="getTemplatePreviewImage(activePreviewTab)"
+                      :src="getTemplatePreviewImage(activePreviewTab)"
+                      :alt="getCurrentTemplateInfo?.name"
+                      class="preview-image"
+                      style="width: 100%; height: auto;"
+                    />
+                    <div v-else class="preview-placeholder">
+                      {{ getCurrentTemplateInfo?.description }}
                     </div>
                   </div>
                 </div>
@@ -134,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import AdStyleSection from './components/AdStyleSection.vue';
@@ -210,6 +228,121 @@ const bannerCarouselType = ref('no');
 const rewardActiveOrientation = ref('portrait');
 const rewardAdConfig = ref<Record<string, unknown> | null>(null);
 
+// 预览相关
+const activePreviewTab = ref('');
+
+// 计算属性：是否有选中的模版
+const hasSelectedTemplates = computed(() => {
+  if (adType.value === 'feed') {
+    return selectedTemplates.value.length > 0;
+  } else if (adType.value === 'interstitial') {
+    return interstitialSelectedTemplates.value.length > 0;
+  } else if (adType.value === 'banner') {
+    return bannerSelectedSizes.value.length > 0;
+  } else if (adType.value === 'splash') {
+    return splashAdConfig.value !== null;
+  } else if (adType.value === 'reward') {
+    return rewardAdConfig.value !== null;
+  }
+  return false;
+});
+
+// 计算属性：获取选中的模版列表
+const getSelectedTemplatesList = computed(() => {
+  const templateNames: Record<string, { name: string; type: string; scene: string; description: string }> = {
+    'top-text-bottom-image': { 
+      name: '上文下图', 
+      type: '图文混合', 
+      scene: '新闻资讯', 
+      description: '文字在上，图片在下的经典布局'
+    },
+    'top-image-bottom-text': { 
+      name: '上图下文', 
+      type: '图文混合', 
+      scene: '商品展示', 
+      description: '图片在上，文字在下的视觉冲击布局'
+    },
+    'text-overlay': { 
+      name: '文字浮层', 
+      type: '图文叠加', 
+      scene: '品牌宣传', 
+      description: '文字覆盖在图片上的沉浸式体验'
+    },
+    'vertical': { 
+      name: '竖版', 
+      type: '全屏展示', 
+      scene: '视频内容', 
+      description: '适合移动端的竖屏全屏展示'
+    },
+    'left-image-right-text': { 
+      name: '左图右文', 
+      type: '图文并列', 
+      scene: '产品介绍', 
+      description: '图片和文字左右并列的平衡布局'
+    },
+    'left-text-right-image': { 
+      name: '左文右图', 
+      type: '图文并列', 
+      scene: '内容阅读', 
+      description: '文字和图片左右并列的阅读友好布局'
+    },
+    'three-images': { 
+      name: '三图', 
+      type: '多图展示', 
+      scene: '商品推荐', 
+      description: '三张图片组合展示，信息丰富'
+    },
+  };
+  
+  let templates: string[] = [];
+  if (adType.value === 'feed') {
+    templates = selectedTemplates.value;
+  } else if (adType.value === 'interstitial') {
+    templates = interstitialSelectedTemplates.value;
+  }
+  
+  return templates.map(id => ({
+    id,
+    ...templateNames[id] || { name: '未知模版', type: '未知', scene: '未知', description: '未知模版类型' }
+  }));
+});
+
+// 计算属性：获取当前选中tab的模版信息
+const getCurrentTemplateInfo = computed(() => {
+  return getSelectedTemplatesList.value.find(template => template.id === activePreviewTab.value);
+});
+
+// 获取模版预览图片路径
+const getTemplatePreviewImage = (templateId: string) => {
+  const previewImageMap: Record<string, string> = {
+    'top-text-bottom-image': '/src/assets/image/ad-style/feed-text-top-image-bottom-preview.png',
+    'top-image-bottom-text': '/src/assets/image/ad-style/feed-image-top-text-bottom-preview.png',
+    'text-overlay': '/src/assets/image/ad-style/feed-text-overlay-preview.png',
+    'vertical': '/src/assets/image/ad-style/feed-vertical-layout-preview.png',
+    'left-image-right-text': '/src/assets/image/ad-style/feed-image-left-text-right-preview.png',
+    'left-text-right-image': '/src/assets/image/ad-style/feed-text-left-image-right-preview.png',
+    'three-images': '/src/assets/image/ad-style/feed-three-images-preview.png',
+  };
+  
+  return previewImageMap[templateId] || '';
+};
+
+// 处理tab切换
+const handleTabChange = (tabName: string) => {
+  activePreviewTab.value = tabName;
+};
+
+// 监听选中模版变化，自动设置第一个tab为激活状态
+watch(getSelectedTemplatesList, (newList: Array<{id: string; name: string; type: string; scene: string; description: string}>) => {
+  if (newList.length > 0 && !activePreviewTab.value) {
+    activePreviewTab.value = newList[0].id;
+  } else if (newList.length === 0) {
+    activePreviewTab.value = '';
+  } else if (!newList.find((t: {id: string}) => t.id === activePreviewTab.value)) {
+    activePreviewTab.value = newList[0].id;
+  }
+}, { immediate: true });
+
 // 处理选中模版更新
 const handleSelectedTemplatesUpdate = (templates: string[]) => {
   selectedTemplates.value = templates;
@@ -228,6 +361,11 @@ const handleOrientationUpdate = (orientation: string) => {
 // 处理开屏广告配置更新
 const handleSplashConfigUpdate = (config: SplashAdConfig) => {
   splashAdConfig.value = config;
+};
+
+// 处理开屏广告配置更新（通用版本）
+const handleSplashConfigUpdateGeneric = (config: Record<string, unknown>) => {
+  splashAdConfig.value = config as unknown as SplashAdConfig;
 };
 
 // 处理插屏广告模版更新
@@ -731,6 +869,95 @@ onMounted(() => {
     .preview-content {
       flex: 1;
       overflow-y: auto;
+      
+      .preview-display {
+        width: 100%;
+        
+        .template-preview-area {
+          width: 100%;
+        }
+      }
+      
+      .no-preview {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 200px;
+        color: #909399;
+        
+        i {
+          font-size: 48px;
+          margin-bottom: 16px;
+        }
+        
+        p {
+          margin: 0;
+          font-size: 14px;
+        }
+      }
+    }
+
+    .preview-tabs {
+      display: flex;
+      border-bottom: 1px solid #e4e7ed;
+      margin-bottom: 16px;
+      overflow-x: auto;
+
+      .tab-item {
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        color: #606266;
+        font-size: 14px;
+        white-space: nowrap;
+        transition: all 0.3s;
+        min-width: 120px;
+        text-align: center;
+
+        &:hover {
+          color: #409eff;
+        }
+
+        &.active {
+          color: #409eff;
+          border-bottom-color: #409eff;
+          font-weight: 500;
+        }
+      }
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+
+      .preview-template-card {
+        width: 100%;
+        
+        .template-preview-image {
+          width: 100%;
+          border-radius: 8px;
+          overflow: hidden;
+          background: #ffffff;
+
+          .preview-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+            max-width: 100%;
+          }
+
+          .preview-placeholder {
+            color: #909399;
+            font-size: 14px;
+            text-align: center;
+            padding: 40px 20px;
+            border: 2px dashed #e4e7ed;
+            border-radius: 8px;
+          }
+        }
+      }
     }
 
     .preview-list {
@@ -739,17 +966,24 @@ onMounted(() => {
 
         .template-preview-image {
           width: 100%;
-          height: 200px;
-          border: 2px dashed #e4e7ed;
           border-radius: 8px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: #fafafa;
+          overflow: hidden;
+          background: #ffffff;
+
+          .preview-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+          }
 
           .preview-placeholder {
             color: #909399;
             font-size: 14px;
+            text-align: center;
+            padding: 40px 20px;
+            border: 2px dashed #e4e7ed;
+            border-radius: 8px;
           }
         }
       }

@@ -36,8 +36,17 @@
             </div>
 
             <div class="template-preview">
-              <div class="template-icon" :class="template.iconClass">
-                <i :class="template.icon"></i>
+              <div class="template-icon">
+                <img 
+                  :src="template.iconSrc" 
+                  :alt="template.name" 
+                  class="icon-default"
+                />
+                <img 
+                  :src="template.iconSrcHover" 
+                  :alt="template.name" 
+                  class="icon-hover"
+                />
               </div>
               <div class="template-name">{{ template.name }}</div>
             </div>
@@ -149,6 +158,8 @@ interface Template {
   name: string;
   icon: string;
   iconClass: string;
+  iconSrc: string;
+  iconSrcHover: string;
   templateId: string;
   cpmPrice: number;
   minAspectRatio: string;
@@ -162,6 +173,8 @@ const allTemplates: Template[] = [
     name: '上文下图',
     icon: 'el-icon-document',
     iconClass: 'top-text-bottom-image',
+    iconSrc: '/src/assets/image/ad-style/feed-text-top-image-bottom-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/feed-text-top-image-bottom-hover.svg',
     templateId: '1111',
     cpmPrice: 0.0,
     minAspectRatio: '0.9',
@@ -173,6 +186,8 @@ const allTemplates: Template[] = [
     name: '上图下文',
     icon: 'el-icon-picture',
     iconClass: 'top-image-bottom-text',
+    iconSrc: '/src/assets/image/ad-style/feed-image-top-text-bottom-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/feed-image-top-text-bottom-hover.svg',
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '0.9',
@@ -184,6 +199,8 @@ const allTemplates: Template[] = [
     name: '文字浮层',
     icon: 'el-icon-edit',
     iconClass: 'text-overlay',
+    iconSrc: '/src/assets/image/ad-style/feed-text-overlay-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/feed-text-overlay-hover.svg',
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '1',
@@ -195,6 +212,8 @@ const allTemplates: Template[] = [
     name: '竖版',
     icon: 'el-icon-mobile',
     iconClass: 'vertical',
+    iconSrc: '/src/assets/image/ad-style/feed-vertical-layout-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/feed-vertical-layout-hover.svg',
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '0.5',
@@ -202,10 +221,25 @@ const allTemplates: Template[] = [
     materialTypes: ['image-text', 'video', 'image-text-video'],
   },
   {
+    id: 'horizontal',
+    name: '横屏',
+    icon: 'el-icon-monitor',
+    iconClass: 'horizontal',
+    iconSrc: '/src/assets/image/ad-style/feed-horizontal-layout-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/feed-horizontal-layout-hover.svg',
+    templateId: '',
+    cpmPrice: 0.0,
+    minAspectRatio: '1.78',
+    materialAspectRatio: '1.78',
+    materialTypes: ['image-text', 'video', 'image-text-video'],
+  },
+  {
     id: 'left-image-right-text',
     name: '左图右文',
     icon: 'el-icon-tickets',
     iconClass: 'left-image-right-text',
+    iconSrc: '/src/assets/image/ad-style/feed-image-left-text-right-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/feed-image-left-text-right-hover.svg',
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2.4',
@@ -217,6 +251,8 @@ const allTemplates: Template[] = [
     name: '左文右图',
     icon: 'el-icon-document-copy',
     iconClass: 'left-text-right-image',
+    iconSrc: '/src/assets/image/ad-style/feed-text-left-image-right-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/feed-text-left-image-right-hover.svg',
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2.4',
@@ -228,6 +264,8 @@ const allTemplates: Template[] = [
     name: '三图',
     icon: 'el-icon-picture-outline',
     iconClass: 'three-images',
+    iconSrc: '/src/assets/image/ad-style/feed-three-images-default.svg',
+    iconSrcHover: '/src/assets/image/ad-style/feed-three-images-hover.svg',
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2',
@@ -390,37 +428,51 @@ defineExpose({
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 24px;
-        color: #ffffff;
+        overflow: hidden;
+        position: relative;
 
-        &.top-text-bottom-image {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .icon-default {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          transition: opacity 0.3s ease;
         }
-        &.top-image-bottom-text {
-          background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-        }
-        &.text-overlay {
-          background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-        }
-        &.vertical {
-          background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-        }
-        &.left-image-right-text {
-          background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-        }
-        &.left-text-right-image {
-          background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
-        }
-        &.three-images {
-          background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+
+        .icon-hover {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          position: absolute;
+          top: 0;
+          left: 0;
+          opacity: 0;
+          transition: opacity 0.3s ease;
         }
       }
 
-      .template-name {
-        font-size: 14px;
-        font-weight: 500;
-        color: #303133;
-      }
+    }
+  }
+
+  .template-item:hover .template-icon .icon-hover {
+    opacity: 1 !important;
+  }
+
+  .template-item:hover .template-icon .icon-default {
+    opacity: 0 !important;
+  }
+
+  .template-item.selected .template-icon .icon-hover {
+    opacity: 1 !important;
+  }
+
+  .template-item.selected .template-icon .icon-default {
+    opacity: 0 !important;
+  }
+
+    .template-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: #303133;
     }
 
     .template-details {
@@ -499,5 +551,4 @@ defineExpose({
   .cpm-tip {
     margin-top: 16px;
   }
-}
 </style>
