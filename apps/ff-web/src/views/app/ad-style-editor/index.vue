@@ -366,6 +366,55 @@ const getSelectedTemplatesList = computed(() => {
       scene: '半屏展示',
       description: '16:9横版图片和视频混合，半屏展示'
     },
+    // Banner广告模版
+    'size_300x150': {
+      name: '300×150',
+      type: 'Banner广告',
+      scene: '横幅展示',
+      description: '300*150dp/pt 标准横幅广告尺寸'
+    },
+    'size_300x200': {
+      name: '300×200',
+      type: 'Banner广告',
+      scene: '横幅展示',
+      description: '300*200dp/pt 中等横幅广告尺寸'
+    },
+    'size_300x250': {
+      name: '300×250',
+      type: 'Banner广告',
+      scene: '横幅展示',
+      description: '300*250dp/pt 大型横幅广告尺寸'
+    },
+    'size_300x130': {
+      name: '300×130',
+      type: 'Banner广告',
+      scene: '横幅展示',
+      description: '300*130dp/pt 紧凑横幅广告尺寸'
+    },
+    'size_300x45': {
+      name: '300×45',
+      type: 'Banner广告',
+      scene: '横幅展示',
+      description: '300*45dp/pt 窄条横幅广告尺寸'
+    },
+    'size_300x75': {
+      name: '300×75',
+      type: 'Banner广告',
+      scene: '横幅展示',
+      description: '300*75dp/pt 小型横幅广告尺寸'
+    },
+    'size_300x50': {
+      name: '300×50',
+      type: 'Banner广告',
+      scene: '横幅展示',
+      description: '300*50dp/pt 迷你横幅广告尺寸'
+    },
+    'size_345x194': {
+      name: '345×194',
+      type: 'Banner广告',
+      scene: '横幅展示',
+      description: '345*194dp/pt 宽屏横幅广告尺寸'
+    },
   };
   
   let templates: string[] = [];
@@ -373,6 +422,8 @@ const getSelectedTemplatesList = computed(() => {
     templates = selectedTemplates.value;
   } else if (adType.value === 'interstitial') {
     templates = interstitialSelectedTemplates.value;
+  } else if (adType.value === 'banner') {
+    templates = bannerSelectedSizes.value;
   }
   
   return templates.map(id => ({
@@ -401,16 +452,25 @@ const getTemplatePreviewImage = (templateId: string) => {
     'portrait_image': '/src/assets/image/ad-style/interstitial-portrait-image-preview.png',
     'portrait_video': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
     'portrait_mixed': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
-    'half_portrait_image': '/src/assets/image/ad-style/interstitial-portrait-image-preview.png',
-    'half_portrait_video': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
-    'half_portrait_mixed': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+    'half_portrait_image': '/src/assets/image/ad-style/interstitial-portrait-half-image-preview.png',
+    'half_portrait_video': '/src/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
+    'half_portrait_mixed': '/src/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
     // 插屏广告预览图片 - 横版模版
     'landscape_image': '/src/assets/image/ad-style/interstitial-landscape-image-preview.png',
     'landscape_video': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
     'landscape_mixed': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
-    'half_landscape_image': '/src/assets/image/ad-style/interstitial-landscape-image-preview.png',
-    'half_landscape_video': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
-    'half_landscape_mixed': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
+    'half_landscape_image': '/src/assets/image/ad-style/interstitial-landscape-half-image-preview.png',
+    'half_landscape_video': '/src/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
+    'half_landscape_mixed': '/src/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
+    // Banner广告预览图片
+    'size_300x150': '/src/assets/image/ad-style/banner-300x150-preview.png',
+    'size_300x200': '/src/assets/image/ad-style/banner-300x200-preview.png',
+    'size_300x250': '/src/assets/image/ad-style/banner-300x250-preview.png',
+    'size_300x130': '/src/assets/image/ad-style/banner-300x130-preview.png',
+    'size_300x45': '/src/assets/image/ad-style/banner-300x45-preview.png',
+    'size_300x75': '/src/assets/image/ad-style/banner-300x75-preview.png',
+    'size_300x50': '/src/assets/image/ad-style/banner-300x50-preview.png',
+    'size_345x194': '/src/assets/image/ad-style/banner-345x194-preview.png',
   };
   
   return previewImageMap[templateId] || '';
@@ -469,8 +529,8 @@ const handleInterstitialMaterialTypeUpdate = (materialType: string) => {
 };
 
 // 处理Banner广告尺寸更新
-const handleBannerSizesUpdate = (sizes: string[]) => {
-  bannerSelectedSizes.value = sizes;
+const handleBannerSizesUpdate = (data: { selectedSizes: string[]; sizePrices: Record<string, number>; carouselType: string }) => {
+  bannerSelectedSizes.value = data.selectedSizes;
 };
 
 // 处理Banner广告轮播类型更新
