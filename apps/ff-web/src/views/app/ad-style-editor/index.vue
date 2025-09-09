@@ -250,6 +250,7 @@ const hasSelectedTemplates = computed(() => {
 // 计算属性：获取选中的模版列表
 const getSelectedTemplatesList = computed(() => {
   const templateNames: Record<string, { name: string; type: string; scene: string; description: string }> = {
+    // 信息流广告模版
     'top-text-bottom-image': { 
       name: '上文下图', 
       type: '图文混合', 
@@ -292,6 +293,79 @@ const getSelectedTemplatesList = computed(() => {
       scene: '商品推荐', 
       description: '三张图片组合展示，信息丰富'
     },
+    // 插屏广告模版
+    'portrait_image': {
+      name: '竖版图片',
+      type: '图片素材',
+      scene: '全屏展示',
+      description: '9:16竖版图片，适合移动端全屏展示'
+    },
+    'portrait_video': {
+      name: '竖版视频',
+      type: '视频素材',
+      scene: '全屏展示',
+      description: '9:16竖版视频，沉浸式视频体验'
+    },
+    'portrait_mixed': {
+      name: '竖版图片+视频',
+      type: '混合素材',
+      scene: '全屏展示',
+      description: '9:16竖版图片和视频混合展示'
+    },
+    'landscape_image': {
+      name: '横版图片',
+      type: '图片素材',
+      scene: '全屏展示',
+      description: '16:9横版图片，适合横屏展示'
+    },
+    'landscape_video': {
+      name: '横版视频',
+      type: '视频素材',
+      scene: '全屏展示',
+      description: '16:9横版视频，宽屏视频体验'
+    },
+    'landscape_mixed': {
+      name: '横版图片+视频',
+      type: '混合素材',
+      scene: '全屏展示',
+      description: '16:9横版图片和视频混合展示'
+    },
+    'half_portrait_image': {
+      name: '半屏竖版图片',
+      type: '图片素材',
+      scene: '半屏展示',
+      description: '9:16竖版图片，半屏展示模式'
+    },
+    'half_portrait_video': {
+      name: '半屏竖版视频',
+      type: '视频素材',
+      scene: '半屏展示',
+      description: '9:16竖版视频，半屏展示模式'
+    },
+    'half_portrait_mixed': {
+      name: '半屏竖版图片+视频',
+      type: '混合素材',
+      scene: '半屏展示',
+      description: '9:16竖版图片和视频混合，半屏展示'
+    },
+    'half_landscape_image': {
+      name: '半屏横版图片',
+      type: '图片素材',
+      scene: '半屏展示',
+      description: '16:9横版图片，半屏展示模式'
+    },
+    'half_landscape_video': {
+      name: '半屏横版视频',
+      type: '视频素材',
+      scene: '半屏展示',
+      description: '16:9横版视频，半屏展示模式'
+    },
+    'half_landscape_mixed': {
+      name: '半屏横版图片+视频',
+      type: '混合素材',
+      scene: '半屏展示',
+      description: '16:9横版图片和视频混合，半屏展示'
+    },
   };
   
   let templates: string[] = [];
@@ -315,6 +389,7 @@ const getCurrentTemplateInfo = computed(() => {
 // 获取模版预览图片路径
 const getTemplatePreviewImage = (templateId: string) => {
   const previewImageMap: Record<string, string> = {
+    // 信息流广告预览图片
     'top-text-bottom-image': '/src/assets/image/ad-style/feed-text-top-image-bottom-preview.png',
     'top-image-bottom-text': '/src/assets/image/ad-style/feed-image-top-text-bottom-preview.png',
     'text-overlay': '/src/assets/image/ad-style/feed-text-overlay-preview.png',
@@ -322,6 +397,20 @@ const getTemplatePreviewImage = (templateId: string) => {
     'left-image-right-text': '/src/assets/image/ad-style/feed-image-left-text-right-preview.png',
     'left-text-right-image': '/src/assets/image/ad-style/feed-text-left-image-right-preview.png',
     'three-images': '/src/assets/image/ad-style/feed-three-images-preview.png',
+    // 插屏广告预览图片 - 竖版模版
+    'portrait_image': '/src/assets/image/ad-style/interstitial-portrait-image-preview.png',
+    'portrait_video': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+    'portrait_mixed': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+    'half_portrait_image': '/src/assets/image/ad-style/interstitial-portrait-image-preview.png',
+    'half_portrait_video': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+    'half_portrait_mixed': '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+    // 插屏广告预览图片 - 横版模版
+    'landscape_image': '/src/assets/image/ad-style/interstitial-landscape-image-preview.png',
+    'landscape_video': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
+    'landscape_mixed': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
+    'half_landscape_image': '/src/assets/image/ad-style/interstitial-landscape-image-preview.png',
+    'half_landscape_video': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
+    'half_landscape_mixed': '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
   };
   
   return previewImageMap[templateId] || '';
@@ -370,6 +459,7 @@ const handleSplashConfigUpdateGeneric = (config: Record<string, unknown>) => {
 
 // 处理插屏广告模版更新
 const handleInterstitialTemplatesUpdate = (data: { selectedTemplates?: string[] }) => {
+  console.log(data.selectedTemplates)
   interstitialSelectedTemplates.value = data.selectedTemplates || [];
 };
 
