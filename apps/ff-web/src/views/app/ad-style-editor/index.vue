@@ -120,7 +120,44 @@
             <div v-else class="preview-display">
               <div class="template-preview-area">
                 <div class="preview-template-card">
+                  <!-- 轮播组件 -->
+                  <el-carousel
+                    v-if="getTemplatePreviewImages(activePreviewTab).length > 1"
+                    :interval="4000"
+                    height="600px"
+                    indicator-position="outside"
+                    arrow="never"
+                    class="preview-carousel"
+                  >
+                    <el-carousel-item
+                      v-for="(imageUrl, index) in getTemplatePreviewImages(
+                        activePreviewTab
+                      )"
+                      :key="index"
+                      class="carousel-item"
+                    >
+                      <div
+                        class="template-preview-image"
+                        :class="getTemplatePreviewClass(activePreviewTab)"
+                      >
+                        <img
+                          :src="imageUrl"
+                          :alt="`${getCurrentTemplateInfo?.name} 预览 ${index + 1}`"
+                          class="preview-image"
+                          style="
+                            width: 100%;
+                            height: 100%;
+                            object-fit: contain;
+                            max-height: 600px;
+                          "
+                        />
+                      </div>
+                    </el-carousel-item>
+                  </el-carousel>
+
+                  <!-- 单张图片显示 -->
                   <div
+                    v-else
                     class="template-preview-image"
                     :class="getTemplatePreviewClass(activePreviewTab)"
                   >
@@ -502,63 +539,175 @@ const getCurrentTemplateInfo = computed(() => {
 const getTemplatePreviewImage = (templateId: string) => {
   const previewImageMap: Record<string, string> = {
     // 信息流广告预览图片
-    'top-text-bottom-image':
-      new URL('@/assets/image/ad-style/feed-text-top-image-bottom-preview.png', import.meta.url).href,
-    'top-image-bottom-text':
-      new URL('@/assets/image/ad-style/feed-image-top-text-bottom-preview.png', import.meta.url).href,
-    'text-overlay': new URL('@/assets/image/ad-style/feed-text-overlay-preview.png', import.meta.url).href,
-    vertical: new URL('@/assets/image/ad-style/feed-vertical-layout-preview.png', import.meta.url).href,
-    'left-image-right-text':
-      new URL('@/assets/image/ad-style/feed-image-left-text-right-preview.png', import.meta.url).href,
-    'left-text-right-image':
-      new URL('@/assets/image/ad-style/feed-text-left-image-right-preview.png', import.meta.url).href,
-    'three-images': new URL('@/assets/image/ad-style/feed-three-images-preview.png', import.meta.url).href,
+    'top-text-bottom-image': new URL(
+      '@/assets/image/ad-style/feed-text-top-image-bottom-preview.png',
+      import.meta.url
+    ).href,
+    'top-image-bottom-text': new URL(
+      '@/assets/image/ad-style/feed-image-top-text-bottom-preview.png',
+      import.meta.url
+    ).href,
+    'text-overlay': new URL(
+      '@/assets/image/ad-style/feed-text-overlay-preview.png',
+      import.meta.url
+    ).href,
+    vertical: new URL(
+      '@/assets/image/ad-style/feed-vertical-layout-preview.png',
+      import.meta.url
+    ).href,
+    'left-image-right-text': new URL(
+      '@/assets/image/ad-style/feed-image-left-text-right-preview.png',
+      import.meta.url
+    ).href,
+    'left-text-right-image': new URL(
+      '@/assets/image/ad-style/feed-text-left-image-right-preview.png',
+      import.meta.url
+    ).href,
+    'three-images': new URL(
+      '@/assets/image/ad-style/feed-three-images-preview.png',
+      import.meta.url
+    ).href,
     // 插屏广告预览图片 - 竖版模版
-    portrait_image:
-      new URL('@/assets/image/ad-style/interstitial-portrait-image-preview.png', import.meta.url).href,
-    portrait_video:
-      new URL('@/assets/image/ad-style/interstitial-portrait-video-preview.png', import.meta.url).href,
-    portrait_mixed:
-      new URL('@/assets/image/ad-style/interstitial-portrait-video-preview.png', import.meta.url).href,
-    half_portrait_image:
-      new URL('@/assets/image/ad-style/interstitial-portrait-half-image-preview.png', import.meta.url).href,
-    half_portrait_video:
-      new URL('@/assets/image/ad-style/interstitial-portrait-half-video-preview.png', import.meta.url).href,
-    half_portrait_mixed:
-      new URL('@/assets/image/ad-style/interstitial-portrait-half-video-preview.png', import.meta.url).href,
+    portrait_image: new URL(
+      '@/assets/image/ad-style/interstitial-portrait-image-preview.png',
+      import.meta.url
+    ).href,
+    portrait_video: new URL(
+      '@/assets/image/ad-style/interstitial-portrait-video-preview.png',
+      import.meta.url
+    ).href,
+    portrait_mixed: new URL(
+      '@/assets/image/ad-style/interstitial-portrait-video-preview.png',
+      import.meta.url
+    ).href,
+    half_portrait_image: new URL(
+      '@/assets/image/ad-style/interstitial-portrait-half-image-preview.png',
+      import.meta.url
+    ).href,
+    half_portrait_video: new URL(
+      '@/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
+      import.meta.url
+    ).href,
+    half_portrait_mixed: new URL(
+      '@/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
+      import.meta.url
+    ).href,
     // 插屏广告预览图片 - 横版模版
-    landscape_image:
-      new URL('@/assets/image/ad-style/interstitial-landscape-image-preview.png', import.meta.url).href,
-    landscape_video:
-      new URL('@/assets/image/ad-style/interstitial-landscape-video-preview.png', import.meta.url).href,
-    landscape_mixed:
-      new URL('@/assets/image/ad-style/interstitial-landscape-video-preview.png', import.meta.url).href,
-    half_landscape_image:
-      new URL('@/assets/image/ad-style/interstitial-landscape-half-image-preview.png', import.meta.url).href,
-    half_landscape_video:
-      new URL('@/assets/image/ad-style/interstitial-landscape-half-video-preview.png', import.meta.url).href,
-    half_landscape_mixed:
-      new URL('@/assets/image/ad-style/interstitial-landscape-half-video-preview.png', import.meta.url).href,
+    landscape_image: new URL(
+      '@/assets/image/ad-style/interstitial-landscape-image-preview.png',
+      import.meta.url
+    ).href,
+    landscape_video: new URL(
+      '@/assets/image/ad-style/interstitial-landscape-video-preview.png',
+      import.meta.url
+    ).href,
+    landscape_mixed: new URL(
+      '@/assets/image/ad-style/interstitial-landscape-video-preview.png',
+      import.meta.url
+    ).href,
+    half_landscape_image: new URL(
+      '@/assets/image/ad-style/interstitial-landscape-half-image-preview.png',
+      import.meta.url
+    ).href,
+    half_landscape_video: new URL(
+      '@/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
+      import.meta.url
+    ).href,
+    half_landscape_mixed: new URL(
+      '@/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
+      import.meta.url
+    ).href,
     // Banner广告预览图片
-    size_300x150: new URL('@/assets/image/ad-style/banner-300x150-preview.png', import.meta.url).href,
-    size_300x200: new URL('@/assets/image/ad-style/banner-300x200-preview.png', import.meta.url).href,
-    size_300x250: new URL('@/assets/image/ad-style/banner-300x250-preview.png', import.meta.url).href,
-    size_300x130: new URL('@/assets/image/ad-style/banner-300x130-preview.png', import.meta.url).href,
-    size_300x45: new URL('@/assets/image/ad-style/banner-300x45-preview.png', import.meta.url).href,
-    size_300x75: new URL('@/assets/image/ad-style/banner-300x75-preview.png', import.meta.url).href,
-    size_300x50: new URL('@/assets/image/ad-style/banner-300x50-preview.png', import.meta.url).href,
-    size_345x194: new URL('@/assets/image/ad-style/banner-345x194-preview.png', import.meta.url).href,
+    size_300x150: new URL(
+      '@/assets/image/ad-style/banner-300x150-preview.png',
+      import.meta.url
+    ).href,
+    size_300x200: new URL(
+      '@/assets/image/ad-style/banner-300x200-preview.png',
+      import.meta.url
+    ).href,
+    size_300x250: new URL(
+      '@/assets/image/ad-style/banner-300x250-preview.png',
+      import.meta.url
+    ).href,
+    size_300x130: new URL(
+      '@/assets/image/ad-style/banner-300x130-preview.png',
+      import.meta.url
+    ).href,
+    size_300x45: new URL(
+      '@/assets/image/ad-style/banner-300x45-preview.png',
+      import.meta.url
+    ).href,
+    size_300x75: new URL(
+      '@/assets/image/ad-style/banner-300x75-preview.png',
+      import.meta.url
+    ).href,
+    size_300x50: new URL(
+      '@/assets/image/ad-style/banner-300x50-preview.png',
+      import.meta.url
+    ).href,
+    size_345x194: new URL(
+      '@/assets/image/ad-style/banner-345x194-preview.png',
+      import.meta.url
+    ).href,
     // 开屏广告预览图片
-    splash_portrait: new URL('@/assets/image/ad-style/splash-portrait-preview.png', import.meta.url).href,
-    splash_landscape: new URL('@/assets/image/ad-style/splash-landscape-preview.svg', import.meta.url).href,
+    splash_portrait: new URL(
+      '@/assets/image/ad-style/splash-portrait-preview.png',
+      import.meta.url
+    ).href,
+    splash_landscape: new URL(
+      '@/assets/image/ad-style/splash-landscape-preview.svg',
+      import.meta.url
+    ).href,
     // 激励视频广告预览图片
-    reward_portrait_video:
-      new URL('@/assets/image/ad-style/reward-portrait-video-preview.png', import.meta.url).href,
-    reward_landscape_video:
-      new URL('@/assets/image/ad-style/reward-landscape-video-preview.png', import.meta.url).href,
+    reward_portrait_video: new URL(
+      '@/assets/image/ad-style/reward-portrait-video-preview.png',
+      import.meta.url
+    ).href,
+    reward_landscape_video: new URL(
+      '@/assets/image/ad-style/reward-landscape-video-preview.png',
+      import.meta.url
+    ).href,
   };
 
   return previewImageMap[templateId] || '';
+};
+
+// 获取模版预览图片数组（支持轮播）
+const getTemplatePreviewImages = (templateId: string) => {
+  // 定义每个模版对应的多张预览图片
+  const previewImagesMap: Record<string, string[]> = {
+    // 信息流广告预览图片（多张预览图示例）
+    reward_portrait_video: [
+      new URL(
+        '@/assets/image/ad-style/reward-portrait-video-preview1.png',
+        import.meta.url
+      ).href,
+      new URL(
+        '@/assets/image/ad-style/reward-portrait-video-preview2.png',
+        import.meta.url
+      ).href,
+    ],
+    reward_landscape_video: [
+      new URL(
+        '@/assets/image/ad-style/reward-landscape-video-preview1.png',
+        import.meta.url
+      ).href,
+      new URL(
+        '@/assets/image/ad-style/reward-landscape-video-preview2.png',
+        import.meta.url
+      ).href,
+    ],
+  };
+
+  // 如果有多张预览图，返回数组；否则返回单张图片的数组
+  if (previewImagesMap[templateId]) {
+    return previewImagesMap[templateId];
+  }
+
+  // 如果没有定义多张预览图，返回单张图片的数组
+  const singleImage = getTemplatePreviewImage(templateId);
+  return singleImage ? [singleImage] : [];
 };
 
 // 处理tab切换
@@ -608,7 +757,7 @@ const handleOrientationUpdate = (orientation: string) => {
   if (splashAdConfig.value) {
     splashAdConfig.value = {
       ...splashAdConfig.value,
-      orientation: orientation
+      orientation: orientation,
     };
   }
 };
@@ -651,7 +800,7 @@ const handleRewardOrientationUpdate = (orientation: string) => {
   if (rewardAdConfig.value) {
     rewardAdConfig.value = {
       ...rewardAdConfig.value,
-      orientation: orientation
+      orientation: orientation,
     };
   }
 };
@@ -814,7 +963,6 @@ onMounted(() => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: 100vh;
 
   .page-header {
     padding: 16px 24px;
@@ -1207,6 +1355,65 @@ onMounted(() => {
             padding: 40px 20px;
             border: 2px dashed #e4e7ed;
             border-radius: 8px;
+          }
+        }
+
+        // 轮播组件样式
+        .preview-carousel {
+          width: 100%;
+          border-radius: 8px;
+          overflow: hidden;
+
+          :deep(.el-carousel__container) {
+            height: 600px;
+          }
+
+          :deep(.el-carousel__item) {
+            border-radius: 8px;
+            overflow: hidden;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+          }
+
+          :deep(.el-carousel__indicators) {
+            bottom: -40px;
+          }
+
+          :deep(.el-carousel__indicator) {
+            .el-carousel__button {
+              background-color: #c0c4cc;
+              opacity: 0.6;
+            }
+
+            &.is-active .el-carousel__button {
+              background-color: #409eff;
+              opacity: 1;
+            }
+          }
+
+          .carousel-item {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            .template-preview-image {
+              width: 100%;
+              height: 100%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              .preview-image {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;
+              }
+            }
           }
         }
       }

@@ -38,14 +38,14 @@
 
             <div class="template-preview">
               <div class="template-icon">
-                <img 
-                  :src="template.iconSrc" 
-                  :alt="template.name" 
+                <img
+                  :src="template.iconSrc"
+                  :alt="template.name"
                   class="icon-default"
                 />
-                <img 
-                  :src="template.iconSrcHover" 
-                  :alt="template.name" 
+                <img
+                  :src="template.iconSrcHover"
+                  :alt="template.name"
                   class="icon-hover"
                 />
               </div>
@@ -96,9 +96,7 @@
               <div class="template-specs">
                 <div class="spec-item">
                   <span class="spec-label">模版最小宽高比：</span>
-                  <span class="spec-value">{{
-                    template.minAspectRatio
-                  }}</span>
+                  <span class="spec-value">{{ template.minAspectRatio }}</span>
                 </div>
                 <div class="spec-item">
                   <span class="spec-label">素材宽高比：</span>
@@ -174,8 +172,14 @@ const allTemplates: Template[] = [
     name: '上文下图',
     icon: 'el-icon-document',
     iconClass: 'top-text-bottom-image',
-    iconSrc: new URL('@/assets/image/ad-style/feed-text-top-image-bottom-default.svg', import.meta.url).href,
-    iconSrcHover: new URL('@/assets/image/ad-style/feed-text-top-image-bottom-hover.svg', import.meta.url).href,
+    iconSrc: new URL(
+      '@/assets/image/ad-style/feed-text-top-image-bottom-default.svg',
+      import.meta.url
+    ).href,
+    iconSrcHover: new URL(
+      '@/assets/image/ad-style/feed-text-top-image-bottom-hover.svg',
+      import.meta.url
+    ).href,
     templateId: '1111',
     cpmPrice: 0.0,
     minAspectRatio: '0.9',
@@ -187,8 +191,14 @@ const allTemplates: Template[] = [
     name: '上图下文',
     icon: 'el-icon-picture',
     iconClass: 'top-image-bottom-text',
-    iconSrc: new URL('@/assets/image/ad-style/feed-image-top-text-bottom-default.svg', import.meta.url).href,
-    iconSrcHover: new URL('@/assets/image/ad-style/feed-image-top-text-bottom-hover.svg', import.meta.url).href,
+    iconSrc: new URL(
+      '@/assets/image/ad-style/feed-image-top-text-bottom-default.svg',
+      import.meta.url
+    ).href,
+    iconSrcHover: new URL(
+      '@/assets/image/ad-style/feed-image-top-text-bottom-hover.svg',
+      import.meta.url
+    ).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '0.9',
@@ -200,8 +210,14 @@ const allTemplates: Template[] = [
     name: '文字浮层',
     icon: 'el-icon-edit',
     iconClass: 'text-overlay',
-    iconSrc: new URL('@/assets/image/ad-style/feed-text-overlay-default.svg', import.meta.url).href,
-    iconSrcHover: new URL('@/assets/image/ad-style/feed-text-overlay-hover.svg', import.meta.url).href,
+    iconSrc: new URL(
+      '@/assets/image/ad-style/feed-text-overlay-default.svg',
+      import.meta.url
+    ).href,
+    iconSrcHover: new URL(
+      '@/assets/image/ad-style/feed-text-overlay-hover.svg',
+      import.meta.url
+    ).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '1',
@@ -213,34 +229,46 @@ const allTemplates: Template[] = [
     name: '竖版',
     icon: 'el-icon-mobile',
     iconClass: 'vertical',
-    iconSrc: new URL('@/assets/image/ad-style/feed-vertical-layout-default.svg', import.meta.url).href,
-    iconSrcHover: new URL('@/assets/image/ad-style/feed-vertical-layout-hover.svg', import.meta.url).href,
+    iconSrc: new URL(
+      '@/assets/image/ad-style/feed-vertical-layout-default.svg',
+      import.meta.url
+    ).href,
+    iconSrcHover: new URL(
+      '@/assets/image/ad-style/feed-vertical-layout-hover.svg',
+      import.meta.url
+    ).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '0.5',
     materialAspectRatio: '1.52/1.78/0.55/0.56',
     materialTypes: ['image-text', 'video', 'image-text-video'],
   },
-  {
-    id: 'horizontal',
-    name: '横屏',
-    icon: 'el-icon-monitor',
-    iconClass: 'horizontal',
-    iconSrc: new URL('@/assets/image/ad-style/feed-horizontal-layout-default.svg', import.meta.url).href,
-    iconSrcHover: new URL('@/assets/image/ad-style/feed-horizontal-layout-hover.svg', import.meta.url).href,
-    templateId: '',
-    cpmPrice: 0.0,
-    minAspectRatio: '1.78',
-    materialAspectRatio: '1.78',
-    materialTypes: ['image-text', 'video', 'image-text-video'],
-  },
+  // {
+  //   id: 'horizontal',
+  //   name: '横屏',
+  //   icon: 'el-icon-monitor',
+  //   iconClass: 'horizontal',
+  //   iconSrc: new URL('@/assets/image/ad-style/feed-horizontal-layout-default.svg', import.meta.url).href,
+  //   iconSrcHover: new URL('@/assets/image/ad-style/feed-horizontal-layout-hover.svg', import.meta.url).href,
+  //   templateId: '',
+  //   cpmPrice: 0.0,
+  //   minAspectRatio: '1.78',
+  //   materialAspectRatio: '1.78',
+  //   materialTypes: ['image-text', 'video', 'image-text-video'],
+  // },
   {
     id: 'left-image-right-text',
     name: '左图右文',
     icon: 'el-icon-tickets',
     iconClass: 'left-image-right-text',
-    iconSrc: new URL('@/assets/image/ad-style/feed-image-left-text-right-default.svg', import.meta.url).href,
-    iconSrcHover: new URL('@/assets/image/ad-style/feed-image-left-text-right-hover.svg', import.meta.url).href,
+    iconSrc: new URL(
+      '@/assets/image/ad-style/feed-image-left-text-right-default.svg',
+      import.meta.url
+    ).href,
+    iconSrcHover: new URL(
+      '@/assets/image/ad-style/feed-image-left-text-right-hover.svg',
+      import.meta.url
+    ).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2.4',
@@ -252,8 +280,14 @@ const allTemplates: Template[] = [
     name: '左文右图',
     icon: 'el-icon-document-copy',
     iconClass: 'left-text-right-image',
-    iconSrc: new URL('@/assets/image/ad-style/feed-text-left-image-right-default.svg', import.meta.url).href,
-    iconSrcHover: new URL('@/assets/image/ad-style/feed-text-left-image-right-hover.svg', import.meta.url).href,
+    iconSrc: new URL(
+      '@/assets/image/ad-style/feed-text-left-image-right-default.svg',
+      import.meta.url
+    ).href,
+    iconSrcHover: new URL(
+      '@/assets/image/ad-style/feed-text-left-image-right-hover.svg',
+      import.meta.url
+    ).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2.4',
@@ -265,8 +299,14 @@ const allTemplates: Template[] = [
     name: '三图',
     icon: 'el-icon-picture-outline',
     iconClass: 'three-images',
-    iconSrc: new URL('@/assets/image/ad-style/feed-three-images-default.svg', import.meta.url).href,
-    iconSrcHover: new URL('@/assets/image/ad-style/feed-three-images-hover.svg', import.meta.url).href,
+    iconSrc: new URL(
+      '@/assets/image/ad-style/feed-three-images-default.svg',
+      import.meta.url
+    ).href,
+    iconSrcHover: new URL(
+      '@/assets/image/ad-style/feed-three-images-hover.svg',
+      import.meta.url
+    ).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2',
@@ -450,7 +490,6 @@ defineExpose({
           transition: opacity 0.3s ease;
         }
       }
-
     }
   }
 
@@ -470,86 +509,86 @@ defineExpose({
     opacity: 0 !important;
   }
 
-    .template-name {
-      font-size: 14px;
-      font-weight: 500;
-      color: #303133;
-    }
+  .template-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #303133;
+  }
 
-    .template-details {
-      .template-id {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 12px;
+  .template-details {
+    .template-id {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
 
-        .label {
-          color: #606266;
-          font-size: 14px;
-          min-width: 80px;
-        }
-
-        .id-text {
-          color: #409eff;
-          background: #f0f9ff;
-          padding: 2px 6px;
-          border-radius: 4px;
-          flex: 1;
-          max-width: 150px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          cursor: pointer;
-        }
-
-        .copy-btn {
-          font-size: 12px;
-        }
+      .label {
+        color: #606266;
+        font-size: 14px;
+        min-width: 80px;
       }
 
-      .cpm-price {
+      .id-text {
+        color: #409eff;
+        background: #f0f9ff;
+        padding: 2px 6px;
+        border-radius: 4px;
+        flex: 1;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .copy-btn {
+        font-size: 12px;
+      }
+    }
+
+    .cpm-price {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+
+      .label {
+        color: #606266;
+        font-size: 14px;
+        min-width: 80px;
+      }
+
+      .price-input {
+        width: 120px;
+      }
+
+      .unit {
+        color: #909399;
+        font-size: 14px;
+      }
+    }
+
+    .template-specs {
+      .spec-item {
         display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 12px;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        font-size: 12px;
 
-        .label {
-          color: #606266;
-          font-size: 14px;
-          min-width: 80px;
-        }
-
-        .price-input {
-          width: 120px;
-        }
-
-        .unit {
+        .spec-label {
           color: #909399;
-          font-size: 14px;
         }
-      }
 
-      .template-specs {
-        .spec-item {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 4px;
-          font-size: 12px;
-
-          .spec-label {
-            color: #909399;
-          }
-
-          .spec-value {
-            color: #606266;
-            font-family: 'Courier New', monospace;
-          }
+        .spec-value {
+          color: #606266;
+          font-family: 'Courier New', monospace;
         }
       }
     }
   }
+}
 
-  .cpm-tip {
-    margin-top: 16px;
-  }
+.cpm-tip {
+  margin-top: 16px;
+}
 </style>
