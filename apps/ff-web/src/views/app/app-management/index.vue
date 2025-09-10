@@ -92,11 +92,7 @@
           </el-table-column>
           <el-table-column prop="id" label="应用ID" min-width="200">
             <template #default="{ row }">
-              <el-button
-                link
-                size="small"
-                type="primary"
-                @click="viewApp(row)"
+              <el-button link size="small" type="primary" @click="viewApp(row)"
                 >查看</el-button
               >
               <!-- 内部用户显示：查看 + 输入应用ID -->
@@ -300,27 +296,27 @@ const fetchAppList = async () => {
   }
 };
 
-// 转换OS类型显示
-const getOSDisplay = (os: number) => {
-  return os === 1 ? 'iOS' : 'Android';
-};
-
-// 获取应用状态显示
-const getStatusDisplay = (status: number) => {
-  const statusMap: Record<number, string> = {
-    1: 'Google Play已上架',
-    2: 'Google Play待批准/未发布',
-    3: '三方应用商店上架',
-    4: 'App Store已上架',
-    5: 'App Store待批准/未发布',
-  };
-  return statusMap[status] || '未知状态';
-};
-
-// 获取应用状态类型
-const getStatusType = (status: number) => {
-  return [1, 3, 4].includes(status) ? 'success' : 'warning';
-};
+// // 转换OS类型显示
+// const getOSDisplay = (os: number) => {
+//   return os === 1 ? 'iOS' : 'Android';
+// };
+//
+// // 获取应用状态显示
+// const getStatusDisplay = (status: number) => {
+//   const statusMap: Record<number, string> = {
+//     1: 'Google Play已上架',
+//     2: 'Google Play待批准/未发布',
+//     3: '三方应用商店上架',
+//     4: 'App Store已上架',
+//     5: 'App Store待批准/未发布',
+//   };
+//   return statusMap[status] || '未知状态';
+// };
+//
+// // 获取应用状态类型
+// const getStatusType = (status: number) => {
+//   return [1, 3, 4].includes(status) ? 'success' : 'warning';
+// };
 
 const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
@@ -445,7 +441,13 @@ const openAdManagement = (app: AppDetail) => {
 };
 
 // 处理广告管理确认
-const handleAdManagementConfirm = (adConfigData: { feed: { id: string; name: string; request: string; }[]; interstitial: { id: string; name: string; request: string; }[]; splash: { id: string; name: string; request: string; }[]; banner: { id: string; name: string; request: string; }[]; reward: { id: string; name: string; request: string; }[]; }) => {
+const handleAdManagementConfirm = (adConfigData: {
+  feed: { id: string; name: string; request: string }[];
+  interstitial: { id: string; name: string; request: string }[];
+  splash: { id: string; name: string; request: string }[];
+  banner: { id: string; name: string; request: string }[];
+  reward: { id: string; name: string; request: string }[];
+}) => {
   // 这里可以调用API保存广告配置信息
   console.log('保存广告配置信息:', adConfigData);
   ElMessage.success('广告配置保存成功');

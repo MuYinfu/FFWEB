@@ -195,7 +195,7 @@ const filteredPlatformConfigs = computed(() => {
 
 // 应用信息
 const appInfo = reactive({
-  icon: '/src/assets/app-icon.svg', // 默认应用图标
+  icon: new URL('@/assets/app-icon.svg', import.meta.url).href, // 默认应用图标
   name: 'App Name1',
   type: '小说阅读',
   os: 'iOS',

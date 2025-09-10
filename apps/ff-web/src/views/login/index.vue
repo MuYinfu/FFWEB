@@ -163,7 +163,7 @@ const onLogin = async () => {
             username: res?.user_info?.email?.split('@')[0] || '',
             email: res?.user_info?.email || '',
             phone_number: res?.user_info?.phone_number || 0,
-            role: 'external' || res?.user_info?.role || '',
+            role: 'external', //  || res?.user_info?.role || '',
             permissions: [],
             cookie: res?.user_info?.cookie || '',
           },

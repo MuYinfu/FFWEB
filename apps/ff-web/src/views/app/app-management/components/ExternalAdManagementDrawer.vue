@@ -200,7 +200,7 @@ const visible = computed({
 
 // 应用信息
 const appInfo = reactive({
-  logo: '/src/assets/app-icon.png',
+  logo: new URL('@/assets/app-icon.svg', import.meta.url).href,
   name: 'App Name1',
   industry: '小说阅读',
   os: 'iOS',

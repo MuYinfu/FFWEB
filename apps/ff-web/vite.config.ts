@@ -16,6 +16,10 @@ export default defineConfig(({ mode }) => ({
       resolvers: [ElementPlusResolver()],
     }),
   ],
+  optimizeDeps: {
+    // 预构建工作区包，避免运行时模块初始化问题
+    include: ['@ai/store', '@ai/cache', '@ai/request']
+  },
   build: {
     rollupOptions: {
       output: {
@@ -27,63 +31,20 @@ export default defineConfig(({ mode }) => ({
               return 'vendor-vue';
             }
             // Element Plus 相关
-            if (id.includes('element-plus') || id.includes('@element-plus')) {
+            if (id.includes('element-plus')) {
               return 'vendor-element';
-            }
-            // 工作区内部包
-            if (id.includes('@ai/')) {
-              return 'vendor-workspace';
-            }
-            // 其他常用第三方库
-            if (id.includes('axios') || id.includes('dayjs') || id.includes('lodash')) {
-              return 'vendor-utils';
             }
             // 其他第三方库
             return 'vendor';
           }
-
-          // 业务模块分包
-          // 认证模块
-          if (id.includes('/views/login/') || 
-              id.includes('/views/register/') || 
-              id.includes('/views/reset-password/')) {
-            return 'auth';
+          
+          // 工作区内部包统一处理，避免循环依赖
+          if (id.includes('@ai/')) {
+            return 'workspace';
           }
-
-          // 应用管理模块
-          if (id.includes('/views/app/')) {
-            return 'app-management';
-          }
-
-          // 数据分析模块
-          if (id.includes('/views/data-analysis/')) {
-            return 'data-analysis';
-          }
-
-          // 超级应用模块
-          if (id.includes('/views/super-app/')) {
-            return 'super-app';
-          }
-
-          // 系统设置模块
-          if (id.includes('/views/system/')) {
-            return 'system';
-          }
-
-          // 品牌广告模块（完整）
-          if (id.includes('/views/brand-advertising/')) {
-            return 'brand-advertising';
-          }
-
-          // 类型定义文件
-          if (id.includes('/types/')) {
-            return 'types';
-          }
-
-          // 工具函数和组件
-          if (id.includes('/utils/') || id.includes('/components/')) {
-            return 'shared';
-          }
+          
+          // 其他代码让Vite自动处理
+          return undefined;
         }
       }
     },

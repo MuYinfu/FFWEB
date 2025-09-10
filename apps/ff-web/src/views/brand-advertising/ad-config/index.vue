@@ -149,13 +149,19 @@
           <!-- 地域定向 -->
           <div class="form-item">
             <label class="form-label">地域定向</label>
-            <el-radio-group v-model="formData.regionTarget.type" class="region-radio-group">
+            <el-radio-group
+              v-model="formData.regionTarget.type"
+              class="region-radio-group"
+            >
               <el-radio value="unlimited">不限</el-radio>
               <el-radio value="region">按行政区域划分</el-radio>
             </el-radio-group>
-            
+
             <!-- 地域选择区域 -->
-            <div v-if="formData.regionTarget.type === 'region'" class="region-selection">
+            <div
+              v-if="formData.regionTarget.type === 'region'"
+              class="region-selection"
+            >
               <CascadeSelector
                 v-model="selectedRegions"
                 :data="regionData"
@@ -242,27 +248,39 @@
                 :accept="materialAccept"
               >
                 <div v-if="materialPreview" class="material-preview">
-                  <img v-if="formData.adType === AdType.IMAGE" :src="materialPreview" alt="广告素材" />
-                  <video v-else-if="formData.adType === AdType.VIDEO" :src="materialPreview" controls />
+                  <img
+                    v-if="formData.adType === AdType.IMAGE"
+                    :src="materialPreview"
+                    alt="广告素材"
+                  />
+                  <video
+                    v-else-if="formData.adType === AdType.VIDEO"
+                    :src="materialPreview"
+                    controls
+                  />
                   <div class="material-overlay">
                     <el-icon><Edit /></el-icon>
                   </div>
                 </div>
                 <div v-else class="material-placeholder">
                   <el-icon class="upload-icon"><Upload /></el-icon>
-                  <div class="upload-text">点击上传{{ formData.adType === AdType.IMAGE ? '图片' : '视频' }}</div>
+                  <div class="upload-text">
+                    点击上传{{
+                      formData.adType === AdType.IMAGE ? '图片' : '视频'
+                    }}
+                  </div>
                 </div>
               </el-upload>
               <div class="upload-tips">
                 <p v-if="formData.adType === AdType.IMAGE">
-                  支持PNG、JPG、GIF格式<br>
-                  图片尺寸：1080*1920px<br>
+                  支持PNG、JPG、GIF格式<br />
+                  图片尺寸：1080*1920px<br />
                   图片大小：≤2MB
                 </p>
                 <p v-else-if="formData.adType === AdType.VIDEO">
-                  支持MP4、MOV格式<br>
-                  视频尺寸：1080*1920px<br>
-                  视频大小：≤10MB<br>
+                  支持MP4、MOV格式<br />
+                  视频尺寸：1080*1920px<br />
+                  视频大小：≤10MB<br />
                   视频时长：≤30秒
                 </p>
                 <p v-else>请先选择广告类型</p>
@@ -294,15 +312,31 @@
                 <div class="ad-preview" v-if="hasPreviewContent">
                   <div class="ad-card">
                     <div class="ad-material" v-if="materialPreview">
-                      <img v-if="formData.adType === AdType.IMAGE" :src="materialPreview" alt="广告素材" />
-                      <video v-else-if="formData.adType === AdType.VIDEO" :src="materialPreview" muted />
+                      <img
+                        v-if="formData.adType === AdType.IMAGE"
+                        :src="materialPreview"
+                        alt="广告素材"
+                      />
+                      <video
+                        v-else-if="formData.adType === AdType.VIDEO"
+                        :src="materialPreview"
+                        muted
+                      />
                     </div>
                     <div class="ad-info">
-                      <div class="ad-title">{{ formData.title || '广告标题' }}</div>
-                      <div class="ad-content">{{ formData.content || '广告文案' }}</div>
+                      <div class="ad-title">
+                        {{ formData.title || '广告标题' }}
+                      </div>
+                      <div class="ad-content">
+                        {{ formData.content || '广告文案' }}
+                      </div>
                       <div class="brand-info">
-                        <span class="brand-name">{{ selectedBrandName || '品牌名称' }}</span>
-                        <span class="brand-industry">{{ selectedBrandIndustry || '行业' }}</span>
+                        <span class="brand-name">{{
+                          selectedBrandName || '品牌名称'
+                        }}</span>
+                        <span class="brand-industry">{{
+                          selectedBrandIndustry || '行业'
+                        }}</span>
                       </div>
                     </div>
                     <div class="ad-tag">广告</div>
@@ -330,28 +364,33 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Upload, Picture, Edit, Search } from '@element-plus/icons-vue'
-import type { UploadProps, UploadFile } from 'element-plus'
-import CascadeSelector from '@/components/CascadeSelector.vue'
-import { regionData } from '@/data/regions'
-import { 
-  AdType, 
-  AdTypeMap, 
-  DeviceType, 
-  ActivityType, 
-  AdPosition, 
+import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Upload, Picture, Edit } from '@element-plus/icons-vue';
+import type { UploadProps, UploadFile } from 'element-plus';
+import CascadeSelector from '@/components/CascadeSelector.vue';
+import { regionData } from '@/data/regions';
+import {
+  AdType,
+  AdTypeMap,
+  DeviceType,
+  ActivityType,
+  AdPosition,
   AdPositionMap,
   type CreateAdFormData,
   type ExposureControl,
   type CompetitorControl,
-  type RegionTarget
-} from '@/types/advertisement'
-import { BrandIndustryMap, BrandIndustry, BrandStatus, type BrandInfo } from '@/types/brand'
+  type RegionTarget,
+} from '@/types/advertisement';
+import {
+  BrandIndustryMap,
+  BrandIndustry,
+  BrandStatus,
+  type BrandInfo,
+} from '@/types/brand';
 
-const router = useRouter()
+const router = useRouter();
 
 // 表单数据
 const formData = reactive<CreateAdFormData>({
@@ -364,241 +403,284 @@ const formData = reactive<CreateAdFormData>({
   position: AdPosition.BANNER,
   exposureControl: {
     type: 'daily',
-    limit: 5
+    limit: 5,
   } as ExposureControl,
   competitorControl: {
     enabled: true,
-    limit: 3
+    limit: 3,
   } as CompetitorControl,
   startTime: '',
   endTime: '',
   regionTarget: {
     type: 'unlimited',
     provinces: [],
-    cities: []
+    cities: [],
   } as RegionTarget,
   priority: 1,
   jumpUrl: '',
-  material: null
-})
+  material: null,
+});
 
 // 品牌列表
-const brandList = ref<BrandInfo[]>([])
-const selectedBrandName = ref('')
-const selectedBrandIndustry = ref('')
+const brandList = ref<BrandInfo[]>([]);
+const selectedBrandName = ref('');
+const selectedBrandIndustry = ref('');
 
 // 优先级选项
-const priorityLevels = Array.from({ length: 10 }, (_, i) => i + 1)
+const priorityLevels = Array.from({ length: 10 }, (_, i) => i + 1);
 
 // 地域相关
-const selectedRegions = ref<string[]>([])
+const selectedRegions = ref<string[]>([]);
 
 // 上传相关
-const uploadRef = ref()
-const materialPreview = ref('')
+const uploadRef = ref();
+const materialPreview = ref('');
 
 // 计算属性
 const materialAccept = computed(() => {
   if (formData.adType === AdType.IMAGE) {
-    return '.png,.jpg,.jpeg,.gif'
+    return '.png,.jpg,.jpeg,.gif';
   } else if (formData.adType === AdType.VIDEO) {
-    return '.mp4,.mov'
+    return '.mp4,.mov';
   }
-  return ''
-})
-
-
+  return '';
+});
 
 const hasPreviewContent = computed(() => {
-  return formData.title || formData.content || materialPreview.value || selectedBrandName.value
-})
+  return (
+    formData.title ||
+    formData.content ||
+    materialPreview.value ||
+    selectedBrandName.value
+  );
+});
 
 const isFormValid = computed(() => {
-  return formData.brandId &&
-         formData.title.trim() &&
-         formData.content.trim() &&
-         formData.adType &&
-         formData.activity &&
-         formData.deviceType &&
-         formData.position &&
-         formData.startTime &&
-         formData.endTime &&
-         formData.priority &&
-         formData.jumpUrl.trim() &&
-         materialPreview.value
-})
+  return (
+    formData.brandId &&
+    formData.title.trim() &&
+    formData.content.trim() &&
+    formData.adType &&
+    formData.activity &&
+    formData.deviceType &&
+    formData.position &&
+    formData.startTime &&
+    formData.endTime &&
+    formData.priority &&
+    formData.jumpUrl.trim() &&
+    materialPreview.value
+  );
+});
 
 // 方法
 const loadBrandList = async () => {
   // 模拟品牌数据
   brandList.value = [
-    { id: '1', name: '追觅科技', industry: BrandIndustry.HOME_APPLIANCES, status: BrandStatus.ACTIVE, logo: '', exposureFrequency: { type: 'daily', limit: 5 }, createTime: '', updateTime: '' },
-    { id: '2', name: '小米科技', industry: BrandIndustry.TECHNOLOGY, status: BrandStatus.ACTIVE, logo: '', exposureFrequency: { type: 'daily', limit: 5 }, createTime: '', updateTime: '' },
-    { id: '3', name: '华为技术', industry: BrandIndustry.TECHNOLOGY, status: BrandStatus.ACTIVE, logo: '', exposureFrequency: { type: 'daily', limit: 5 }, createTime: '', updateTime: '' }
-  ]
-}
+    {
+      id: '1',
+      name: '追觅科技',
+      industry: BrandIndustry.HOME_APPLIANCES,
+      status: BrandStatus.ACTIVE,
+      logo: '',
+      exposureFrequency: { type: 'daily', limit: 5 },
+      createTime: '',
+      updateTime: '',
+    },
+    {
+      id: '2',
+      name: '小米科技',
+      industry: BrandIndustry.TECHNOLOGY,
+      status: BrandStatus.ACTIVE,
+      logo: '',
+      exposureFrequency: { type: 'daily', limit: 5 },
+      createTime: '',
+      updateTime: '',
+    },
+    {
+      id: '3',
+      name: '华为技术',
+      industry: BrandIndustry.TECHNOLOGY,
+      status: BrandStatus.ACTIVE,
+      logo: '',
+      exposureFrequency: { type: 'daily', limit: 5 },
+      createTime: '',
+      updateTime: '',
+    },
+  ];
+};
 
 const handleBrandChange = (brandId: string) => {
-  const selectedBrand = brandList.value.find(brand => brand.id === brandId)
+  const selectedBrand = brandList.value.find((brand) => brand.id === brandId);
   if (selectedBrand) {
-    selectedBrandName.value = selectedBrand.name
-    selectedBrandIndustry.value = BrandIndustryMap[selectedBrand.industry]
+    selectedBrandName.value = selectedBrand.name;
+    selectedBrandIndustry.value = BrandIndustryMap[selectedBrand.industry];
   }
-}
+};
 
-const handleRegionChange = (value: string | string[], selectedItems: { label: string; value: string; level: number; }[]) => {
-  const values = Array.isArray(value) ? value : [value]
-  selectedRegions.value = values
-  formData.regionTarget.regions = values
-}
+const handleRegionChange = (
+  value: string | string[],
+  _selectedItems: { label: string; value: string; level: number }[]
+) => {
+  const values = Array.isArray(value) ? value : [value];
+  selectedRegions.value = values;
+  formData.regionTarget.regions = values;
+};
 
 const beforeUpload: UploadProps['beforeUpload'] = (file) => {
   if (formData.adType === AdType.IMAGE) {
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif']
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
     if (!allowedTypes.includes(file.type)) {
-      ElMessage.error('只支持PNG、JPG、GIF格式的图片')
-      return false
+      ElMessage.error('只支持PNG、JPG、GIF格式的图片');
+      return false;
     }
-    
-    const maxSize = 2 * 1024 * 1024 // 2MB
+
+    const maxSize = 2 * 1024 * 1024; // 2MB
     if (file.size > maxSize) {
-      ElMessage.error('图片大小不能超过2MB')
-      return false
+      ElMessage.error('图片大小不能超过2MB');
+      return false;
     }
   } else if (formData.adType === AdType.VIDEO) {
-    const allowedTypes = ['video/mp4', 'video/quicktime']
+    const allowedTypes = ['video/mp4', 'video/quicktime'];
     if (!allowedTypes.includes(file.type)) {
-      ElMessage.error('只支持MP4、MOV格式的视频')
-      return false
+      ElMessage.error('只支持MP4、MOV格式的视频');
+      return false;
     }
-    
-    const maxSize = 10 * 1024 * 1024 // 10MB
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
     if (file.size > maxSize) {
-      ElMessage.error('视频大小不能超过10MB')
-      return false
+      ElMessage.error('视频大小不能超过10MB');
+      return false;
     }
   }
-  
-  return true
-}
+
+  return true;
+};
 
 const handleUploadSuccess = (file: UploadFile) => {
   if (file.raw) {
-    const reader = new FileReader()
+    const reader = new FileReader();
     reader.onload = (e) => {
-      materialPreview.value = e.target?.result as string
-      formData.material = file.raw || null
-    }
-    reader.readAsDataURL(file.raw)
+      materialPreview.value = e.target?.result as string;
+      formData.material = file.raw || null;
+    };
+    reader.readAsDataURL(file.raw);
   }
-}
+};
 
 const handleRemove = () => {
-  materialPreview.value = ''
-  formData.material = null
-}
+  materialPreview.value = '';
+  formData.material = null;
+};
 
 const validateForm = () => {
   if (!formData.brandId) {
-    ElMessage.error('请选择品牌名称')
-    return false
+    ElMessage.error('请选择品牌名称');
+    return false;
   }
-  
+
   if (!formData.title.trim()) {
-    ElMessage.error('请输入广告标题')
-    return false
+    ElMessage.error('请输入广告标题');
+    return false;
   }
-  
+
   if (formData.title.length > 10) {
-    ElMessage.error('广告标题最多支持10个汉字')
-    return false
+    ElMessage.error('广告标题最多支持10个汉字');
+    return false;
   }
-  
+
   if (!formData.content.trim()) {
-    ElMessage.error('请输入广告文案')
-    return false
+    ElMessage.error('请输入广告文案');
+    return false;
   }
-  
+
   if (formData.content.length > 10) {
-    ElMessage.error('广告文案最多支持10个汉字')
-    return false
+    ElMessage.error('广告文案最多支持10个汉字');
+    return false;
   }
-  
+
   if (!formData.startTime || !formData.endTime) {
-    ElMessage.error('请选择投放日期')
-    return false
+    ElMessage.error('请选择投放日期');
+    return false;
   }
-  
+
   if (new Date(formData.startTime) >= new Date(formData.endTime)) {
-    ElMessage.error('结束时间必须大于开始时间')
-    return false
+    ElMessage.error('结束时间必须大于开始时间');
+    return false;
   }
-  
+
   if (!formData.jumpUrl.trim()) {
-    ElMessage.error('请输入跳转链接')
-    return false
+    ElMessage.error('请输入跳转链接');
+    return false;
   }
-  
+
   if (formData.jumpUrl.length > 200) {
-    ElMessage.error('跳转链接最多支持200个字符')
-    return false
+    ElMessage.error('跳转链接最多支持200个字符');
+    return false;
   }
-  
+
   if (!materialPreview.value) {
-    ElMessage.error('请上传广告素材')
-    return false
+    ElMessage.error('请上传广告素材');
+    return false;
   }
-  
-  return true
-}
+
+  return true;
+};
 
 const handleConfirm = async () => {
-  if (!validateForm()) return
-  
+  if (!validateForm()) return;
+
   try {
     // 这里应该调用API创建广告
     // await createAd(formData)
-    
-    ElMessage.success('广告创建成功')
-    router.push('/brand-advertising/ad-list')
+
+    ElMessage.success('广告创建成功');
+    router.push('/brand-advertising/ad-list');
   } catch (error) {
-    ElMessage.error('广告创建失败')
+    ElMessage.error('广告创建失败');
   }
-}
+};
 
 const handleCancel = () => {
   ElMessageBox.confirm('确定要取消吗？未保存的数据将丢失', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    router.push('/brand-advertising/ad-list')
-  }).catch(() => {
-    // 用户取消
+    type: 'warning',
   })
-}
+    .then(() => {
+      router.push('/brand-advertising/ad-list');
+    })
+    .catch(() => {
+      // 用户取消
+    });
+};
 
 // 监听广告类型变化，清空素材
-watch(() => formData.adType, () => {
-  materialPreview.value = ''
-  formData.material = null
-})
+watch(
+  () => formData.adType,
+  () => {
+    materialPreview.value = '';
+    formData.material = null;
+  }
+);
 
 // 监听地域定向类型变化
-watch(() => formData.regionTarget.type, (newType) => {
-  if (newType === 'unlimited') {
-    selectedRegions.value = []
-    formData.regionTarget.regions = []
+watch(
+  () => formData.regionTarget.type,
+  (newType) => {
+    if (newType === 'unlimited') {
+      selectedRegions.value = [];
+      formData.regionTarget.regions = [];
+    }
   }
-})
+);
 
 onMounted(() => {
-  loadBrandList()
+  loadBrandList();
   // 同步地域选择状态
   if (formData.regionTarget.regions) {
-    selectedRegions.value = formData.regionTarget.regions
+    selectedRegions.value = formData.regionTarget.regions;
   }
-})
+});
 </script>
 
 <style scoped lang="scss">
@@ -711,7 +793,8 @@ onMounted(() => {
               opacity: 1;
             }
 
-            img, video {
+            img,
+            video {
               width: 100%;
               height: 100%;
               object-fit: cover;
@@ -835,7 +918,9 @@ onMounted(() => {
             display: flex;
             gap: 4px;
 
-            .signal, .wifi, .battery {
+            .signal,
+            .wifi,
+            .battery {
               width: 16px;
               height: 10px;
               background: $text-dark;
@@ -867,7 +952,8 @@ onMounted(() => {
               overflow: hidden;
               margin-bottom: 12px;
 
-              img, video {
+              img,
+              video {
                 width: 100%;
                 height: 100%;
                 object-fit: cover;

@@ -25,10 +25,11 @@
             :key="size.id"
             class="size-item"
             :class="{ selected: selectedSizes.includes(size.id) }"
+            @click="toggleSize(size.id)"
           >
             <!-- 上部：图标和复选框 -->
             <div class="size-header">
-              <div class="size-checkbox">
+              <div class="size-checkbox" @click.stop>
                 <el-checkbox
                   :model-value="selectedSizes.includes(size.id)"
                   @change="toggleSize(size.id)"
@@ -71,7 +72,7 @@
                 </el-button>
               </div>
 
-              <div class="cpm-price">
+              <div class="cpm-price" @click.stop>
                 <span class="label">CPM底价：</span>
                 <el-input-number
                   :model-value="sizePrices[size.id] || 0"

@@ -166,7 +166,7 @@
 import { reactive, computed, ref, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close, QuestionFilled } from '@element-plus/icons-vue';
-import type { App, AppDetail, VerifyAppFormData } from '@/types/app';
+import type { AppDetail, VerifyAppFormData } from '@/types/app';
 
 interface Props {
   modelValue: boolean;
@@ -194,14 +194,14 @@ const loading = ref(false);
 const appInfo = computed(() => {
   if (props.appData) {
     return {
-      icon: '/src/assets/image/app-icon.svg',
+      icon: new URL('@/assets/app-icon.svg', import.meta.url).href,
       name: props.appData.app_name,
       type: props.appData.app_type,
       os: props.appData.os === 1 ? 'iOS' : 'Android',
     };
   }
   return {
-    icon: '/src/assets/app-icon.svg',
+    icon: new URL('@/assets/app-icon.svg', import.meta.url).href,
     name: 'App Name1',
     type: '小说阅读',
     os: 'iOS',

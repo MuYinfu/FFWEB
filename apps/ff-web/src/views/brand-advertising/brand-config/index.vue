@@ -91,42 +91,46 @@
       </div>
 
       <!-- 效果预览 -->
-        <div class="preview-section">
-          <div class="preview-header">
-            <h3 class="preview-title">效果预览</h3>
-          </div>
-          <div class="preview-content">
-            <div class="preview-container">
-          <div class="preview-phone">
-            <div class="phone-header">
-              <div class="status-bar">
-                <span class="time">9:41</span>
-                <div class="signal-icons">
-                  <span class="signal"></span>
-                  <span class="wifi"></span>
-                  <span class="battery"></span>
+      <div class="preview-section">
+        <div class="preview-header">
+          <h3 class="preview-title">效果预览</h3>
+        </div>
+        <div class="preview-content">
+          <div class="preview-container">
+            <div class="preview-phone">
+              <div class="phone-header">
+                <div class="status-bar">
+                  <span class="time">9:41</span>
+                  <div class="signal-icons">
+                    <span class="signal"></span>
+                    <span class="wifi"></span>
+                    <span class="battery"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="phone-content">
+                <div class="ad-preview" v-if="formData.name || logoPreview">
+                  <div class="brand-card">
+                    <div class="brand-logo" v-if="logoPreview">
+                      <img :src="logoPreview" :alt="formData.name" />
+                    </div>
+                    <div class="brand-info">
+                      <div class="brand-name">
+                        {{ formData.name || '品牌名称' }}
+                      </div>
+                      <div class="brand-industry">
+                        {{ getBrandIndustryLabel() }}
+                      </div>
+                    </div>
+                    <div class="ad-tag">广告</div>
+                  </div>
+                </div>
+                <div v-else class="preview-placeholder">
+                  <el-icon><Picture /></el-icon>
+                  <p>请填写品牌信息查看预览效果</p>
                 </div>
               </div>
             </div>
-            <div class="phone-content">
-              <div class="ad-preview" v-if="formData.name || logoPreview">
-                <div class="brand-card">
-                  <div class="brand-logo" v-if="logoPreview">
-                    <img :src="logoPreview" :alt="formData.name" />
-                  </div>
-                  <div class="brand-info">
-                    <div class="brand-name">{{ formData.name || '品牌名称' }}</div>
-                    <div class="brand-industry">{{ getBrandIndustryLabel() }}</div>
-                  </div>
-                  <div class="ad-tag">广告</div>
-                </div>
-              </div>
-              <div v-else class="preview-placeholder">
-                <el-icon><Picture /></el-icon>
-                <p>请填写品牌信息查看预览效果</p>
-              </div>
-            </div>
-          </div>
           </div>
         </div>
       </div>
@@ -143,153 +147,169 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Upload, Picture, Edit } from '@element-plus/icons-vue'
-import type { UploadProps, UploadFile } from 'element-plus'
-import { BrandIndustry, BrandIndustryMap, type ExposureFrequency } from '@/types/brand'
+import { ref, reactive, computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Upload, Picture, Edit } from '@element-plus/icons-vue';
+import type { UploadProps, UploadFile } from 'element-plus';
+import {
+  BrandIndustry,
+  BrandIndustryMap,
+  // type ExposureFrequency,
+} from '@/types/brand';
 
-const router = useRouter()
+const router = useRouter();
 
 // 表单数据
 const formData = reactive({
   name: '',
   industry: '' as BrandIndustry | '',
   exposureFrequency: 0, // 0表示不限，其他数字表示每日次数
-  logo: ''
-})
+  logo: '',
+});
 
 // 行业选项
-const industryOptions = Object.entries(BrandIndustryMap).map(([value, label]) => ({
-  label,
-  value: value as BrandIndustry
-}))
+// const industryOptions = Object.entries(BrandIndustryMap).map(([value, label]) => ({
+//   label,
+//   value: value as BrandIndustry
+// }))
 
 // 上传相关
-const uploadRef = ref()
-const logoPreview = ref('')
+const uploadRef = ref();
+const logoPreview = ref('');
 
 // 文件上传前的校验
 const beforeUpload: UploadProps['beforeUpload'] = (file) => {
   // 检查文件格式
-  const allowedTypes = ['image/png', 'image/gif', 'image/webp', 'image/svg+xml']
+  const allowedTypes = [
+    'image/png',
+    'image/gif',
+    'image/webp',
+    'image/svg+xml',
+  ];
   if (!allowedTypes.includes(file.type)) {
-    ElMessage.error('只支持PNG、GIF、WebP、SVG格式的图片')
-    return false
+    ElMessage.error('只支持PNG、GIF、WebP、SVG格式的图片');
+    return false;
   }
 
   // 检查文件大小
-  const maxSize = 500 * 1024 // 500KB
+  const maxSize = 500 * 1024; // 500KB
   if (file.size > maxSize) {
-    ElMessage.error('图片大小不能超过500KB')
-    return false
+    ElMessage.error('图片大小不能超过500KB');
+    return false;
   }
 
-  return true
-}
+  return true;
+};
 
 // 文件上传成功
 const handleUploadSuccess = (file: UploadFile) => {
   if (file.raw) {
-    const reader = new FileReader()
+    const reader = new FileReader();
     reader.onload = (e) => {
-      logoPreview.value = e.target?.result as string
-      formData.logo = logoPreview.value
-    }
-    reader.readAsDataURL(file.raw)
+      logoPreview.value = e.target?.result as string;
+      formData.logo = logoPreview.value;
+    };
+    reader.readAsDataURL(file.raw);
   }
-}
+};
 
 // 删除上传的文件
 const handleRemove = () => {
-  logoPreview.value = ''
-  formData.logo = ''
-}
+  logoPreview.value = '';
+  formData.logo = '';
+};
 
 // 表单验证
 const validateForm = () => {
   if (!formData.name.trim()) {
-    ElMessage.error('请输入品牌名称')
-    return false
+    ElMessage.error('请输入品牌名称');
+    return false;
   }
-  
+
   if (formData.name.length > 10) {
-    ElMessage.error('品牌名称最多支持10个汉字')
-    return false
+    ElMessage.error('品牌名称最多支持10个汉字');
+    return false;
   }
 
   if (!formData.industry) {
-    ElMessage.error('请选择品牌行业')
-    return false
+    ElMessage.error('请选择品牌行业');
+    return false;
   }
 
-  if (formData.exposureFrequency === undefined || formData.exposureFrequency === null) {
-    ElMessage.error('请选择曝光频控')
-    return false
+  if (
+    formData.exposureFrequency === undefined ||
+    formData.exposureFrequency === null
+  ) {
+    ElMessage.error('请选择曝光频控');
+    return false;
   }
 
   if (!formData.logo) {
-    ElMessage.error('请上传品牌logo')
-    return false
+    ElMessage.error('请上传品牌logo');
+    return false;
   }
 
-  return true
-}
+  return true;
+};
 
 // 确认创建
 const handleConfirm = async () => {
-  if (!validateForm()) return
+  if (!validateForm()) return;
 
   try {
     // 构建曝光频控对象
-    const exposureFrequency: ExposureFrequency = {
-      type: 'daily',
-      limit: formData.exposureFrequency
-    }
+    // const exposureFrequency: ExposureFrequency = {
+    //   type: 'daily',
+    //   limit: formData.exposureFrequency,
+    // };
 
-    const brandData = {
-      name: formData.name,
-      industry: formData.industry as BrandIndustry,
-      logo: formData.logo,
-      exposureFrequency
-    }
+    // const brandData = {
+    //   name: formData.name,
+    //   industry: formData.industry as BrandIndustry,
+    //   logo: formData.logo,
+    //   exposureFrequency,
+    // };
 
     // 这里应该调用API创建品牌
     // await createBrand(brandData)
-    
-    ElMessage.success('品牌创建成功')
-    router.push('/brand-advertising/brand-list')
+
+    ElMessage.success('品牌创建成功');
+    router.push('/brand-advertising/brand-list');
   } catch (error) {
-    ElMessage.error('品牌创建失败')
+    ElMessage.error('品牌创建失败');
   }
-}
+};
 
 // 取消操作
 const handleCancel = () => {
   ElMessageBox.confirm('确定要取消吗？未保存的数据将丢失', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    router.push('/brand-advertising/brand-list')
-  }).catch(() => {
-    // 用户取消
+    type: 'warning',
   })
-}
+    .then(() => {
+      router.push('/brand-advertising/brand-list');
+    })
+    .catch(() => {
+      // 用户取消
+    });
+};
 
 // 获取品牌行业标签
 const getBrandIndustryLabel = () => {
-  return formData.industry ? BrandIndustryMap[formData.industry] : '行业'
-}
+  return formData.industry ? BrandIndustryMap[formData.industry] : '行业';
+};
 
 // 表单验证状态
 const isFormValid = computed(() => {
-  return formData.name.trim() && 
-         formData.industry && 
-         formData.exposureFrequency !== undefined && 
-         formData.logo
-})
+  return (
+    formData.name.trim() &&
+    formData.industry &&
+    formData.exposureFrequency !== undefined &&
+    formData.logo
+  );
+});
 </script>
 
 <style scoped lang="scss">
@@ -505,7 +525,9 @@ const isFormValid = computed(() => {
             @include display-flex;
             gap: 4px;
 
-            .signal, .wifi, .battery {
+            .signal,
+            .wifi,
+            .battery {
               width: 16px;
               height: 10px;
               background: $text-dark;

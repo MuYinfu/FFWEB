@@ -626,7 +626,7 @@ const handleOnline = async (ad: AdInfo) => {
 };
 
 // 模拟广告上线验证
-const validateAdOnline = async (ad: AdInfo) => {
+const validateAdOnline = async (_ad: AdInfo) => {
   await new Promise((resolve) => setTimeout(resolve, 300));
 
   // 模拟各种验证情况

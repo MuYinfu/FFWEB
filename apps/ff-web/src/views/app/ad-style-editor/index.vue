@@ -169,7 +169,7 @@ const router = useRouter();
 const appInfo = ref({
   id: '',
   name: 'App Name1',
-  logo: '/src/assets/app-icon.png',
+  logo: new URL('@/assets/app-icon.svg', import.meta.url).href,
   industry: '小说阅读',
   os: 'iOS',
 });
@@ -503,59 +503,59 @@ const getTemplatePreviewImage = (templateId: string) => {
   const previewImageMap: Record<string, string> = {
     // 信息流广告预览图片
     'top-text-bottom-image':
-      '/src/assets/image/ad-style/feed-text-top-image-bottom-preview.png',
+      new URL('@/assets/image/ad-style/feed-text-top-image-bottom-preview.png', import.meta.url).href,
     'top-image-bottom-text':
-      '/src/assets/image/ad-style/feed-image-top-text-bottom-preview.png',
-    'text-overlay': '/src/assets/image/ad-style/feed-text-overlay-preview.png',
-    vertical: '/src/assets/image/ad-style/feed-vertical-layout-preview.png',
+      new URL('@/assets/image/ad-style/feed-image-top-text-bottom-preview.png', import.meta.url).href,
+    'text-overlay': new URL('@/assets/image/ad-style/feed-text-overlay-preview.png', import.meta.url).href,
+    vertical: new URL('@/assets/image/ad-style/feed-vertical-layout-preview.png', import.meta.url).href,
     'left-image-right-text':
-      '/src/assets/image/ad-style/feed-image-left-text-right-preview.png',
+      new URL('@/assets/image/ad-style/feed-image-left-text-right-preview.png', import.meta.url).href,
     'left-text-right-image':
-      '/src/assets/image/ad-style/feed-text-left-image-right-preview.png',
-    'three-images': '/src/assets/image/ad-style/feed-three-images-preview.png',
+      new URL('@/assets/image/ad-style/feed-text-left-image-right-preview.png', import.meta.url).href,
+    'three-images': new URL('@/assets/image/ad-style/feed-three-images-preview.png', import.meta.url).href,
     // 插屏广告预览图片 - 竖版模版
     portrait_image:
-      '/src/assets/image/ad-style/interstitial-portrait-image-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-portrait-image-preview.png', import.meta.url).href,
     portrait_video:
-      '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-portrait-video-preview.png', import.meta.url).href,
     portrait_mixed:
-      '/src/assets/image/ad-style/interstitial-portrait-video-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-portrait-video-preview.png', import.meta.url).href,
     half_portrait_image:
-      '/src/assets/image/ad-style/interstitial-portrait-half-image-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-portrait-half-image-preview.png', import.meta.url).href,
     half_portrait_video:
-      '/src/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-portrait-half-video-preview.png', import.meta.url).href,
     half_portrait_mixed:
-      '/src/assets/image/ad-style/interstitial-portrait-half-video-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-portrait-half-video-preview.png', import.meta.url).href,
     // 插屏广告预览图片 - 横版模版
     landscape_image:
-      '/src/assets/image/ad-style/interstitial-landscape-image-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-landscape-image-preview.png', import.meta.url).href,
     landscape_video:
-      '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-landscape-video-preview.png', import.meta.url).href,
     landscape_mixed:
-      '/src/assets/image/ad-style/interstitial-landscape-video-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-landscape-video-preview.png', import.meta.url).href,
     half_landscape_image:
-      '/src/assets/image/ad-style/interstitial-landscape-half-image-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-landscape-half-image-preview.png', import.meta.url).href,
     half_landscape_video:
-      '/src/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-landscape-half-video-preview.png', import.meta.url).href,
     half_landscape_mixed:
-      '/src/assets/image/ad-style/interstitial-landscape-half-video-preview.png',
+      new URL('@/assets/image/ad-style/interstitial-landscape-half-video-preview.png', import.meta.url).href,
     // Banner广告预览图片
-    size_300x150: '/src/assets/image/ad-style/banner-300x150-preview.png',
-    size_300x200: '/src/assets/image/ad-style/banner-300x200-preview.png',
-    size_300x250: '/src/assets/image/ad-style/banner-300x250-preview.png',
-    size_300x130: '/src/assets/image/ad-style/banner-300x130-preview.png',
-    size_300x45: '/src/assets/image/ad-style/banner-300x45-preview.png',
-    size_300x75: '/src/assets/image/ad-style/banner-300x75-preview.png',
-    size_300x50: '/src/assets/image/ad-style/banner-300x50-preview.png',
-    size_345x194: '/src/assets/image/ad-style/banner-345x194-preview.png',
+    size_300x150: new URL('@/assets/image/ad-style/banner-300x150-preview.png', import.meta.url).href,
+    size_300x200: new URL('@/assets/image/ad-style/banner-300x200-preview.png', import.meta.url).href,
+    size_300x250: new URL('@/assets/image/ad-style/banner-300x250-preview.png', import.meta.url).href,
+    size_300x130: new URL('@/assets/image/ad-style/banner-300x130-preview.png', import.meta.url).href,
+    size_300x45: new URL('@/assets/image/ad-style/banner-300x45-preview.png', import.meta.url).href,
+    size_300x75: new URL('@/assets/image/ad-style/banner-300x75-preview.png', import.meta.url).href,
+    size_300x50: new URL('@/assets/image/ad-style/banner-300x50-preview.png', import.meta.url).href,
+    size_345x194: new URL('@/assets/image/ad-style/banner-345x194-preview.png', import.meta.url).href,
     // 开屏广告预览图片
-    splash_portrait: '/src/assets/image/ad-style/splash-portrait-preview.png',
-    splash_landscape: '/src/assets/image/ad-style/splash-landscape-preview.svg',
+    splash_portrait: new URL('@/assets/image/ad-style/splash-portrait-preview.png', import.meta.url).href,
+    splash_landscape: new URL('@/assets/image/ad-style/splash-landscape-preview.svg', import.meta.url).href,
     // 激励视频广告预览图片
     reward_portrait_video:
-      '/src/assets/image/ad-style/reward-portrait-video-preview.png',
+      new URL('@/assets/image/ad-style/reward-portrait-video-preview.png', import.meta.url).href,
     reward_landscape_video:
-      '/src/assets/image/ad-style/reward-landscape-video-preview.png',
+      new URL('@/assets/image/ad-style/reward-landscape-video-preview.png', import.meta.url).href,
   };
 
   return previewImageMap[templateId] || '';

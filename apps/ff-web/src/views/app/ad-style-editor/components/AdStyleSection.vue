@@ -26,9 +26,10 @@
             :key="template.id"
             class="template-item"
             :class="{ selected: selectedTemplates.includes(template.id) }"
+            @click="toggleTemplate(template.id)"
           >
             <!-- 右上角复选框 -->
-            <div class="template-checkbox">
+            <div class="template-checkbox" @click.stop>
               <el-checkbox
                 :model-value="selectedTemplates.includes(template.id)"
                 @change="toggleTemplate(template.id)"
@@ -78,7 +79,7 @@
                 </el-button>
               </div>
 
-              <div class="cpm-price">
+              <div class="cpm-price" @click.stop>
                 <span class="label">CPM底价：</span>
                 <el-input-number
                   v-model="template.cpmPrice"
@@ -173,8 +174,8 @@ const allTemplates: Template[] = [
     name: '上文下图',
     icon: 'el-icon-document',
     iconClass: 'top-text-bottom-image',
-    iconSrc: '/src/assets/image/ad-style/feed-text-top-image-bottom-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/feed-text-top-image-bottom-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/feed-text-top-image-bottom-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/feed-text-top-image-bottom-hover.svg', import.meta.url).href,
     templateId: '1111',
     cpmPrice: 0.0,
     minAspectRatio: '0.9',
@@ -186,8 +187,8 @@ const allTemplates: Template[] = [
     name: '上图下文',
     icon: 'el-icon-picture',
     iconClass: 'top-image-bottom-text',
-    iconSrc: '/src/assets/image/ad-style/feed-image-top-text-bottom-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/feed-image-top-text-bottom-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/feed-image-top-text-bottom-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/feed-image-top-text-bottom-hover.svg', import.meta.url).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '0.9',
@@ -199,8 +200,8 @@ const allTemplates: Template[] = [
     name: '文字浮层',
     icon: 'el-icon-edit',
     iconClass: 'text-overlay',
-    iconSrc: '/src/assets/image/ad-style/feed-text-overlay-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/feed-text-overlay-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/feed-text-overlay-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/feed-text-overlay-hover.svg', import.meta.url).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '1',
@@ -212,8 +213,8 @@ const allTemplates: Template[] = [
     name: '竖版',
     icon: 'el-icon-mobile',
     iconClass: 'vertical',
-    iconSrc: '/src/assets/image/ad-style/feed-vertical-layout-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/feed-vertical-layout-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/feed-vertical-layout-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/feed-vertical-layout-hover.svg', import.meta.url).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '0.5',
@@ -225,8 +226,8 @@ const allTemplates: Template[] = [
     name: '横屏',
     icon: 'el-icon-monitor',
     iconClass: 'horizontal',
-    iconSrc: '/src/assets/image/ad-style/feed-horizontal-layout-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/feed-horizontal-layout-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/feed-horizontal-layout-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/feed-horizontal-layout-hover.svg', import.meta.url).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '1.78',
@@ -238,8 +239,8 @@ const allTemplates: Template[] = [
     name: '左图右文',
     icon: 'el-icon-tickets',
     iconClass: 'left-image-right-text',
-    iconSrc: '/src/assets/image/ad-style/feed-image-left-text-right-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/feed-image-left-text-right-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/feed-image-left-text-right-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/feed-image-left-text-right-hover.svg', import.meta.url).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2.4',
@@ -251,8 +252,8 @@ const allTemplates: Template[] = [
     name: '左文右图',
     icon: 'el-icon-document-copy',
     iconClass: 'left-text-right-image',
-    iconSrc: '/src/assets/image/ad-style/feed-text-left-image-right-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/feed-text-left-image-right-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/feed-text-left-image-right-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/feed-text-left-image-right-hover.svg', import.meta.url).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2.4',
@@ -264,8 +265,8 @@ const allTemplates: Template[] = [
     name: '三图',
     icon: 'el-icon-picture-outline',
     iconClass: 'three-images',
-    iconSrc: '/src/assets/image/ad-style/feed-three-images-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/feed-three-images-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/feed-three-images-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/feed-three-images-hover.svg', import.meta.url).href,
     templateId: '',
     cpmPrice: 0.0,
     minAspectRatio: '2',
@@ -394,9 +395,9 @@ defineExpose({
     border: 2px solid #e4e7ed;
     border-radius: 8px;
     padding: 16px;
-    cursor: pointer;
     transition: all 0.3s ease;
     background: #ffffff;
+    cursor: pointer;
 
     &:hover {
       border-color: #409eff;

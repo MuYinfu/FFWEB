@@ -22,9 +22,10 @@
             :key="template.id"
             class="template-item"
             :class="{ selected: selectedTemplates.includes(template.id) }"
+            @click="toggleTemplate(template.id)"
           >
             <!-- 右上角复选框 -->
-            <div class="template-checkbox">
+            <div class="template-checkbox" @click.stop>
               <el-checkbox
                 :model-value="selectedTemplates.includes(template.id)"
                 @change="toggleTemplate(template.id)"
@@ -74,7 +75,7 @@
                 </el-button>
               </div>
 
-              <div class="cpm-price">
+              <div class="cpm-price" @click.stop>
                 <span class="label">CPM底价：</span>
                 <el-input-number
                   :model-value="templatePrices[template.id] || 0"
@@ -251,33 +252,33 @@ const availableTemplates = computed(() => {
 const getTemplateIcon = (templateType) => {
   const iconMap = {
     portrait_image: {
-      iconSrc: '/src/assets/image/ad-style/interstitial-portrait-default.svg',
-      iconSrcHover: '/src/assets/image/ad-style/interstitial-portrait-hover.svg',
+      iconSrc: new URL('@/assets/image/ad-style/interstitial-portrait-default.svg', import.meta.url).href,
+      iconSrcHover: new URL('@/assets/image/ad-style/interstitial-portrait-hover.svg', import.meta.url).href,
     },
     portrait_video: {
-      iconSrc: '/src/assets/image/ad-style/interstitial-portrait-default.svg',
-      iconSrcHover: '/src/assets/image/ad-style/interstitial-portrait-hover.svg',
+      iconSrc: new URL('@/assets/image/ad-style/interstitial-portrait-default.svg', import.meta.url).href,
+      iconSrcHover: new URL('@/assets/image/ad-style/interstitial-portrait-hover.svg', import.meta.url).href,
     },
     portrait_mixed: {
-      iconSrc: '/src/assets/image/ad-style/interstitial-portrait-default.svg',
-      iconSrcHover: '/src/assets/image/ad-style/interstitial-portrait-hover.svg',
+      iconSrc: new URL('@/assets/image/ad-style/interstitial-portrait-default.svg', import.meta.url).href,
+      iconSrcHover: new URL('@/assets/image/ad-style/interstitial-portrait-hover.svg', import.meta.url).href,
     },
     landscape_image: {
-      iconSrc: '/src/assets/image/ad-style/interstitial-landscape-default.svg',
-      iconSrcHover: '/src/assets/image/ad-style/interstitial-landscape-hover.svg',
+      iconSrc: new URL('@/assets/image/ad-style/interstitial-landscape-default.svg', import.meta.url).href,
+      iconSrcHover: new URL('@/assets/image/ad-style/interstitial-landscape-hover.svg', import.meta.url).href,
     },
     landscape_video: {
-      iconSrc: '/src/assets/image/ad-style/interstitial-landscape-default.svg',
-      iconSrcHover: '/src/assets/image/ad-style/interstitial-landscape-hover.svg',
+      iconSrc: new URL('@/assets/image/ad-style/interstitial-landscape-default.svg', import.meta.url).href,
+      iconSrcHover: new URL('@/assets/image/ad-style/interstitial-landscape-hover.svg', import.meta.url).href,
     },
     landscape_mixed: {
-      iconSrc: '/src/assets/image/ad-style/interstitial-landscape-default.svg',
-      iconSrcHover: '/src/assets/image/ad-style/interstitial-landscape-hover.svg',
+      iconSrc: new URL('@/assets/image/ad-style/interstitial-landscape-default.svg', import.meta.url).href,
+      iconSrcHover: new URL('@/assets/image/ad-style/interstitial-landscape-hover.svg', import.meta.url).href,
     },
   };
   return iconMap[templateType] || {
-    iconSrc: '/src/assets/image/ad-style/interstitial-portrait-default.svg',
-    iconSrcHover: '/src/assets/image/ad-style/interstitial-portrait-hover.svg',
+    iconSrc: new URL('@/assets/image/ad-style/interstitial-portrait-default.svg', import.meta.url).href,
+    iconSrcHover: new URL('@/assets/image/ad-style/interstitial-portrait-hover.svg', import.meta.url).href,
   };
 };
 

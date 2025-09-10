@@ -39,7 +39,7 @@
       <!-- 广告源 -->
       <div class="platform-section">
         <h3 class="platform-title">广告源</h3>
-        
+
         <div class="ad-content">
           <!-- 信息流 -->
           <div v-if="shouldShowAdModule('feed')" class="ad-module-card">
@@ -56,7 +56,10 @@
                   <div class="ad-item-content">
                     <div class="ad-name">{{ element.name }}</div>
                     <div class="ad-request">
-                      <el-select v-model="element.request" placeholder="请选择广告位请求">
+                      <el-select
+                        v-model="element.request"
+                        placeholder="请选择广告位请求"
+                      >
                         <el-option label="1" value="1" />
                         <el-option label="2" value="2" />
                         <el-option label="3" value="3" />
@@ -92,7 +95,10 @@
                   <div class="ad-item-content">
                     <div class="ad-name">{{ element.name }}</div>
                     <div class="ad-request">
-                      <el-select v-model="element.request" placeholder="请选择广告位请求">
+                      <el-select
+                        v-model="element.request"
+                        placeholder="请选择广告位请求"
+                      >
                         <el-option label="1" value="1" />
                         <el-option label="2" value="2" />
                         <el-option label="3" value="3" />
@@ -128,7 +134,10 @@
                   <div class="ad-item-content">
                     <div class="ad-name">{{ element.name }}</div>
                     <div class="ad-request">
-                      <el-select v-model="element.request" placeholder="请选择广告位请求">
+                      <el-select
+                        v-model="element.request"
+                        placeholder="请选择广告位请求"
+                      >
                         <el-option label="1" value="1" />
                         <el-option label="2" value="2" />
                         <el-option label="3" value="3" />
@@ -164,7 +173,10 @@
                   <div class="ad-item-content">
                     <div class="ad-name">{{ element.name }}</div>
                     <div class="ad-request">
-                      <el-select v-model="element.request" placeholder="请选择广告位请求">
+                      <el-select
+                        v-model="element.request"
+                        placeholder="请选择广告位请求"
+                      >
                         <el-option label="1" value="1" />
                         <el-option label="2" value="2" />
                         <el-option label="3" value="3" />
@@ -200,7 +212,10 @@
                   <div class="ad-item-content">
                     <div class="ad-name">{{ element.name }}</div>
                     <div class="ad-request">
-                      <el-select v-model="element.request" placeholder="请选择广告位请求">
+                      <el-select
+                        v-model="element.request"
+                        placeholder="请选择广告位请求"
+                      >
                         <el-option label="1" value="1" />
                         <el-option label="2" value="2" />
                         <el-option label="3" value="3" />
@@ -235,7 +250,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, nextTick, onMounted, watch } from 'vue';
+import { computed, reactive, nextTick, onMounted, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
 import Sortable from 'sortablejs';
@@ -291,7 +306,7 @@ const visible = computed({
 
 // 应用信息
 const appInfo = reactive({
-  icon: '/src/assets/app-icon.svg',
+  icon: new URL('@/assets/app-icon.svg', import.meta.url).href,
   name: 'App Name1',
   type: '小说阅读',
   os: 'iOS',
@@ -307,9 +322,7 @@ const adConfig = reactive<AdConfigData>({
     { id: '3', name: '插屏广告位1', request: '1' },
     { id: '4', name: '插屏广告位2', request: '2' },
   ],
-  splash: [
-    { id: '5', name: '开屏广告位1', request: '1' },
-  ],
+  splash: [{ id: '5', name: '开屏广告位1', request: '1' }],
   banner: [
     { id: '6', name: 'Banner广告位1', request: '1' },
     { id: '7', name: 'Banner广告位2', request: '2' },
@@ -342,24 +355,32 @@ const sortableInstances: Record<string, Sortable> = {};
 // 初始化拖拽功能
 const initSortable = () => {
   // 销毁所有已存在的实例
-  Object.keys(sortableInstances).forEach(key => {
+  Object.keys(sortableInstances).forEach((key) => {
     if (sortableInstances[key]) {
       sortableInstances[key].destroy();
       delete sortableInstances[key];
     }
   });
-  
+
   nextTick(() => {
-    const moduleTypes: (keyof AdConfigData)[] = ['feed', 'interstitial', 'splash', 'banner', 'reward'];
-    
-    moduleTypes.forEach(moduleType => {
+    const moduleTypes: (keyof AdConfigData)[] = [
+      'feed',
+      'interstitial',
+      'splash',
+      'banner',
+      'reward',
+    ];
+
+    moduleTypes.forEach((moduleType) => {
       // 只为有数据且可见的模块初始化拖拽
       if (!shouldShowAdModule(moduleType)) {
         return;
       }
-      
-      const container = document.querySelector(`[data-module="${moduleType}"]`) as HTMLElement;
-      
+
+      const container = document.querySelector(
+        `[data-module="${moduleType}"]`
+      ) as HTMLElement;
+
       if (container && container.children.length > 0) {
         try {
           sortableInstances[moduleType] = new Sortable(container, {
@@ -372,7 +393,7 @@ const initSortable = () => {
             onStart: (evt) => {
               // 添加拖拽激活状态
               container.classList.add('sortable-active');
-              
+
               // 为所有广告项添加置灰效果
               const allItems = container.querySelectorAll('.ad-item');
               allItems.forEach((item, index) => {
@@ -384,48 +405,54 @@ const initSortable = () => {
             onMove: (evt) => {
               // 高亮交换目标
               const allItems = container.querySelectorAll('.ad-item');
-              allItems.forEach(item => item.classList.remove('sortable-over'));
-              
+              allItems.forEach((item) =>
+                item.classList.remove('sortable-over')
+              );
+
               if (evt.related && evt.related.classList.contains('ad-item')) {
                 evt.related.classList.add('sortable-over');
               }
             },
             onEnd: (evt) => {
               const { oldIndex, newIndex } = evt;
-              
+
               // 移除拖拽状态
               container.classList.remove('sortable-active');
-              
+
               // 移除所有状态类
               const allItems = container.querySelectorAll('.ad-item');
-              allItems.forEach(item => {
+              allItems.forEach((item) => {
                 item.classList.remove('sortable-inactive', 'sortable-over');
                 item.classList.add('sortable-restore');
               });
-              
+
               // 清理恢复动画类
               setTimeout(() => {
-                allItems.forEach(item => {
+                allItems.forEach((item) => {
                   item.classList.remove('sortable-restore');
                 });
               }, 500);
-              
-              if (oldIndex !== undefined && newIndex !== undefined && oldIndex !== newIndex) {
+
+              if (
+                oldIndex !== undefined &&
+                newIndex !== undefined &&
+                oldIndex !== newIndex
+              ) {
                 const moduleData = adConfig[moduleType];
                 const [movedItem] = moduleData.splice(oldIndex, 1);
                 moduleData.splice(newIndex, 0, movedItem);
-                
+
                 // 显示成功消息
                 const moduleNames = {
                   feed: '信息流',
                   interstitial: '插屏',
                   splash: '开屏',
                   banner: 'Banner',
-                  reward: '激励视频'
+                  reward: '激励视频',
                 };
                 ElMessage.success(`${moduleNames[moduleType]}广告排序已更新`);
               }
-            }
+            },
           });
         } catch (error) {
           console.error(`Error creating sortable for ${moduleType}:`, error);
@@ -441,7 +468,7 @@ const fetchAdConfigFromAPI = async () => {
     // 模拟API调用，实际项目中应该调用真实的后端接口
     // const response = await api.getAdConfig(props.appId);
     // const { adConfig: apiAdConfig, visibility } = response.data;
-    
+
     // 模拟后端返回的数据
     const mockApiResponse = {
       adConfig: {
@@ -449,13 +476,9 @@ const fetchAdConfigFromAPI = async () => {
           { id: '1', name: '信息流广告位1', request: '1' },
           { id: '2', name: '信息流广告位2', request: '2' },
         ],
-        interstitial: [
-          { id: '3', name: '插屏广告位1', request: '1' },
-        ],
+        interstitial: [{ id: '3', name: '插屏广告位1', request: '1' }],
         splash: [],
-        banner: [
-          { id: '6', name: 'Banner广告位1', request: '1' },
-        ],
+        banner: [{ id: '6', name: 'Banner广告位1', request: '1' }],
         reward: [
           { id: '8', name: '激励视频广告位1', request: '1' },
           { id: '9', name: '激励视频广告位2', request: '2' },
@@ -467,13 +490,13 @@ const fetchAdConfigFromAPI = async () => {
         splash: false, // 开屏广告不存在或无广告位
         banner: true, // Banner广告存在且有广告位
         reward: true, // 激励视频广告存在且有广告位
-      }
+      },
     };
-    
+
     // 更新广告配置数据
     Object.assign(adConfig, mockApiResponse.adConfig);
     Object.assign(adModuleVisibility, mockApiResponse.visibility);
-    
+
     // 重新初始化拖拽功能
     nextTick(() => {
       initSortable();
@@ -510,12 +533,12 @@ onMounted(async () => {
 const copyToBelow = (moduleType: keyof AdConfigData, currentIndex: number) => {
   const moduleData = adConfig[moduleType];
   const currentRequest = moduleData[currentIndex].request;
-  
+
   // 将当前广告位下方的所有广告位请求设置为相同值
   for (let i = currentIndex + 1; i < moduleData.length; i++) {
     moduleData[i].request = currentRequest;
   }
-  
+
   ElMessage.success('已向下复用广告源配置');
 };
 
@@ -721,13 +744,17 @@ const handleConfirm = () => {
 // 拖拽样式优化 - 增强交换效果
 .sortable-ghost {
   opacity: 0.4;
-  background: linear-gradient(135deg, rgba(64, 158, 255, 0.15), rgba(64, 158, 255, 0.25));
+  background: linear-gradient(
+    135deg,
+    rgba(64, 158, 255, 0.15),
+    rgba(64, 158, 255, 0.25)
+  );
   border: 3px dashed $color-primary;
   border-radius: $border-radius;
   transform: scale(0.98);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   animation: ghostPulse 1s infinite alternate;
-  
+
   &::before {
     content: '↓ 放置到此处 ↓';
     position: absolute;
@@ -752,13 +779,14 @@ const handleConfirm = () => {
   cursor: grabbing !important;
   z-index: 1000;
   filter: grayscale(0.7);
-  
+
   .ad-name {
     color: #666 !important;
     font-weight: 500;
   }
-  
-  .ad-request, .ad-actions {
+
+  .ad-request,
+  .ad-actions {
     opacity: 0.5;
   }
 }
@@ -766,12 +794,18 @@ const handleConfirm = () => {
 .sortable-drag {
   opacity: 0.8;
   transform: rotate(2deg) scale(1.05);
-  box-shadow: 0 16px 40px rgba(64, 158, 255, 0.4), 0 8px 20px rgba(0, 0, 0, 0.3);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(64, 158, 255, 0.1));
+  box-shadow:
+    0 16px 40px rgba(64, 158, 255, 0.4),
+    0 8px 20px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.98),
+    rgba(64, 158, 255, 0.1)
+  );
   border: 3px solid $color-primary;
   transition: all 0.2s ease;
   z-index: 1001;
-  
+
   &::after {
     content: '';
     position: absolute;
@@ -788,9 +822,15 @@ const handleConfirm = () => {
 
 .sortable-fallback {
   opacity: 0.9;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(64, 158, 255, 0.08));
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.98),
+    rgba(64, 158, 255, 0.08)
+  );
   border: 3px solid $color-primary;
-  box-shadow: 0 20px 50px rgba(64, 158, 255, 0.6), 0 10px 25px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 20px 50px rgba(64, 158, 255, 0.6),
+    0 10px 25px rgba(0, 0, 0, 0.2);
   transform: rotate(1deg) scale(1.08);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 1002;
@@ -800,45 +840,50 @@ const handleConfirm = () => {
 .ad-item {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
-  
+
   &:hover:not(.sortable-chosen):not(.sortable-ghost) {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
   }
-  
+
   // 拖拽过程中其他元素置灰
-   .ad-list.sortable-active & {
-     &:not(.sortable-chosen):not(.sortable-ghost) {
-       opacity: 0.4;
-       filter: grayscale(0.8);
-       transform: scale(0.98);
-       transition: all 0.3s ease;
-     }
-   }
-   
-   // 非活动状态（置灰）
-   &.sortable-inactive {
-     opacity: 0.3 !important;
-     filter: grayscale(1) !important;
-     transform: scale(0.96) !important;
-     transition: all 0.3s ease !important;
-     
-     .ad-name {
-       color: #999 !important;
-     }
-     
-     .ad-request, .ad-actions {
-       opacity: 0.3 !important;
-     }
-   }
-  
+  .ad-list.sortable-active & {
+    &:not(.sortable-chosen):not(.sortable-ghost) {
+      opacity: 0.4;
+      filter: grayscale(0.8);
+      transform: scale(0.98);
+      transition: all 0.3s ease;
+    }
+  }
+
+  // 非活动状态（置灰）
+  &.sortable-inactive {
+    opacity: 0.3 !important;
+    filter: grayscale(1) !important;
+    transform: scale(0.96) !important;
+    transition: all 0.3s ease !important;
+
+    .ad-name {
+      color: #999 !important;
+    }
+
+    .ad-request,
+    .ad-actions {
+      opacity: 0.3 !important;
+    }
+  }
+
   // 交换目标高亮
   &.sortable-over {
-    background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 193, 7, 0.2)) !important;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 193, 7, 0.1),
+      rgba(255, 193, 7, 0.2)
+    ) !important;
     border: 2px solid #ffc107 !important;
     transform: scale(1.02) !important;
     box-shadow: 0 8px 20px rgba(255, 193, 7, 0.3) !important;
-    
+
     .ad-name {
       color: #f57c00 !important;
       font-weight: 700;
@@ -850,11 +895,19 @@ const handleConfirm = () => {
 @keyframes ghostPulse {
   0% {
     border-color: $color-primary;
-    background: linear-gradient(135deg, rgba(64, 158, 255, 0.15), rgba(64, 158, 255, 0.25));
+    background: linear-gradient(
+      135deg,
+      rgba(64, 158, 255, 0.15),
+      rgba(64, 158, 255, 0.25)
+    );
   }
   100% {
     border-color: rgba(64, 158, 255, 0.8);
-    background: linear-gradient(135deg, rgba(64, 158, 255, 0.25), rgba(64, 158, 255, 0.35));
+    background: linear-gradient(
+      135deg,
+      rgba(64, 158, 255, 0.25),
+      rgba(64, 158, 255, 0.35)
+    );
   }
 }
 
@@ -873,7 +926,7 @@ const handleConfirm = () => {
 .ad-list {
   position: relative;
   transition: all 0.3s ease;
-  
+
   // 拖拽激活状态
   &.sortable-active {
     &::before {
@@ -892,7 +945,7 @@ const handleConfirm = () => {
       animation: slideDown 0.3s ease;
     }
   }
-  
+
   &.sortable-drag-over {
     &::after {
       content: '';
@@ -901,7 +954,11 @@ const handleConfirm = () => {
       left: -2px;
       right: -2px;
       bottom: -2px;
-      background: linear-gradient(135deg, rgba(64, 158, 255, 0.08), rgba(64, 158, 255, 0.15));
+      background: linear-gradient(
+        135deg,
+        rgba(64, 158, 255, 0.08),
+        rgba(64, 158, 255, 0.15)
+      );
       border: 3px dashed $color-primary;
       border-radius: $border-radius;
       pointer-events: none;
@@ -928,7 +985,8 @@ const handleConfirm = () => {
 }
 
 @keyframes borderPulse {
-  0%, 100% {
+  0%,
+  100% {
     border-color: $color-primary;
     opacity: 0.6;
   }
