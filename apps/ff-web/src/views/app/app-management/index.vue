@@ -60,7 +60,12 @@
         <el-button type="primary" @click="openCreateAppDrawer"
           >新建应用</el-button
         >
-        <el-button type="primary" @click="downloadAppList">信息下载</el-button>
+        <el-button
+          type="primary"
+          :disabled="selectedAppIds.length === 0"
+          @click="downloadAppList"
+          >信息下载</el-button
+        >
       </div>
     </div>
 
@@ -68,7 +73,13 @@
     <div class="content-area">
       <!-- 表格区域 -->
       <div class="table-section">
-        <el-table :data="appList" class="app-table" style="width: 100%">
+        <el-table
+          :data="appList"
+          class="app-table"
+          style="width: 100%"
+          @selection-change="handleSelectionChange"
+        >
+          <el-table-column type="selection" width="55" />
           <el-table-column label="应用名称" min-width="120">
             <template #default="{ row }">
               <div class="app-info">
@@ -123,9 +134,10 @@
               <el-button link size="small" type="success">已验证</el-button>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="300">
+          <el-table-column label="操作" width="200">
             <template #default="{ row }">
               <div class="app-actions">
+                <!-- 保留前两个操作按钮 -->
                 <template v-if="isKf">
                   <el-button link size="small" @click="deleteApp(row)"
                     >删除</el-button
@@ -133,28 +145,42 @@
                   <el-button link size="small" @click="downloadSDK(row)"
                     >SDK下载</el-button
                   >
-                  <el-button link size="small" @click="integrationGuide(row)"
-                    >集成方式</el-button
+                </template>
+                <template v-else>
+                  <el-button
+                    v-if="row.type === AppType.IOS"
+                    link
+                    size="small"
+                    @click="ipaUp(row)"
+                    >ipa上传</el-button
+                  >
+                  <el-button
+                    v-else-if="row.type === AppType.ANDROID"
+                    link
+                    size="small"
+                    @click="ipaUp(row)"
+                    >apk上传</el-button
                   >
                 </template>
-                <el-button
-                  v-if="row.type === AppType.IOS"
-                  link
-                  size="small"
-                  @click="ipaUp(row)"
-                  >ipa上传</el-button
-                >
-                <el-button
-                  v-if="row.type === AppType.ANDROID"
-                  link
-                  size="small"
-                  @click="ipaUp(row)"
-                  >apk上传</el-button
-                >
 
-                <el-button link size="small" @click="openAdManagement(row)"
-                  >广告管理</el-button
-                >
+                <!-- 更多操作下拉菜单 -->
+                <el-dropdown trigger="hover" placement="bottom-end">
+                  <el-button link size="small" class="more-actions-btn">
+                    <el-icon><MoreFilled /></el-icon>
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <template v-if="isKf">
+                        <el-dropdown-item @click="integrationGuide(row)">
+                          集成方式
+                        </el-dropdown-item>
+                        <el-dropdown-item @click="openAdManagement(row)"
+                          >广告管理</el-dropdown-item
+                        >
+                      </template>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </div>
             </template>
           </el-table-column>
@@ -223,6 +249,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { MoreFilled } from '@element-plus/icons-vue';
 import CreateAppDrawer from './components/CreateAppDrawer.vue';
 import ViewAppDrawer from './components/ViewAppDrawer.vue';
 import InputAppDrawer from './components/InputAppDrawer.vue';
@@ -268,6 +295,8 @@ const searchForm = reactive<AppSearchForm>({
 // 应用列表数据
 const appList = ref<AppDetail[]>([]);
 const loading = ref(false);
+// 选中的应用ID列表
+const selectedAppIds = ref<number[]>([]);
 
 // 获取应用列表的方法
 const fetchAppList = async () => {
@@ -387,14 +416,25 @@ const openCreateAppDrawer = () => {
   createAppDrawerVisible.value = true;
 };
 
+// 处理表格选择变化
+const handleSelectionChange = (selection: AppDetail[]) => {
+  selectedAppIds.value = selection.map((app) => app.id);
+};
+
 // 下载应用列表
 const downloadAppList = () => {
+  if (selectedAppIds.value.length === 0) {
+    ElMessage.warning('请先选择要下载的应用');
+    return;
+  }
+
   downloadApp({
-    app_incr_ids: [11],
+    app_incr_ids: selectedAppIds.value,
   })
     .then((res) => {
       // 使用通用下载方法处理文件流
       handleDownloadResponse(res, 'app_download', 'zip');
+      ElMessage.success(`成功下载 ${selectedAppIds.value.length} 个应用的信息`);
     })
     .catch((error) => {
       console.error('下载失败:', error);
@@ -613,9 +653,43 @@ onMounted(() => {
 
 .app-actions {
   display: flex;
+  align-items: center;
+  gap: 8px;
+
   .el-button {
     color: $primary-color;
     transition: color 0.3s ease;
+  }
+
+  .more-actions-btn {
+    padding: 4px 8px;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+
+    .el-icon {
+      font-size: 16px;
+      color: $text-medium;
+    }
+
+    &:hover {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      
+      .el-icon {
+        color: $primary-color;
+      }
+    }
+
+    &:focus {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
   }
 }
 
@@ -688,6 +762,14 @@ onMounted(() => {
       .el-button {
         font-size: 11px;
         padding: 2px 6px;
+      }
+
+      .more-actions-btn {
+        padding: 4px;
+
+        .el-icon {
+          font-size: 14px;
+        }
       }
     }
 

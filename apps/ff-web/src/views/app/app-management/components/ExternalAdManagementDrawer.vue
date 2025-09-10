@@ -370,8 +370,8 @@ const editAdStyle = (slot: AdSlot) => {
       appId: props.appId,
       type: slot.type,
       slotId: slot.id,
-      slotName: slot.name
-    }
+      slotName: slot.name,
+    },
   });
 };
 
@@ -606,7 +606,8 @@ const handleClose = () => {
       }
 
       .slot-id-cell {
-        display: flex;
+        //display: flex;
+        //justify-content: start;
         align-items: center;
         gap: 8px;
         width: 100%;
