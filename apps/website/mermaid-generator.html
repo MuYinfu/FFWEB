@@ -428,8 +428,11 @@
           // 生成唯一ID
           const diagramId = `mermaid-diagram-${++diagramCounter}`;
 
+          // 预处理与规范化输入，修复常见渲染失败问题（智能引号、graph别名、标签空格等）
+          const normalized = normalizeMermaidInput(input);
+
           // 验证和渲染
-          const { svg } = await mermaid.render(diagramId, input);
+          const { svg } = await mermaid.render(diagramId, normalized);
 
           output.innerHTML = svg;
           output.classList.add('has-content');
@@ -444,9 +447,42 @@
                     <div class="error-message">
                         <strong>错误详情：</strong><br>
                         ${error.message || '未知错误'}
+                        <br><br>
+                        <em>提示：已尝试自动修复常见问题（智能引号、graph 别名、边标签空格）。若仍失败，请检查子图语法是否正确。</em>
                     </div>
                 `;
         }
+      }
+
+      // 规范化 Mermaid 输入，解决常见语法导致的渲染失败
+      function normalizeMermaidInput(raw) {
+        let text = raw;
+        // 替换智能引号为标准引号
+        text = text.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+        // 替换不间断空格和全角空格为半角空格
+        text = text.replace(/[\u00A0]/g, ' ').replace(/[\u3000]/g, ' ');
+        // 将开头的 graph 别名替换为 flowchart（Mermaid 新版本推荐）
+        text = text.replace(/^\s*graph\b/, 'flowchart');
+        // 修复边标签的空格：`--> |label|` => `-->|label|`
+        text = text.replace(/-->\s*\|/g, '-->|');
+        // 将 `-- label -->` 转换为 `-->|label|`（兼容中文标签）
+        // 注意：在字符类中必须转义连字符，避免产生范围错误
+        text = text.replace(/--\s*([^\|\-\>\n]+?)\s*-->/g, '-->|$1|');
+        // 修复 classDef 属性语法：用冒号替换等号
+        text = text.replace(/classDef\s+([\w-]+)\s+([^\n;]+);?/g, (m, name, props) => {
+          const fixed = props
+            .replace(/fill=/g, 'fill:')
+            .replace(/stroke=/g, 'stroke:')
+            .replace(/stroke-width=/g, 'stroke-width:')
+            .replace(/rx=/g, 'rx:')
+            .replace(/ry=/g, 'ry:')
+            .replace(/font-weight=/g, 'font-weight:');
+          return `classDef ${name} ${fixed}`;
+        });
+        // 同样处理其他箭头样式
+        text = text.replace(/-\.->\s*\|/g, '-.->|');
+        text = text.replace(/==>\s*\|/g, '==>|');
+        return text;
       }
 
       // 加载示例

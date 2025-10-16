@@ -1,0 +1,36 @@
+<svg width="400" height="225" viewBox="0 0 400 225" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="400" height="225" fill="#f5f5f5" stroke="#e0e0e0" stroke-width="1"/>
+  
+  <!-- 主要内容区域 -->
+  <rect x="20" y="20" width="360" height="185" fill="#ffffff" rx="8"/>
+  
+  <!-- 品牌Logo区域 -->
+  <circle cx="60" cy="60" r="20" fill="#409eff"/>
+  <text x="60" y="66" text-anchor="middle" fill="white" font-size="12" font-weight="bold">LOGO</text>
+  
+  <!-- 主标题 -->
+  <rect x="100" y="45" width="120" height="12" fill="#303133" rx="2"/>
+  <rect x="100" y="63" width="80" height="8" fill="#909399" rx="2"/>
+  
+  <!-- 主要图片/视频区域 -->
+  <rect x="250" y="40" width="120" height="80" fill="#e6f7ff" stroke="#409eff" stroke-width="1" rx="4"/>
+  <text x="310" y="85" text-anchor="middle" fill="#409eff" font-size="14">横屏内容</text>
+  
+  <!-- 描述文字 -->
+  <rect x="30" y="140" width="200" height="6" fill="#c0c4cc" rx="1"/>
+  <rect x="30" y="152" width="150" height="6" fill="#c0c4cc" rx="1"/>
+  <rect x="30" y="164" width="180" height="6" fill="#c0c4cc" rx="1"/>
+  
+  <!-- 操作按钮 -->
+  <rect x="280" y="145" width="80" height="30" fill="#409eff" rx="4"/>
+  <text x="320" y="163" text-anchor="middle" fill="white" font-size="12">立即体验</text>
+  
+  <!-- 关闭按钮 -->
+  <circle cx="370" cy="35" r="8" fill="#f56c6c"/>
+  <text x="370" y="39" text-anchor="middle" fill="white" font-size="10">×</text>
+  
+  <!-- 横屏标识 -->
+  <rect x="10" y="200" width="60" height="15" fill="#67c23a" rx="2"/>
+  <text x="40" y="210" text-anchor="middle" fill="white" font-size="8">横屏模式</text>
+</svg>
