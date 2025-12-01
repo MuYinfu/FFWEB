@@ -5,6 +5,8 @@
   "main": "index.js",
   "scripts": {
     "dev:x-app": "pnpm -F @ai/x-app dev",
+    "deploy:ff-web": "bash scripts/deploy-ff-web.sh",
+    "deploy:website": "bash scripts/deploy-website.sh",
     "test": "echo \"Error: no test specified\" && exit 1",
     "prepare": "husky install"
   },
