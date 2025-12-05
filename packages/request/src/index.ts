@@ -35,8 +35,8 @@ export interface RequestOptions extends AxiosRequestConfig {
 }
 
 class HttpRequest {
-  private instance: AxiosInstance;
-  private customOptions: RequestOptions;
+  public instance: AxiosInstance;
+  public customOptions: RequestOptions;
 
   constructor(config: RequestOptions = {}) {
     // 分离自定义选项和axios配置
@@ -70,7 +70,7 @@ class HttpRequest {
     this.setupInterceptors();
   }
 
-  private setupInterceptors() {
+  public setupInterceptors() {
     // 请求拦截器
     this.instance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
@@ -174,7 +174,7 @@ class HttpRequest {
     data?: unknown,
     config?: AxiosRequestConfig
   ): Promise<T> {
-    return this.instance.put<T>(url, data, config) as Promise<T>;
+    return this.instance.patch<T>(url, data, config) as Promise<T>;
   }
 }
 

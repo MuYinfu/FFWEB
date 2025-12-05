@@ -193,8 +193,140 @@ const router = createRouter({
               },
               path: '/component-demo/cascade-selector',
               name: 'CascadeSelectorDemo',
-              component: () =>
-                import('../demos/cascade-selector/index.vue'),
+              component: () => import('../demos/cascade-selector/index.vue'),
+            },
+          ],
+        },
+        {
+          meta: {
+            title: 'ADX管理',
+            icon: Management,
+            showInNav: true,
+          },
+          path: '/adx-management',
+          name: 'AdxManagement',
+          redirect: '/adx-management/dsp',
+          children: [
+            {
+              meta: {
+                title: 'DSP媒体',
+                icon: Grid,
+                showInNav: true,
+              },
+              path: '/adx-management/dsp',
+              name: 'DSPMedia',
+              redirect: '/adx-management/dsp/list',
+              children: [
+                {
+                  meta: { title: 'DSP列表', icon: List, showInNav: true },
+                  path: '/adx-management/dsp/list',
+                  name: 'DSPList',
+                  component: () =>
+                    import('../views/adx-management/dsp-media/list/index.vue'),
+                },
+                {
+                  meta: { title: '广告管理', icon: Setting, showInNav: true },
+                  path: '/adx-management/dsp/ad-management',
+                  name: 'DSPAdManagement',
+                  component: () =>
+                    import(
+                      '../views/adx-management/dsp-media/ad-management/index.vue'
+                    ),
+                },
+              ],
+            },
+            {
+              meta: {
+                title: 'SSP媒体',
+                icon: Grid,
+                showInNav: true,
+              },
+              path: '/adx-management/ssp',
+              name: 'SSPMedia',
+              redirect: '/adx-management/ssp/list',
+              children: [
+                {
+                  meta: { title: 'SSP列表', icon: List, showInNav: true },
+                  path: '/adx-management/ssp/list',
+                  name: 'SSPList',
+                  component: () =>
+                    import('../views/adx-management/ssp-media/list/index.vue'),
+                },
+                {
+                  meta: { title: '广告位管理', icon: Setting, showInNav: true },
+                  path: '/adx-management/ssp/adslot-management',
+                  name: 'SSPAdslotManagement',
+                  component: () =>
+                    import(
+                      '../views/adx-management/ssp-media/adslot-management/index.vue'
+                    ),
+                },
+              ],
+            },
+            {
+              meta: {
+                title: '数据看板',
+                icon: DataAnalysis,
+                showInNav: true,
+              },
+              path: '/adx-management/dashboard',
+              name: 'AdxDashboard',
+              redirect: '/adx-management/dashboard/request-detail',
+              children: [
+                {
+                  meta: {
+                    title: '广告请求明细',
+                    icon: Document,
+                    showInNav: true,
+                  },
+                  path: '/adx-management/dashboard/request-detail',
+                  name: 'AdxRequestDetail',
+                  component: () =>
+                    import(
+                      '../views/adx-management/dashboard/request-detail/index.vue'
+                    ),
+                },
+                {
+                  meta: {
+                    title: '竞价参与率',
+                    icon: TrendCharts,
+                    showInNav: true,
+                  },
+                  path: '/adx-management/dashboard/bid-participation-rate',
+                  name: 'AdxBidParticipationRate',
+                  component: () =>
+                    import(
+                      '../views/adx-management/dashboard/bid-participation-rate/index.vue'
+                    ),
+                },
+                {
+                  meta: { title: '广告主响应数', icon: List, showInNav: true },
+                  path: '/adx-management/dashboard/advertiser-response-count',
+                  name: 'AdxAdvertiserResponseCount',
+                  component: () =>
+                    import(
+                      '../views/adx-management/dashboard/advertiser-response-count/index.vue'
+                    ),
+                },
+                {
+                  meta: { title: '竞价有效性', icon: Monitor, showInNav: true },
+                  path: '/adx-management/dashboard/bid-validity',
+                  name: 'AdxBidValidity',
+                  component: () =>
+                    import(
+                      '../views/adx-management/dashboard/bid-validity/index.vue'
+                    ),
+                },
+                {
+                  meta: { title: '响应稳定性', icon: Bell, showInNav: true },
+                  path: '/adx-management/dashboard/response-stability',
+                  name: 'AdxResponseStability',
+                  component: () =>
+                    import(
+                      '../views/adx-management/dashboard/response-stability/index.vue'
+                    ),
+                },
+              ],
             },
           ],
         },
