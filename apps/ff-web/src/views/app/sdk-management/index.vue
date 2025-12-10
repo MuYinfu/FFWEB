@@ -56,9 +56,9 @@
     <div class="operation-area">
       <div class="operation-controls">
         <!-- 只有内部用户才能新建SDK -->
-        <el-button 
-          v-if="userStore.isInternal" 
-          type="primary" 
+        <el-button
+          v-if="userStore.isInternal"
+          type="primary"
           @click="createNewSDK"
         >
           新建SDK
