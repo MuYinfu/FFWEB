@@ -39,12 +39,52 @@ if [[ "$USE_PROD" == "1" ]]; then
   SERVER_PASS="${SERVER_PASS:-$PROD_PASS}"
   REMOTE_DIR="${REMOTE_DIR:-$PROD_DIR}"
   ENV_NAME="prod"
+
+  # 仅允许 master 分支进行生产环境部署
+  get_current_branch_prod() {
+    local branch="${GITHUB_REF_NAME:-}"
+    if [[ -z "$branch" ]]; then branch="${CI_COMMIT_REF_NAME:-}"; fi
+    if [[ -z "$branch" ]]; then branch="${CI_COMMIT_BRANCH:-}"; fi
+    if [[ -z "$branch" ]]; then branch="${BRANCH_NAME:-}"; fi
+    if [[ -z "$branch" ]]; then
+      branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)"
+    fi
+    echo "$branch"
+  }
+
+  CURRENT_BRANCH_PROD="$(get_current_branch_prod)"
+  BRANCH_TO_PRINT_PROD="${CURRENT_BRANCH_PROD:-unknown}"
+  if [[ "${CURRENT_BRANCH_PROD:-}" != "master" ]]; then
+    echo "错误：仅允许在 master 分支进行生产环境部署（当前分支：${BRANCH_TO_PRINT_PROD})." >&2
+    echo "请切换到 master 分支，或使用测试环境：bash scripts/deploy-website.sh --test" >&2
+    exit 1
+  fi
 else
   SERVER_HOST="${SERVER_HOST:-$TEST_HOST}"
   SERVER_USER="${SERVER_USER:-$TEST_USER}"
   SERVER_PASS="${SERVER_PASS:-$TEST_PASS}"
   REMOTE_DIR="${REMOTE_DIR:-$TEST_DIR}"
   ENV_NAME="test"
+
+  # 仅允许 test 分支进行测试环境部署
+  get_current_branch() {
+    local branch="${GITHUB_REF_NAME:-}"
+    if [[ -z "$branch" ]]; then branch="${CI_COMMIT_REF_NAME:-}"; fi
+    if [[ -z "$branch" ]]; then branch="${CI_COMMIT_BRANCH:-}"; fi
+    if [[ -z "$branch" ]]; then branch="${BRANCH_NAME:-}"; fi
+    if [[ -z "$branch" ]]; then
+      branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)"
+    fi
+    echo "$branch"
+  }
+
+  CURRENT_BRANCH="$(get_current_branch)"
+  BRANCH_TO_PRINT="${CURRENT_BRANCH:-unknown}"
+  if [[ "${CURRENT_BRANCH:-}" != "test" ]]; then
+    echo "错误：仅允许在 test 分支进行测试环境部署（当前分支：${BRANCH_TO_PRINT})." >&2
+    echo "请切换到 test 分支，或使用生产环境：bash scripts/deploy-website.sh --prod" >&2
+    exit 1
+  fi
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -236,7 +276,7 @@ fi
 # 远端清理：仅在安全上传且 KEEP_COUNT>0 时进行
 if [[ "$UPLOAD_ONLY" == "1" && "${KEEP_COUNT}" -gt 0 ]]; then
   echo "[3/3] 远端资产清理，保留最近 ${KEEP_COUNT} 次（按标签清单）"
-  CLEAN_CMD='set -e; REMOTE_DIR="'"$REMOTE_DIR"'"; assets="$REMOTE_DIR/assets"; static="$REMOTE_DIR/static"; tags_file="$REMOTE_DIR/.deploy_tags"; manifests="$REMOTE_DIR/.manifests"; if [ -d "$REMOTE_DIR" ]; then mkdir -p "$assets" "$static"; fi; if [ -f "$tags_file" ] && [ -d "$manifests" ]; then allow=$(tail -n '"$KEEP_COUNT"' "$tags_file"); if [ -n "$allow" ]; then for t in $(cat "$tags_file"); do echo "$allow" | grep -Fqx "$t" && continue; mf="$manifests/$t.list"; if [ -f "$mf" ]; then while IFS= read -r f; do [ -n "$f" ] && rm -f "$REMOTE_DIR/$f"; done < "$mf"; rm -f "$mf"; fi; done; printf "%s\n" "$allow" > "$tags_file"; fi; fi; find "$assets" -type d -empty -delete; find "$static" -type d -empty -delete'
+  CLEAN_CMD='set -e; REMOTE_DIR="'"$REMOTE_DIR"'"; assets="$REMOTE_DIR/assets"; static="$REMOTE_DIR/static"; tags_file="$REMOTE_DIR/.deploy_tags"; manifests="$REMOTE_DIR/.manifests"; if [ -d "$REMOTE_DIR" ]; then mkdir -p "$assets" "$static"; fi; if [ -f "$tags_file" ] && [ -d "$manifests" ]; then allow=$(tail -n '"$KEEP_COUNT"' "$tags_file"); if [ -n "$allow" ]; then keep_tmp=$(mktemp -t keep_manifest.XXXXXX); : > "$keep_tmp"; for t in $allow; do mf="$manifests/$t.list"; [ -f "$mf" ] && cat "$mf" >> "$keep_tmp"; done; sort -u "$keep_tmp" -o "$keep_tmp"; for t in $(cat "$tags_file"); do echo "$allow" | grep -Fqx "$t" && continue; mf="$manifests/$t.list"; if [ -f "$mf" ]; then while IFS= read -r f; do [ -n "$f" ] || continue; if ! grep -Fqx "$f" "$keep_tmp"; then echo "[CLEAN] 删除: $REMOTE_DIR/$f"; rm -f "$REMOTE_DIR/$f"; fi; done < "$mf"; rm -f "$mf"; fi; done; printf "%s\n" "$allow" > "$tags_file"; rm -f "$keep_tmp"; fi; fi; find "$assets" -type d -empty -delete; find "$static" -type d -empty -delete'
   if [[ "$USE_SSH_KEY" == "1" ]]; then
     ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "$CLEAN_CMD"
   elif command -v sshpass >/dev/null 2>&1; then
