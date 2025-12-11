@@ -447,7 +447,7 @@ const createApp = (options) => {
             break;
           case '3':
             window.open(
-              'https://www.flowfusion.cn/website/image/yyzz.png',
+              'https://www.adloop.cn/website/image/yyzz.jpg',
               '_blank'
             );
             break;
@@ -455,14 +455,14 @@ const createApp = (options) => {
             window.open('./home.html');
             break;
           case '5':
-            window.open('https://www.flowfusion.cn/ff-web/register');
+            window.open('https://www.adloop.cn/ff-web/register');
             break;
           case '6':
-            window.open('https://www.flowfusion.cn/ff-web/login');
+            window.open('https://www.adloop.cn/ff-web/login');
             break;
           case '7':
             if (!window.location.href.includes('home.html')) {
-              window.open('https://www.flowfusion.cn', '_self');
+              window.open('https://www.adloop.cn', '_self');
             }
             break;
           default:

@@ -299,7 +299,7 @@ const isDevelopment =
 
 // 创建默认的HTTP客户端实例
 // 在开发环境中使用相对路径，避免CORS问题
-const baseUrl = isDevelopment ? '' : 'https://www.flowfusion.cn';
+const baseUrl = isDevelopment ? '' : 'https://www.adloop.cn';
 const http = new HttpClient(baseUrl);
 
 // 创建带有基础URL的API客户端

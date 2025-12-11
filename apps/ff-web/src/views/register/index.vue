@@ -94,7 +94,7 @@
 
             <div class="agreement">
               <el-checkbox v-model="form.agree" class="agree-checkbox">
-                我已阅读并同意齐蜂智言
+                我已阅读并同意智讯蜂巢
                 <a
                   href="javascript:void(0)"
                   class="link"
@@ -337,7 +337,7 @@ const toLogin = () => {
 
 const toPrivacy = (tag: string = 'userAgreement') => {
   window.open(
-    `https://www.flowfusion.cn/website/privacy.html?tag=${tag}`,
+    `https://www.adloop.cn/website/privacy.html?tag=${tag}`,
     '_blank'
   );
 };

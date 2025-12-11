@@ -141,7 +141,7 @@ const pageList = ref([
     titleText: '我是标题文案',
     buttonText: '我是按钮文案',
     jumpUrl: 'https://www.baidu.com/',
-    pageUrl: 'https://www.flowfusion.cn/',
+    pageUrl: 'https://www.adloop.cn/',
   },
   {
     id: '2',
@@ -154,7 +154,7 @@ const pageList = ref([
     titleText: '我是标题文案',
     buttonText: '我是按钮文案',
     jumpUrl: 'https://www.baidu.com/',
-    pageUrl: 'https://www.flowfusion.cn/',
+    pageUrl: 'https://www.adloop.cn/',
   },
   {
     id: '3',
@@ -167,7 +167,7 @@ const pageList = ref([
     titleText: '我是标题文案',
     buttonText: '我是按钮文案',
     jumpUrl: 'https://www.baidu.com/',
-    pageUrl: 'https://www.flowfusion.cn/',
+    pageUrl: 'https://www.adloop.cn/',
   },
   {
     id: '4',
@@ -180,7 +180,7 @@ const pageList = ref([
     titleText: '我是标题文案',
     buttonText: '我是按钮文案',
     jumpUrl: 'https://www.baidu.com/',
-    pageUrl: 'https://www.flowfusion.cn/',
+    pageUrl: 'https://www.adloop.cn/',
   },
   {
     id: '5',
@@ -193,7 +193,7 @@ const pageList = ref([
     titleText: '我是标题文案',
     buttonText: '我是按钮文案',
     jumpUrl: 'https://www.baidu.com/',
-    pageUrl: 'https://www.flowfusion.cn/',
+    pageUrl: 'https://www.adloop.cn/',
   },
   {
     id: '6',
@@ -206,7 +206,7 @@ const pageList = ref([
     titleText: '我是标题文案',
     buttonText: '我是按钮文案',
     jumpUrl: 'https://www.baidu.com/',
-    pageUrl: 'https://www.flowfusion.cn/',
+    pageUrl: 'https://www.adloop.cn/',
   },
 ]);
 
