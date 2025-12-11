@@ -28,19 +28,28 @@
           <label class="id-label">{{ field.label }}</label>
           <div class="id-value-container">
             <el-tooltip
-              v-if="getFieldValue(platform.id, field.key) && getFieldValue(platform.id, field.key) !== '-'"
+              v-if="
+                getFieldValue(platform.id, field.key) &&
+                getFieldValue(platform.id, field.key) !== '-'
+              "
               :content="getFieldValue(platform.id, field.key)"
               placement="bottom-start"
               :disabled="getFieldValue(platform.id, field.key).length <= 5"
             >
-              <span class="id-value ellipsis-text">{{ getFieldValue(platform.id, field.key) }}</span>
+              <span class="id-value ellipsis-text">{{
+                getFieldValue(platform.id, field.key)
+              }}</span>
             </el-tooltip>
-            <span v-else class="id-value">{{ getFieldValue(platform.id, field.key) || '-' }}</span>
+            <span v-else class="id-value">{{
+              getFieldValue(platform.id, field.key) || '-'
+            }}</span>
             <el-button
               type="primary"
               size="small"
               class="copy-button"
-              @click="copyToClipboard(getFieldValue(platform.id, field.key) || '')"
+              @click="
+                copyToClipboard(getFieldValue(platform.id, field.key) || '')
+              "
             >
               复制
             </el-button>
@@ -164,7 +173,12 @@ watch(
 );
 
 // 打开更新弹窗
-const openUpdateDialog = (platformId: string, platformName: string, fieldKey: string, fieldLabel: string) => {
+const openUpdateDialog = (
+  platformId: string,
+  platformName: string,
+  fieldKey: string,
+  fieldLabel: string
+) => {
   const currentValue = getFieldValue(platformId, fieldKey);
   currentUpdateField.value = {
     platformId,
@@ -180,7 +194,7 @@ const openUpdateDialog = (platformId: string, platformName: string, fieldKey: st
 const basePlatformConfigs: PlatformConfig[] = [
   {
     id: 'julangEngine',
-    name: '聚浪引擎',
+    name: '智讯蜂巢',
     region: [RegionTab.CHINA, RegionTab.OVERSEAS],
     fields: [
       {
@@ -200,7 +214,8 @@ const basePlatformConfigs: PlatformConfig[] = [
         label: '应用ID/包名',
         value: '',
         update: true,
-        updateCallback: () => openUpdateDialog(' adjust', 'Adjust', 'appId', '应用ID/包名'),
+        updateCallback: () =>
+          openUpdateDialog(' adjust', 'Adjust', 'appId', '应用ID/包名'),
       },
       {
         key: 'devKey',
@@ -307,13 +322,16 @@ const getFieldValue = (platformId: string, fieldKey: string): string => {
   // 根据平台ID和字段key从props.appData中获取对应的值
   switch (platformId) {
     case 'julangEngine':
-      // 聚浪引擎使用应用ID
+      // 智讯蜂巢使用应用ID
       if (fieldKey === 'appId') return props.appData.id?.toString() || '';
       break;
     case 'appStoreConnect':
-      if (fieldKey === 'privateKey') return props.appData.app_store_connect?.private_key || '';
-      if (fieldKey === 'keyId') return props.appData.app_store_connect?.key_id || '';
-      if (fieldKey === 'issuerId') return props.appData.app_store_connect?.issuer_id || '';
+      if (fieldKey === 'privateKey')
+        return props.appData.app_store_connect?.private_key || '';
+      if (fieldKey === 'keyId')
+        return props.appData.app_store_connect?.key_id || '';
+      if (fieldKey === 'issuerId')
+        return props.appData.app_store_connect?.issuer_id || '';
       break;
     case 'talkingData':
       if (fieldKey === 'appId') return props.appData.talking_data?.app_id || '';
@@ -339,7 +357,8 @@ const getFieldValue = (platformId: string, fieldKey: string): string => {
     // 海外版平台的数据获取逻辑
     case 'adjust':
       if (fieldKey === 'appId') return props.appData.adjust?.app_id || '';
-      if (fieldKey === 'devKey') return props.appData.adjust?.identity_code || '';
+      if (fieldKey === 'devKey')
+        return props.appData.adjust?.identity_code || '';
       break;
     case 'facebook':
       if (fieldKey === 'appId') return props.appData.facebook?.app_id || '';
@@ -379,7 +398,7 @@ const handleUpdateConfirm = (formData: { status: string; appId: string }) => {
   if (!currentUpdateField.value) return;
 
   const { platformId, fieldKey } = currentUpdateField.value;
-  
+
   // 更新本地数据
   if (appData.value) {
     // 根据平台ID和字段key更新对应的值
@@ -396,8 +415,6 @@ const handleUpdateConfirm = (formData: { status: string; appId: string }) => {
   // 重置当前更新字段
   currentUpdateField.value = null;
 };
-
-
 
 // 集成ADN配置
 const integratedADNConfig: ADNConfig = {
@@ -429,12 +446,12 @@ const filteredPlatforms = computed(() => {
     if (!platform.region.includes(currentRegion.value)) {
       return false;
     }
-    
+
     // App Store Connect 只在 iOS 应用时显示
     if (platform.id === 'appStoreConnect') {
       return appData.value?.os === OSType.IOS;
     }
-    
+
     return true;
   });
 });
