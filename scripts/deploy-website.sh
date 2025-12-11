@@ -8,7 +8,7 @@ set -euo pipefail
 TEST_HOST="${TEST_HOST:-101.200.230.25}"
 TEST_USER="${TEST_USER:-root}"
 TEST_PASS="${TEST_PASS:-9U8K1pBD}"
-TEST_DIR="${TEST_DIR:-/www/wwwroot/www.flowfusion.cn/website-test}"
+TEST_DIR="${TEST_DIR:-/www/wwwroot/www.flowfusion.cn/website}"
 
 PROD_HOST="${PROD_HOST:-101.200.230.25}"
 PROD_USER="${PROD_USER:-root}"

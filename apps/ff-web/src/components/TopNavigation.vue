@@ -11,7 +11,7 @@
       <div class="logo">
         <img src="../assets/image/logo.png" alt="" />
       </div>
-      <div class="nav-title">聚浪引擎</div>
+      <div class="nav-title">智讯蜂巢</div>
 
       <!-- 一级路由导航 -->
       <div class="primary-nav">
@@ -71,8 +71,6 @@ const navigateToRoute = (routePath: string) => {
 const toggleSideNav = () => {
   emit('toggle-side-nav');
 };
-
-
 </script>
 
 <style scoped lang="scss">
