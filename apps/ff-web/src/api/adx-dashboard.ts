@@ -1,0 +1,35 @@
+import http from '@/utils/http';
+import type {
+  AdxHourParams,
+  AdxHourResponse,
+  AdxDayParams,
+  AdxDayResponse,
+  ImpListResponse,
+  CidListResponse,
+  MidListResponse,
+} from '@/types/adx-dashboard';
+
+// 广告看板：小时级别数据（与mock结构一致）
+export function getAdxHour(params: AdxHourParams) {
+  return http.get<AdxHourResponse>('/data/callback/hour', { params });
+}
+
+// 广告看板：天级别数据（与mock结构一致）
+export function getAdxDay(params: AdxDayParams) {
+  return http.get<AdxDayResponse>('/data/callback/day', { params });
+}
+
+// 获取广告主的 imp 列表
+export function getImpList(mid: string) {
+  return http.get<ImpListResponse>('/ad/imp/list', { params: { mid } });
+}
+
+// 获取媒体 cid 列表
+export function getCidList() {
+  return http.get<CidListResponse>('/ad/cid/list');
+}
+
+// 获取广告主 mid 列表
+export function getMidList() {
+  return http.get<MidListResponse>('/ad/mid/list');
+}
