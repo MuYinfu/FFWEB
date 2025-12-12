@@ -273,59 +273,72 @@ const router = createRouter({
               name: 'AdxDashboard',
               redirect: '/adx-management/dashboard/request-detail',
               children: [
+                // {
+                //   meta: {
+                //     title: '广告请求明细',
+                //     icon: Document,
+                //     showInNav: true,
+                //   },
+                //   path: '/adx-management/dashboard/request-detail',
+                //   name: 'AdxRequestDetail',
+                //   component: () =>
+                //     import(
+                //       '../views/adx-management/dashboard/request-detail/index.vue'
+                //     ),
+                // },
+                // {
+                //   meta: {
+                //     title: '竞价参与率',
+                //     icon: TrendCharts,
+                //     showInNav: true,
+                //   },
+                //   path: '/adx-management/dashboard/bid-participation-rate',
+                //   name: 'AdxBidParticipationRate',
+                //   component: () =>
+                //     import(
+                //       '../views/adx-management/dashboard/bid-participation-rate/index.vue'
+                //     ),
+                // },
+                // {
+                //   meta: { title: '广告主响应数', icon: List, showInNav: true },
+                //   path: '/adx-management/dashboard/advertiser-response-count',
+                //   name: 'AdxAdvertiserResponseCount',
+                //   component: () =>
+                //     import(
+                //       '../views/adx-management/dashboard/advertiser-response-count/index.vue'
+                //     ),
+                // },
                 {
                   meta: {
-                    title: '广告请求明细',
-                    icon: Document,
-                    showInNav: true,
-                  },
-                  path: '/adx-management/dashboard/request-detail',
-                  name: 'AdxRequestDetail',
-                  component: () =>
-                    import(
-                      '../views/adx-management/dashboard/request-detail/index.vue'
-                    ),
-                },
-                {
-                  meta: {
-                    title: '竞价参与率',
+                    title: '广告看板',
                     icon: TrendCharts,
                     showInNav: true,
                   },
-                  path: '/adx-management/dashboard/bid-participation-rate',
-                  name: 'AdxBidParticipationRate',
+                  path: '/adx-management/dashboard/advertising-board',
+                  name: 'AdxAdvertisingBoard',
                   component: () =>
                     import(
-                      '../views/adx-management/dashboard/bid-participation-rate/index.vue'
+                      '../views/adx-management/dashboard/advertising-board/index.vue'
                     ),
                 },
-                {
-                  meta: { title: '广告主响应数', icon: List, showInNav: true },
-                  path: '/adx-management/dashboard/advertiser-response-count',
-                  name: 'AdxAdvertiserResponseCount',
-                  component: () =>
-                    import(
-                      '../views/adx-management/dashboard/advertiser-response-count/index.vue'
-                    ),
-                },
-                {
-                  meta: { title: '竞价有效性', icon: Monitor, showInNav: true },
-                  path: '/adx-management/dashboard/bid-validity',
-                  name: 'AdxBidValidity',
-                  component: () =>
-                    import(
-                      '../views/adx-management/dashboard/bid-validity/index.vue'
-                    ),
-                },
-                {
-                  meta: { title: '响应稳定性', icon: Bell, showInNav: true },
-                  path: '/adx-management/dashboard/response-stability',
-                  name: 'AdxResponseStability',
-                  component: () =>
-                    import(
-                      '../views/adx-management/dashboard/response-stability/index.vue'
-                    ),
-                },
+                // {
+                //   meta: { title: '竞价有效性', icon: Monitor, showInNav: true },
+                //   path: '/adx-management/dashboard/bid-validity',
+                //   name: 'AdxBidValidity',
+                //   component: () =>
+                //     import(
+                //       '../views/adx-management/dashboard/bid-validity/index.vue'
+                //     ),
+                // },
+                // {
+                //   meta: { title: '响应稳定性', icon: Bell, showInNav: true },
+                //   path: '/adx-management/dashboard/response-stability',
+                //   name: 'AdxResponseStability',
+                //   component: () =>
+                //     import(
+                //       '../views/adx-management/dashboard/response-stability/index.vue'
+                //     ),
+                // },
               ],
             },
           ],

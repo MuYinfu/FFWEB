@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
   ],
   optimizeDeps: {
     // 预构建工作区包，避免运行时模块初始化问题
-    include: ['@ai/store', '@ai/cache', '@ai/request']
+    include: ['@ai/store', '@ai/cache', '@ai/request'],
   },
   build: {
     rollupOptions: {
@@ -27,7 +27,11 @@ export default defineConfig(({ mode }) => ({
           // 第三方库分包
           if (id.includes('node_modules')) {
             // Vue 生态系统
-            if (id.includes('vue') || id.includes('vue-router') || id.includes('pinia')) {
+            if (
+              id.includes('vue') ||
+              id.includes('vue-router') ||
+              id.includes('pinia')
+            ) {
               return 'vendor-vue';
             }
             // Element Plus 相关
@@ -37,19 +41,19 @@ export default defineConfig(({ mode }) => ({
             // 其他第三方库
             return 'vendor';
           }
-          
+
           // 工作区内部包统一处理，避免循环依赖
           if (id.includes('@ai/')) {
             return 'workspace';
           }
-          
+
           // 其他代码让Vite自动处理
           return undefined;
-        }
-      }
+        },
+      },
     },
     // 启用代码分割
-    chunkSizeWarningLimit: 1000
+    chunkSizeWarningLimit: 1000,
   },
   resolve: {
     alias: {
@@ -82,9 +86,23 @@ export default defineConfig(({ mode }) => ({
             console.log('Sending Request to the Target:', req.method, req.url);
           });
           proxy.on('proxyRes', (proxyRes, req, _res) => {
-            console.log('Received Response from the Target:', proxyRes.statusCode, req.url);
+            console.log(
+              'Received Response from the Target:',
+              proxyRes.statusCode,
+              req.url
+            );
           });
         },
+      },
+      '/data': {
+        target: 'http://101.200.230.25:8089',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/ad': {
+        target: 'http://101.200.230.25:8089',
+        changeOrigin: true,
+        secure: false,
       },
     },
   },
