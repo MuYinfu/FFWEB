@@ -20,57 +20,57 @@
             value-format="YYYY-MM-DD"
           />
         </div>
-        <!-- 3. 媒体 (cid) -->
+        <!-- 3. 媒体 (mid) -->
         <el-select
-          v-model="cid"
+          v-model="mid"
           placeholder="媒体"
           class="filter-select"
           clearable
         >
           <el-option
-            v-for="m in cidOptions"
+            v-for="m in midOptions"
             :key="m.value"
             :label="m.label"
             :value="m.value"
           />
         </el-select>
-        <!-- 4. 媒体广告位 (ad_id) 级联于媒体 -->
+        <!-- 4. 媒体广告位 (imp_id) -->
         <el-select
-          v-model="ad_id"
+          v-model="imp_id"
           placeholder="媒体广告位"
           class="filter-select"
           clearable
         >
           <el-option
-            v-for="s in adIdOptions"
+            v-for="s in impIdOptions"
             :key="s.value"
             :label="s.label"
             :value="s.value"
           />
         </el-select>
-        <!-- 5. 广告主 (mid) -->
+        <!-- 5. 广告主 (cid) -->
         <el-select
-          v-model="mid"
+          v-model="cid"
           placeholder="广告主"
           class="filter-select"
           clearable
         >
           <el-option
-            v-for="a in midOptions"
+            v-for="a in cidOptions"
             :key="a.value"
             :label="a.label"
             :value="a.value"
           />
         </el-select>
-        <!-- 6. 广告主广告位 (imp_id) 级联于广告主 -->
+        <!-- 6. 广告主广告位 (ad_id) -->
         <el-select
-          v-model="imp_id"
+          v-model="ad_id"
           placeholder="广告主广告位"
           class="filter-select"
           clearable
         >
           <el-option
-            v-for="sa in impIdOptions"
+            v-for="sa in adIdOptions"
             :key="sa.value"
             :label="sa.label"
             :value="sa.value"
@@ -136,10 +136,10 @@ use([
 // 筛选模型（按需求字段命名）
 const b = ref<'imp' | 'click'>('imp'); // 数据指标，默认第一项 imp
 const timeRange = ref<[string, string] | null>(null); // 日期范围，格式 YYYY-MM-DD
-const cid = ref<string | null>(null); // 媒体
-const ad_id = ref<string | null>(null); // 媒体广告位
-const mid = ref<string | null>(null); // 广告主
-const imp_id = ref<string | null>(null); // 广告主广告位
+const cid = ref<string | null>(null); // 广告主
+const ad_id = ref<string | null>(null); // 广告主广告位
+const mid = ref<string | null>(null); // 媒体
+const imp_id = ref<string | null>(null); // 媒体广告位
 
 // 选项与级联（示例数据）
 const cidOptions = ref<Array<{ label: string; value: string }>>([]);
