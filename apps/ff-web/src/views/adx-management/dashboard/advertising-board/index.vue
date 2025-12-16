@@ -1,28 +1,25 @@
 <template>
   <div class="adboard-page">
-    <!-- 筛选区，与广告请求明细一致 -->
     <div class="filter-area">
       <div class="filter-controls">
-        <!-- 1. 数据指标 (b): 默认选择第一项 imp -->
-        <el-select v-model="b" placeholder="数据指标" class="filter-select">
+        <el-select v-model="hourB" placeholder="数据指标" class="filter-select">
           <el-option label="曝光" value="imp" />
           <el-option label="点击" value="click" />
         </el-select>
-        <!-- 2. 时间 (date range) -->
         <div class="filter-date-range">
           <el-date-picker
-            v-model="timeRange"
+            v-model="hourTimeRange"
             type="daterange"
             unlink-panels
             range-separator="至"
             start-placeholder="开始日期"
             end-placeholder="结束日期"
             value-format="YYYY-MM-DD"
+            :shortcuts="rangeShortcuts"
           />
         </div>
-        <!-- 3. 媒体 (mid) -->
         <el-select
-          v-model="mid"
+          v-model="hourMid"
           placeholder="媒体"
           class="filter-select"
           clearable
@@ -34,9 +31,8 @@
             :value="m.value"
           />
         </el-select>
-        <!-- 4. 媒体广告位 (imp_id) -->
         <el-select
-          v-model="imp_id"
+          v-model="hourImpId"
           placeholder="媒体广告位"
           class="filter-select"
           clearable
@@ -48,9 +44,8 @@
             :value="s.value"
           />
         </el-select>
-        <!-- 5. 广告主 (cid) -->
         <el-select
-          v-model="cid"
+          v-model="hourCid"
           placeholder="广告主"
           class="filter-select"
           clearable
@@ -62,9 +57,8 @@
             :value="a.value"
           />
         </el-select>
-        <!-- 6. 广告主广告位 (ad_id) -->
         <el-select
-          v-model="ad_id"
+          v-model="hourAdId"
           placeholder="广告主广告位"
           class="filter-select"
           clearable
@@ -76,28 +70,114 @@
             :value="sa.value"
           />
         </el-select>
-        <el-button type="primary" :loading="loading" @click="handleSearch"
+        <el-button
+          type="primary"
+          :loading="hourLoading"
+          @click="handleHourSearch"
           >搜索</el-button
         >
-        <el-button @click="handleReset">重置</el-button>
+        <el-button @click="handleHourReset">重置</el-button>
       </div>
     </div>
 
     <!-- 内容区：示例看板图表 -->
-    <div
-      class="content-area"
-      v-loading="loading"
-      element-loading-text="加载中..."
-      element-loading-background="rgba(255, 255, 255, 0.6)"
-    >
+    <div class="content-area">
       <div class="chart-title">按小时汇总</div>
-      <div class="chart-section">
+      <div
+        class="chart-section"
+        v-loading="hourLoading"
+        element-loading-text="加载中..."
+        element-loading-background="rgba(255, 255, 255, 0.6)"
+      >
         <v-chart class="adboard-chart" :option="chartOption" autoresize />
       </div>
+    </div>
 
+    <div class="filter-area">
+      <div class="filter-controls">
+        <el-select v-model="dayB" placeholder="数据指标" class="filter-select">
+          <el-option label="曝光" value="imp" />
+          <el-option label="点击" value="click" />
+        </el-select>
+        <div class="filter-date-range">
+          <el-date-picker
+            v-model="dayTimeRange"
+            type="daterange"
+            unlink-panels
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="YYYY-MM-DD"
+            :shortcuts="rangeShortcuts"
+          />
+        </div>
+        <el-select
+          v-model="dayMid"
+          placeholder="媒体"
+          class="filter-select"
+          clearable
+        >
+          <el-option
+            v-for="m in midOptions"
+            :key="m.value"
+            :label="m.label"
+            :value="m.value"
+          />
+        </el-select>
+        <el-select
+          v-model="dayImpId"
+          placeholder="媒体广告位"
+          class="filter-select"
+          clearable
+        >
+          <el-option
+            v-for="s in impIdOptions"
+            :key="s.value"
+            :label="s.label"
+            :value="s.value"
+          />
+        </el-select>
+        <el-select
+          v-model="dayCid"
+          placeholder="广告主"
+          class="filter-select"
+          clearable
+        >
+          <el-option
+            v-for="a in cidOptions"
+            :key="a.value"
+            :label="a.label"
+            :value="a.value"
+          />
+        </el-select>
+        <el-select
+          v-model="dayAdId"
+          placeholder="广告主广告位"
+          class="filter-select"
+          clearable
+        >
+          <el-option
+            v-for="sa in adIdOptions"
+            :key="sa.value"
+            :label="sa.label"
+            :value="sa.value"
+          />
+        </el-select>
+        <el-button type="primary" :loading="dayLoading" @click="handleDaySearch"
+          >搜索</el-button
+        >
+        <el-button @click="handleDayReset">重置</el-button>
+      </div>
+    </div>
+    <div class="content-area">
       <!-- 新增：按天汇总图表（使用提供的 mock 数据） -->
       <div class="chart-title">按天汇总</div>
-      <div class="chart-section">
+      <div
+        class="chart-section"
+        v-loading="dayLoading"
+        element-loading-text="加载中..."
+        element-loading-background="rgba(255, 255, 255, 0.6)"
+      >
         <v-chart class="adboard-chart" :option="dayChartOption" autoresize />
       </div>
     </div>
@@ -133,13 +213,19 @@ use([
   LegendComponent,
 ]);
 
-// 筛选模型（按需求字段命名）
-const b = ref<'imp' | 'click'>('imp'); // 数据指标，默认第一项 imp
-const timeRange = ref<[string, string] | null>(null); // 日期范围，格式 YYYY-MM-DD
-const cid = ref<string | null>(null); // 广告主
-const ad_id = ref<string | null>(null); // 广告主广告位
-const mid = ref<string | null>(null); // 媒体
-const imp_id = ref<string | null>(null); // 媒体广告位
+const hourB = ref<'imp' | 'click'>('imp');
+const hourTimeRange = ref<[string, string] | null>(null);
+const hourCid = ref<string | null>(null);
+const hourAdId = ref<string | null>(null);
+const hourMid = ref<string | null>(null);
+const hourImpId = ref<string | null>(null);
+
+const dayB = ref<'imp' | 'click'>('imp');
+const dayTimeRange = ref<[string, string] | null>(null);
+const dayCid = ref<string | null>(null);
+const dayAdId = ref<string | null>(null);
+const dayMid = ref<string | null>(null);
+const dayImpId = ref<string | null>(null);
 
 // 选项与级联（示例数据）
 const cidOptions = ref<Array<{ label: string; value: string }>>([]);
@@ -189,20 +275,113 @@ function getYesterdayAndToday(): [string, string] {
   yesterday.setDate(today.getDate() - 1);
   return [formatDate(yesterday), formatDate(today)];
 }
-// 初始化默认日期
+function getLast7Days(): [string, string] {
+  const today = new Date();
+  const start = new Date(today);
+  start.setDate(today.getDate() - 6);
+  return [formatDate(start), formatDate(today)];
+}
+function startOfWeek(d: Date) {
+  const day = d.getDay();
+  const offset = day === 0 ? 6 : day - 1;
+  const start = new Date(d);
+  start.setDate(d.getDate() - offset);
+  start.setHours(0, 0, 0, 0);
+  return start;
+}
+const rangeShortcuts: Array<{ text: string; value: () => [Date, Date] }> = [
+  {
+    text: '昨天',
+    value: () => {
+      const t = new Date();
+      const y = new Date(t);
+      y.setDate(t.getDate() - 1);
+      return [y, y];
+    },
+  },
+  {
+    text: '今天',
+    value: () => {
+      const t = new Date();
+      return [t, t];
+    },
+  },
+  {
+    text: '上周',
+    value: () => {
+      const t = new Date();
+      const lw = new Date(t);
+      lw.setDate(t.getDate() - 7);
+      const s = startOfWeek(lw);
+      const e = new Date(s);
+      e.setDate(s.getDate() + 6);
+      return [s, e];
+    },
+  },
+  {
+    text: '本周',
+    value: () => {
+      const t = new Date();
+      const s = startOfWeek(t);
+      return [s, t];
+    },
+  },
+  {
+    text: '上月',
+    value: () => {
+      const t = new Date();
+      const y = t.getFullYear();
+      const m = t.getMonth();
+      const s = new Date(y, m - 1, 1);
+      const e = new Date(y, m, 0);
+      return [s, e];
+    },
+  },
+  {
+    text: '本月',
+    value: () => {
+      const t = new Date();
+      const y = t.getFullYear();
+      const m = t.getMonth();
+      const s = new Date(y, m, 1);
+      return [s, t];
+    },
+  },
+  {
+    text: '过去7天',
+    value: () => {
+      const t = new Date();
+      const s = new Date(t);
+      s.setDate(t.getDate() - 6);
+      return [s, t];
+    },
+  },
+  {
+    text: '过去30天',
+    value: () => {
+      const t = new Date();
+      const s = new Date(t);
+      s.setDate(t.getDate() - 29);
+      return [s, t];
+    },
+  },
+];
 const [defaultStart, defaultEnd] = getYesterdayAndToday();
-timeRange.value = [defaultStart, defaultEnd];
+hourTimeRange.value = [defaultStart, defaultEnd];
+const [weekStart, weekEnd] = getLast7Days();
+dayTimeRange.value = [weekStart, weekEnd];
 
 // API对接（拍平 day-hour 为连续时间轴）
 type ApiPoint = { x: string; y: number };
 type ApiDay = { day: string; data: ApiPoint[] };
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const seriesFromApi = ref<{ name: string; data: Array<number | null> }[]>([]);
-const loading = ref(false);
+const hourLoading = ref(false);
 
 // 天级别图表数据
 const dayLabels = ref<string[]>([]);
 const dayValues = ref<number[]>([]);
+const dayLoading = ref(false);
 
 function toYYYYMMDD(d: string) {
   return d.replace(/-/g, '');
@@ -212,67 +391,78 @@ function formatDayLabel(yyyymmdd: string) {
   return `${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6, 8)}`;
 }
 
-async function fetchBoardData() {
-  if (!timeRange.value || timeRange.value.length !== 2) {
-    ElMessage.warning('请先选择日期范围');
+async function fetchHourData() {
+  if (!hourTimeRange.value || hourTimeRange.value.length !== 2) {
+    ElMessage.warning('请先选择小时汇总的日期范围');
     return;
   }
-  const [startDate, endDate] = timeRange.value;
+  const [startDate, endDate] = hourTimeRange.value;
   const startKey = toYYYYMMDD(startDate);
   const endKey = toYYYYMMDD(endDate);
-  loading.value = true;
+  hourLoading.value = true;
   try {
-    // 调用小时级别接口（与mock结构一致）
     const json = await getAdxHour({
       start: startKey,
       end: endKey,
-      mid: mid.value ? String(mid.value) : '0',
-      imp_id: imp_id.value ? String(imp_id.value) : '0',
-      cid: cid.value ? String(cid.value) : '0',
-      ad_id: ad_id.value ? String(ad_id.value) : '',
-      b: b.value,
+      mid: hourMid.value ? String(hourMid.value) : '0',
+      imp_id: hourImpId.value ? String(hourImpId.value) : '0',
+      cid: hourCid.value ? String(hourCid.value) : '0',
+      ad_id: hourAdId.value ? String(hourAdId.value) : '',
+      b: hourB.value,
     });
     const days: ApiDay[] = json?.data ?? [];
     const s: { name: string; data: Array<number | null> }[] = [];
     days.forEach((d) => {
       if (d.day < startKey || d.day > endKey) return;
-      // 构建 day 的 00-23 数据，缺失小时以 null 填充
       const map = new Map<string, number>();
       (d.data || []).forEach((p) => map.set(p.x, p.y));
       const arr = hours.map((h) => (map.has(h) ? map.get(h)! : null));
-      // 过滤：当一天所有小时都为空，则不展示该天曲线
       const hasAnyValue = arr.some((v) => v !== null);
       if (!hasAnyValue) return;
       s.push({ name: d.day, data: arr });
     });
     seriesFromApi.value = s;
+  } catch (e) {
+    ElMessage.error(`获取按小时数据失败：${(e as Error).message}`);
+  } finally {
+    hourLoading.value = false;
+  }
+}
 
-    // 构建：按天汇总（调用天级别接口，结构与 mock 一致）
+async function fetchDayData() {
+  if (!dayTimeRange.value || dayTimeRange.value.length !== 2) {
+    ElMessage.warning('请先选择按天汇总的日期范围');
+    return;
+  }
+  const [startDate, endDate] = dayTimeRange.value;
+  const startKey = toYYYYMMDD(startDate);
+  const endKey = toYYYYMMDD(endDate);
+  dayLoading.value = true;
+  try {
     const dayJson = await getAdxDay({
       start: startKey,
       end: endKey,
-      mid: mid.value ? String(mid.value) : '0',
-      imp_id: imp_id.value ? String(imp_id.value) : '0',
-      cid: cid.value ? String(cid.value) : '0',
-      ad_id: ad_id.value ? String(ad_id.value) : '',
-      b: b.value,
+      mid: dayMid.value ? String(dayMid.value) : '0',
+      imp_id: dayImpId.value ? String(dayImpId.value) : '0',
+      cid: dayCid.value ? String(dayCid.value) : '0',
+      ad_id: dayAdId.value ? String(dayAdId.value) : '',
+      b: dayB.value,
     });
     const dayData = dayJson?.data ?? [];
     const filtered = dayData.filter((p) => p.x >= startKey && p.x <= endKey);
-    // 保持按日期排序
     filtered.sort((a, b) => (a.x > b.x ? 1 : a.x < b.x ? -1 : 0));
     dayLabels.value = filtered.map((p) => formatDayLabel(p.x));
     dayValues.value = filtered.map((p) => p.y);
   } catch (e) {
-    ElMessage.error(`获取看板数据失败：${(e as Error).message}`);
+    ElMessage.error(`获取按天数据失败：${(e as Error).message}`);
   } finally {
-    loading.value = false;
+    dayLoading.value = false;
   }
 }
 
 // 图表：天级别对比，每个 day 一条曲线，x 轴为 00-23 小时
 const chartOption = computed<EChartsOption>(() => {
-  const metricName = b.value === 'imp' ? '曝光量' : '点击量';
+  const metricName = hourB.value === 'imp' ? '曝光量' : '点击量';
   return {
     tooltip: { trigger: 'axis' },
     legend: {
@@ -295,7 +485,7 @@ const chartOption = computed<EChartsOption>(() => {
 
 // 新增：按天汇总图表配置（单条指标曲线/柱状）
 const dayChartOption = computed<EChartsOption>(() => {
-  const metricName = b.value === 'imp' ? '曝光量' : '点击量';
+  const metricName = dayB.value === 'imp' ? '曝光量' : '点击量';
   return {
     tooltip: { trigger: 'axis' },
     legend: { show: false },
@@ -314,17 +504,28 @@ const dayChartOption = computed<EChartsOption>(() => {
   } as EChartsOption;
 });
 
-function handleSearch() {
-  fetchBoardData();
+function handleHourSearch() {
+  fetchHourData();
 }
-function handleReset() {
-  b.value = 'imp';
-  timeRange.value = null;
-  cid.value = null;
-  ad_id.value = null;
-  mid.value = null;
-  imp_id.value = null;
+function handleHourReset() {
+  hourB.value = 'imp';
+  hourTimeRange.value = null;
+  hourCid.value = null;
+  hourAdId.value = null;
+  hourMid.value = null;
+  hourImpId.value = null;
   seriesFromApi.value = [];
+}
+function handleDaySearch() {
+  fetchDayData();
+}
+function handleDayReset() {
+  dayB.value = 'imp';
+  dayTimeRange.value = null;
+  dayCid.value = null;
+  dayAdId.value = null;
+  dayMid.value = null;
+  dayImpId.value = null;
   dayLabels.value = [];
   dayValues.value = [];
 }
@@ -335,7 +536,8 @@ onMounted(() => {
   fetchCidOptions();
   fetchMidOptions();
   fetchDefaultImpOptions();
-  fetchBoardData();
+  fetchHourData();
+  fetchDayData();
 });
 </script>
 

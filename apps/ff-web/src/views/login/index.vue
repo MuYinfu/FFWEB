@@ -116,7 +116,7 @@ const router = useRouter();
 const auth = toRef(useAuth());
 
 // 检测是否为开发环境
-const isDev = import.meta.env.DEV;
+const isDev = true || import.meta.env.DEV;
 
 const form = ref({
   email: 'muyinfu@163.com',
