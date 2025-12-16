@@ -443,7 +443,10 @@ const createApp = (options) => {
             window.open('https://beian.miit.gov.cn', '_blank');
             break;
           case '2':
-            window.open('https://beian.mps.gov.cn/#/query/webSearch', '_blank');
+            window.open(
+              'https://beian.mps.gov.cn/#/query/webSearch?code=11010502058561',
+              '_blank'
+            );
             break;
           case '3':
             window.open(
