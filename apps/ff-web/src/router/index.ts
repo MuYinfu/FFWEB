@@ -554,7 +554,7 @@ router.beforeEach(async (to, _from, next) => {
 
   // 如果用户已登录且访问认证页面，重定向到应用列表
   if (isLoggedIn && isAuthPage) {
-    next({ name: 'AppList' });
+    next({ path: '/' });
     return;
   }
 

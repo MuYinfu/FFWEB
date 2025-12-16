@@ -94,13 +94,8 @@ export default defineConfig(({ mode }) => ({
           });
         },
       },
-      '/data': {
-        target: 'http://101.200.230.25:8089',
-        changeOrigin: true,
-        secure: false,
-      },
-      '/ad': {
-        target: 'http://101.200.230.25:8089',
+      '/ad/v1': {
+        target: 'http://123.56.48.197:8089/',
         changeOrigin: true,
         secure: false,
       },
