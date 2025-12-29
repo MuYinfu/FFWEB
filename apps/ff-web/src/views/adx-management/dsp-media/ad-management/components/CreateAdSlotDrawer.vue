@@ -1,0 +1,478 @@
+<template>
+  <el-drawer
+    v-model="visible"
+    :title="isEditMode ? '广告位管理' : '广告位新建'"
+    :size="800"
+    @close="handleClose"
+  >
+    <el-scrollbar height="calc(100vh - 120px)">
+      <el-form
+        ref="formRef"
+        :model="formData"
+        :rules="rules"
+        label-width="120px"
+        class="ad-slot-form"
+      >
+        <!-- 基础字段 -->
+        <el-form-item label="广告位" prop="ad_slot_type" required>
+          <el-select
+            v-model="formData.ad_slot_type"
+            placeholder="请选择广告位类型"
+            style="width: 100%"
+            :disabled="isEditMode"
+            @change="handleAdSlotTypeChange"
+          >
+            <el-option
+              v-for="type in AD_SLOT_TYPES"
+              :key="type.value"
+              :label="type.name"
+              :value="type.value"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="DSP名称" prop="dsp_id" required>
+          <el-select
+            v-model="formData.dsp_id"
+            placeholder="请选择DSP"
+            style="width: 100%"
+            filterable
+            :disabled="isEditMode"
+            @change="handleDspChange"
+          >
+            <el-option
+              v-for="dsp in dspList"
+              :key="dsp.id"
+              :label="dsp.dsp_name"
+              :value="dsp.id"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="OS" prop="os" required>
+          <el-select
+            v-model="formData.os"
+            placeholder="请选择OS"
+            style="width: 100%"
+            :disabled="isEditMode"
+          >
+            <el-option label="android" value="android" />
+            <el-option label="iOS" value="iOS" />
+          </el-select>
+        </el-form-item>
+
+        <!-- 根据广告位类型动态显示字段 -->
+        <MaterialConfigForm
+          v-if="formData.ad_slot_type"
+          v-model="formData.material_config"
+          :ad-slot-type="formData.ad_slot_type"
+          :is-edit-mode="isEditMode"
+        />
+
+        <!-- 交互类型 -->
+        <el-form-item label="交互类型" prop="interaction_types" required>
+          <el-checkbox-group v-model="formData.interaction_types">
+            <el-checkbox
+              v-for="item in INTERACTION_TYPES"
+              :key="item.value"
+              :label="item.value"
+            >
+              {{ item.name }}
+            </el-checkbox>
+          </el-checkbox-group>
+        </el-form-item>
+
+        <!-- 广告位ID和名称 -->
+        <el-form-item label="广告位ID" prop="ad_slot_id" required>
+          <el-input
+            v-model="formData.ad_slot_id"
+            placeholder="请输入DSP给到的广告位ID"
+            :maxlength="10"
+            show-word-limit
+            clearable
+          />
+        </el-form-item>
+
+        <el-form-item label="广告位名称" prop="ad_slot_name" required>
+          <el-input
+            v-model="formData.ad_slot_name"
+            placeholder="请输入广告位名称"
+            :maxlength="50"
+            show-word-limit
+            clearable
+          />
+        </el-form-item>
+      </el-form>
+    </el-scrollbar>
+
+    <template #footer>
+      <div class="drawer-footer">
+        <el-button @click="handleClose">取消</el-button>
+        <el-button type="primary" @click="handleSubmit">确认</el-button>
+      </div>
+    </template>
+  </el-drawer>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, watch, onMounted, computed } from 'vue';
+import { ElMessage } from 'element-plus';
+import type { FormInstance, FormRules } from 'element-plus';
+import { getDspList, type DspListItem } from '@/api/dsp';
+import {
+  createDspAdslot,
+  updateDspAdslot,
+  getDspAdslotById,
+  type MaterialConfig,
+} from '@/api/dsp-adslot';
+import MaterialConfigForm from './MaterialConfigForm.vue';
+import { AD_SLOT_TYPES } from '@/constants/adSlotTypes';
+import { INTERACTION_TYPES } from '@/constants/interactionTypes';
+
+const props = defineProps<{
+  modelValue: boolean;
+  type?: 'create' | 'edit';
+  editData?: any;
+}>();
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+  success: [];
+}>();
+
+const visible = computed({
+  get: () => props.modelValue,
+  set: (val) => emit('update:modelValue', val),
+});
+
+const isEditMode = computed(() => props.type === 'edit');
+
+const formRef = ref<FormInstance>();
+const dspList = ref<DspListItem[]>([]);
+
+const formData = reactive<{
+  dsp_id: number | null;
+  ad_slot_type: string;
+  ad_slot_name: string;
+  ad_slot_id: string;
+  os: string;
+  material_config: MaterialConfig | null;
+  interaction_types: string[];
+}>({
+  dsp_id: null,
+  ad_slot_type: '',
+  ad_slot_name: '',
+  ad_slot_id: '',
+  os: '',
+  material_config: null,
+  interaction_types: [],
+});
+
+// 将 MaterialConfig 转换为打平的字段
+const convertMaterialConfigToFlat = (config: MaterialConfig | null) => {
+  if (!config) {
+    return {
+      material_types: [],
+      image_types: [],
+      video_types: [],
+      material_sizes: [],
+      custom_sizes: '',
+      video_duration_min: undefined,
+      video_duration_max: undefined,
+    };
+  }
+  return {
+    material_types: config.material_types || [],
+    image_types: config.image_types || [],
+    video_types: config.video_types || [],
+    material_sizes: config.material_sizes || [],
+    custom_sizes: config.custom_sizes || '',
+    video_duration_min: config.video_duration_min,
+    video_duration_max: config.video_duration_max,
+  };
+};
+
+// 将打平的字段转换为 MaterialConfig
+const convertFlatToMaterialConfig = (data: any): MaterialConfig | null => {
+  if (!data.material_types || data.material_types.length === 0) return null;
+  return {
+    material_types: data.material_types || [],
+    image_types: data.image_types || [],
+    video_types: data.video_types || [],
+    material_sizes: data.material_sizes || [],
+    custom_sizes: data.custom_sizes || '',
+    video_duration_min: data.video_duration_min,
+    video_duration_max: data.video_duration_max,
+  };
+};
+
+const rules: FormRules = {
+  ad_slot_type: [{ required: true, message: '请选择广告位类型', trigger: 'change' }],
+  dsp_id: [{ required: true, message: '请选择DSP', trigger: 'change' }],
+  os: [{ required: true, message: '请选择OS', trigger: 'change' }],
+  ad_slot_id: [
+    { required: true, message: '请输入广告位ID', trigger: 'blur' },
+    { max: 10, message: '广告位ID最多10个字符', trigger: 'blur' },
+  ],
+  ad_slot_name: [
+    { required: true, message: '请输入广告位名称', trigger: 'blur' },
+    { max: 50, message: '广告位名称最多50个字符', trigger: 'blur' },
+  ],
+  interaction_types: [
+    { required: true, message: '请至少选择一个交互类型', trigger: 'change' },
+  ],
+  'material_config.material_types': [
+    { 
+      required: true, 
+      message: '请选择素材类型', 
+      trigger: 'change',
+      validator: (_rule, _value, callback) => {
+        if (!formData.material_config || !formData.material_config.material_types || formData.material_config.material_types.length === 0) {
+          callback(new Error('请选择素材类型'));
+        } else {
+          callback();
+        }
+      }
+    },
+  ],
+  'material_config.image_types': [
+    { 
+      required: true, 
+      message: '请选择图片类型', 
+      trigger: 'change',
+      validator: (_rule, _value, callback) => {
+        const config = formData.material_config;
+        if (!config) {
+          callback();
+          return;
+        }
+        const hasImage = config.material_types?.some(
+          (t) => ['single_image_text', 'three_image_text', 'single_image'].includes(t)
+        );
+        if (hasImage && (!config.image_types || config.image_types.length === 0)) {
+          callback(new Error('请选择图片类型'));
+        } else {
+          callback();
+        }
+      }
+    },
+  ],
+  'material_config.video_types': [
+    { 
+      required: true, 
+      message: '请选择视频类型', 
+      trigger: 'change',
+      validator: (_rule, _value, callback) => {
+        const config = formData.material_config;
+        if (!config) {
+          callback();
+          return;
+        }
+        const hasVideo = config.material_types?.some(
+          (t) => ['video_text', 'video'].includes(t)
+        );
+        if (hasVideo && (!config.video_types || config.video_types.length === 0)) {
+          callback(new Error('请选择视频类型'));
+        } else {
+          callback();
+        }
+      }
+    },
+  ],
+  'material_config.material_sizes': [
+    { 
+      required: true, 
+      message: '请选择素材尺寸', 
+      trigger: 'change',
+      validator: (_rule, _value, callback) => {
+        if (!formData.material_config || !formData.material_config.material_sizes || formData.material_config.material_sizes.length === 0) {
+          callback(new Error('请选择素材尺寸'));
+        } else {
+          callback();
+        }
+      }
+    },
+  ],
+  'material_config.video_duration': [
+    { 
+      required: true, 
+      message: '请输入视频时长', 
+      trigger: 'change',
+      validator: (_rule, _value, callback) => {
+        const config = formData.material_config;
+        if (!config) {
+          callback();
+          return;
+        }
+        const hasVideo = config.material_types?.some(
+          (t) => ['video_text', 'video'].includes(t)
+        );
+        if (hasVideo) {
+          if (!config.video_duration_min || !config.video_duration_max) {
+            callback(new Error('请输入视频时长区间'));
+            return;
+          }
+          if (config.video_duration_min < 1 || config.video_duration_min > 30) {
+            callback(new Error('视频时长最小值必须在1-30秒之间'));
+            return;
+          }
+          if (config.video_duration_max < 1 || config.video_duration_max > 30) {
+            callback(new Error('视频时长最大值必须在1-30秒之间'));
+            return;
+          }
+          if (config.video_duration_min > config.video_duration_max) {
+            callback(new Error('视频时长最小值不能大于最大值'));
+            return;
+          }
+        }
+        callback();
+      }
+    },
+  ],
+};
+
+// 获取DSP列表
+const fetchDspList = async () => {
+  try {
+    const response = await getDspList({ page_size: 1000 });
+    dspList.value = response.list;
+  } catch (error: any) {
+    console.error('获取DSP列表失败:', error);
+  }
+};
+
+// 加载编辑数据
+const loadEditData = async () => {
+  if (!props.editData?.id) return;
+  try {
+    const data = await getDspAdslotById(props.editData.id);
+    formData.dsp_id = data.dsp_id;
+    formData.ad_slot_type = data.ad_slot_type;
+    formData.ad_slot_name = data.ad_slot_name;
+    formData.ad_slot_id = data.ad_slot_id;
+    formData.os = data.os;
+    formData.material_config = convertFlatToMaterialConfig(data);
+    formData.interaction_types = data.interaction_types || [];
+  } catch (error: any) {
+    ElMessage.error(error?.message || '加载数据失败');
+  }
+};
+
+// 监听抽屉显示状态和编辑数据变化
+watch(
+  [visible, () => props.editData],
+  ([val, editData]) => {
+    if (val) {
+      if (isEditMode.value && editData?.id) {
+        loadEditData();
+      } else {
+        resetForm();
+      }
+    }
+  },
+  { immediate: false }
+);
+
+// 重置表单
+const resetForm = () => {
+  formData.dsp_id = null;
+  formData.ad_slot_type = '';
+  formData.ad_slot_name = '';
+  formData.ad_slot_id = '';
+  formData.os = '';
+  formData.material_config = null;
+  formData.interaction_types = [];
+  formRef.value?.resetFields();
+};
+
+// 广告位类型变化
+const handleAdSlotTypeChange = () => {
+  // 完全清空素材配置的所有字段
+  formData.material_config = null;
+  // 清空表单验证状态
+  formRef.value?.clearValidate(['material_config.material_types', 'material_config.image_types', 'material_config.video_types', 'material_config.material_sizes', 'material_config.video_duration']);
+};
+
+// DSP变化
+const handleDspChange = () => {
+  // DSP变化时的处理逻辑
+};
+
+// 提交
+const handleSubmit = async () => {
+  if (!formRef.value) return;
+  try {
+    await formRef.value.validate();
+    
+    if (!formData.material_config) {
+      ElMessage.error('请配置素材信息');
+      return;
+    }
+
+    // 全量提交 material_config 的所有字段（包括空数组和空字符串）
+    const flatConfig = convertMaterialConfigToFlat(formData.material_config);
+
+    if (isEditMode.value && props.editData?.id) {
+      await updateDspAdslot(props.editData.id, {
+        ad_slot_name: formData.ad_slot_name,
+        material_types: flatConfig.material_types,
+        image_types: flatConfig.image_types,
+        video_types: flatConfig.video_types,
+        material_sizes: flatConfig.material_sizes,
+        custom_sizes: flatConfig.custom_sizes,
+        video_duration_min: flatConfig.video_duration_min,
+        video_duration_max: flatConfig.video_duration_max,
+        interaction_types: formData.interaction_types,
+      });
+      ElMessage.success('更新成功');
+    } else {
+      await createDspAdslot({
+        dsp_id: formData.dsp_id!,
+        ad_slot_type: formData.ad_slot_type,
+        ad_slot_name: formData.ad_slot_name,
+        ad_slot_id: formData.ad_slot_id,
+        os: formData.os,
+        material_types: flatConfig.material_types,
+        image_types: flatConfig.image_types,
+        video_types: flatConfig.video_types,
+        material_sizes: flatConfig.material_sizes,
+        custom_sizes: flatConfig.custom_sizes,
+        video_duration_min: flatConfig.video_duration_min,
+        video_duration_max: flatConfig.video_duration_max,
+        interaction_types: formData.interaction_types,
+      });
+      ElMessage.success('创建成功');
+    }
+    
+    emit('success');
+    handleClose();
+  } catch (error: any) {
+    console.error('提交失败:', error);
+  }
+};
+
+// 关闭
+const handleClose = () => {
+  visible.value = false;
+  resetForm();
+};
+
+onMounted(() => {
+  fetchDspList();
+});
+</script>
+
+<style scoped lang="scss">
+.ad-slot-form {
+  padding: 20px;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid #ebeef5;
+}
+</style>
+

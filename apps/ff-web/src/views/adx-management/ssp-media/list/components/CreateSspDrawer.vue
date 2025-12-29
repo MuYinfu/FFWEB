@@ -1,0 +1,463 @@
+<template>
+  <el-drawer
+    v-model="visible"
+    :title="isEditMode ? '编辑SSP' : '新建SSP'"
+    :size="600"
+    @close="handleClose"
+  >
+    <el-form
+      ref="formRef"
+      :model="formData"
+      :rules="rules"
+      label-width="120px"
+    >
+      <el-form-item label="SSP名称" prop="ssp_name">
+        <el-input
+          v-model="formData.ssp_name"
+          placeholder="请输入SSP名称"
+          :maxlength="10"
+          show-word-limit
+          clearable
+        />
+      </el-form-item>
+
+      <el-form-item label="公司名称" prop="company_name">
+        <el-input
+          v-model="formData.company_name"
+          placeholder="请输入SSP公司名称"
+          :maxlength="30"
+          show-word-limit
+          clearable
+        />
+      </el-form-item>
+
+      <el-form-item label="QPS限额" prop="qps_limit">
+        <el-input
+          v-model="formData.qps_limit"
+          placeholder="请输入SSP的QPS限额"
+          :maxlength="30"
+          clearable
+          @input="handleQpsInput"
+        >
+          <template #append>不填则不限制</template>
+        </el-input>
+      </el-form-item>
+
+      <el-form-item label="超时阈值" prop="timeout_threshold">
+        <el-input
+          v-model="formData.timeout_threshold"
+          placeholder="请输入SSP的超时阈值"
+          :maxlength="10"
+          clearable
+          @input="handleTimeoutInput"
+        >
+          <template #append>ms</template>
+        </el-input>
+      </el-form-item>
+
+      <el-form-item label="计费规则" prop="billing_rule">
+        <el-select
+          v-model="formData.billing_rule"
+          placeholder="请选择SSP的计费规则"
+          style="width: 100%"
+        >
+          <el-option label="最高价计费" :value="1" />
+          <el-option label="次高价计费" :value="2" disabled />
+        </el-select>
+      </el-form-item>
+
+      <el-form-item label="扣费比例" prop="deduction_ratio">
+        <el-input
+          v-model="formData.deduction_ratio"
+          placeholder="请输入扣费比例"
+          :maxlength="3"
+          clearable
+          @input="handleDeductionInput"
+        >
+          <template #append>%</template>
+        </el-input>
+      </el-form-item>
+    </el-form>
+
+    <template #footer>
+      <div style="display: flex; justify-content: flex-end; gap: 12px">
+        <el-button @click="handleClose">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="submitting"
+          @click="handleSubmit"
+        >
+          确定
+        </el-button>
+      </div>
+    </template>
+  </el-drawer>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, watch, computed, nextTick } from 'vue';
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import {
+  createSsp,
+  updateSsp,
+  checkSspNameExists,
+  checkCompanyNameExists,
+  type SspListItem,
+} from '@/api/ssp';
+
+// Props
+interface Props {
+  modelValue: boolean;
+  type?: 'create' | 'edit'; // 抽屉类型：create-创建，edit-编辑
+  editData?: SspListItem | null; // 编辑模式时传入的数据（type为edit时必须传入）
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  type: 'create',
+  editData: null,
+});
+
+// Emits
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+  success: [];
+}>();
+
+// 表单引用
+const formRef = ref<FormInstance>();
+
+// 提交状态
+const submitting = ref(false);
+
+// 是否为编辑模式
+const isEditMode = computed(() => props.type === 'edit');
+
+// 表单数据（使用扩展类型以支持字符串输入）
+interface FormDataType {
+  ssp_name: string;
+  company_name: string;
+  qps_limit?: string | number;
+  timeout_threshold?: string | number;
+  billing_rule: number;
+  deduction_ratio?: string | number;
+}
+
+const formData = reactive<FormDataType>({
+  ssp_name: '',
+  company_name: '',
+  qps_limit: undefined,
+  timeout_threshold: undefined,
+  billing_rule: 1, // 默认最高价计费
+  deduction_ratio: undefined,
+});
+
+// 自定义验证器：正整数
+const validatePositiveInteger = (_rule: any, value: any, callback: any) => {
+  if (value === '' || value === undefined || value === null) {
+    callback(); // 非必填项允许为空
+    return;
+  }
+  const numValue = Number(value);
+  if (isNaN(numValue) || numValue <= 0 || !Number.isInteger(numValue)) {
+    callback(new Error('请输入正整数'));
+  } else {
+    callback();
+  }
+};
+
+// 自定义验证器：扣费比例（0-100的正整数）
+const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
+  if (value === '' || value === undefined || value === null) {
+    callback(new Error('请输入扣费比例'));
+    return;
+  }
+  const numValue = Number(value);
+  if (isNaN(numValue) || numValue < 0 || numValue > 100 || !Number.isInteger(numValue)) {
+    callback(new Error('请输入0-100之间的整数'));
+  } else {
+    callback();
+  }
+};
+
+// 缓存最近一次验证结果，避免重复请求
+let lastSspNameCheck: { name: string; excludeId?: number; result: boolean } | null = null;
+let lastCompanyNameCheck: { name: string; excludeId?: number; result: boolean } | null = null;
+
+// 校验SSP名称是否已存在
+const validateSspName = async (_rule: any, value: any, callback: any) => {
+  if (!value) {
+    callback();
+    return;
+  }
+  try {
+    const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastSspNameCheck && lastSspNameCheck.name === value && lastSspNameCheck.excludeId === excludeId) {
+      if (lastSspNameCheck.result) {
+        callback(new Error('该SSP名称已存在，请确认'));
+      } else {
+        callback();
+      }
+      return;
+    }
+    
+    const response = await checkSspNameExists(value, excludeId);
+    // 更新缓存
+    lastSspNameCheck = { name: value, excludeId, result: response.exists };
+    
+    if (response.exists) {
+      callback(new Error('该SSP名称已存在，请确认'));
+    } else {
+      callback();
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，不阻止提交，只记录错误
+    console.error('检查SSP名称失败:', error);
+    callback();
+  }
+};
+
+// 校验公司名称是否已存在
+const validateCompanyName = async (_rule: any, value: any, callback: any) => {
+  if (!value) {
+    callback();
+    return;
+  }
+  try {
+    const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastCompanyNameCheck && lastCompanyNameCheck.name === value && lastCompanyNameCheck.excludeId === excludeId) {
+      if (lastCompanyNameCheck.result) {
+        callback(new Error('该SSP公司已存在，请确认'));
+      } else {
+        callback();
+      }
+      return;
+    }
+    
+    const response = await checkCompanyNameExists(value, excludeId);
+    // 更新缓存
+    lastCompanyNameCheck = { name: value, excludeId, result: response.exists };
+    
+    if (response.exists) {
+      callback(new Error('该SSP公司已存在，请确认'));
+    } else {
+      callback();
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，不阻止提交，只记录错误
+    console.error('检查公司名称失败:', error);
+    callback();
+  }
+};
+
+// 表单验证规则
+const rules: FormRules = {
+  ssp_name: [
+    { required: true, message: '请输入SSP名称', trigger: 'blur' },
+    { max: 10, message: '最多10个字符', trigger: 'blur' },
+    { validator: validateSspName as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
+  ],
+  company_name: [
+    { required: true, message: '请输入公司名称', trigger: 'blur' },
+    { max: 30, message: '最多30个字符', trigger: 'blur' },
+    { validator: validateCompanyName as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
+  ],
+  qps_limit: [
+    { validator: validatePositiveInteger, trigger: 'blur' },
+  ],
+  timeout_threshold: [
+    { validator: validatePositiveInteger, trigger: 'blur' },
+  ],
+  billing_rule: [
+    { required: true, message: '请选择计费规则', trigger: 'change' },
+  ],
+  deduction_ratio: [
+    { required: true, validator: validateDeductionRatio, trigger: 'blur' },
+  ],
+};
+
+// 显示/隐藏
+const visible = computed({
+  get: () => props.modelValue,
+  set: (val) => emit('update:modelValue', val),
+});
+
+// 重置表单（根据 type 和 editData 填充或清空）
+const resetForm = () => {
+  if (props.type === 'edit' && props.editData) {
+    // 编辑模式：填充编辑数据
+    // 先填充数据
+    Object.assign(formData, {
+      ssp_name: props.editData.ssp_name || '',
+      company_name: props.editData.company_name || '',
+      qps_limit: props.editData.qps_limit,
+      timeout_threshold: props.editData.timeout_threshold,
+      billing_rule: props.editData.billing_rule ?? 1,
+      deduction_ratio: props.editData.deduction_ratio,
+    });
+    // 使用 nextTick 确保数据更新后再清除验证状态
+    nextTick(() => {
+      formRef.value?.clearValidate();
+    });
+  } else {
+    // 创建模式：重置为空
+    clearForm();
+  }
+};
+
+// 清空表单
+const clearForm = () => {
+  Object.assign(formData, {
+    ssp_name: '',
+    company_name: '',
+    qps_limit: undefined,
+    timeout_threshold: undefined,
+    billing_rule: 1,
+    deduction_ratio: undefined,
+  });
+  formRef.value?.resetFields();
+  // 清空缓存
+  lastSspNameCheck = null;
+  lastCompanyNameCheck = null;
+};
+
+// 处理QPS输入（只允许正整数）
+const handleQpsInput = (value: string) => {
+  // 移除非数字字符
+  const numericValue = value.replace(/[^\d]/g, '');
+  if (numericValue !== value) {
+    formData.qps_limit = numericValue || undefined;
+  }
+};
+
+// 处理超时阈值输入（只允许正整数）
+const handleTimeoutInput = (value: string) => {
+  // 移除非数字字符
+  const numericValue = value.replace(/[^\d]/g, '');
+  if (numericValue !== value) {
+    formData.timeout_threshold = numericValue || undefined;
+  }
+};
+
+// 处理扣费比例输入（只允许0-100的整数）
+const handleDeductionInput = (value: string) => {
+  // 移除非数字字符
+  const numericValue = value.replace(/[^\d]/g, '');
+  if (numericValue !== value) {
+    formData.deduction_ratio = numericValue || undefined;
+  }
+  // 限制最大值100
+  if (numericValue && Number(numericValue) > 100) {
+    formData.deduction_ratio = '100';
+  }
+};
+
+// 关闭抽屉
+const handleClose = () => {
+  clearForm(); // 关闭时总是清空表单
+  visible.value = false;
+};
+
+// 提交表单
+const handleSubmit = async () => {
+  if (!formRef.value) return;
+
+  // 先进行基础验证（异步验证器已改为 manual，不会在 validate() 时触发）
+  await formRef.value.validate(async (valid) => {
+    if (!valid) {
+      return;
+    }
+
+    // 再进行重复性校验（使用验证器，验证器内部有缓存机制，避免重复请求）
+    try {
+      // 校验SSP名称（验证器内部会使用缓存，避免重复请求）
+      if (formRef.value) {
+        try {
+          await formRef.value.validateField('ssp_name');
+        } catch (error) {
+          // 验证失败，错误信息已由验证器显示
+          return;
+        }
+      }
+
+      // 校验公司名称（验证器内部会使用缓存，避免重复请求）
+      if (formRef.value) {
+        try {
+          await formRef.value.validateField('company_name');
+        } catch (error) {
+          // 验证失败，错误信息已由验证器显示
+          return;
+        }
+      }
+
+      // 所有验证通过，提交数据
+      submitting.value = true;
+
+      try {
+        const submitData: any = {
+          ssp_name: formData.ssp_name,
+          company_name: formData.company_name,
+          billing_rule: formData.billing_rule,
+          deduction_ratio: Number(formData.deduction_ratio),
+        };
+
+        // 可选字段
+        if (formData.qps_limit !== undefined && formData.qps_limit !== '' && formData.qps_limit !== null) {
+          submitData.qps_limit = Number(formData.qps_limit);
+        }
+        if (formData.timeout_threshold !== undefined && formData.timeout_threshold !== '' && formData.timeout_threshold !== null) {
+          submitData.timeout_threshold = Number(formData.timeout_threshold);
+        }
+
+        if (props.type === 'edit' && props.editData) {
+          // 编辑模式：调用更新接口
+          await updateSsp(props.editData.id, submitData);
+          ElMessage.success('更新SSP成功');
+        } else {
+          // 创建模式：调用创建接口
+          await createSsp(submitData);
+          ElMessage.success('创建SSP成功');
+        }
+
+        emit('success');
+        handleClose();
+      } catch (error: any) {
+        ElMessage.error(error?.message || (isEditMode.value ? '更新SSP失败' : '创建SSP失败'));
+      } finally {
+        submitting.value = false;
+      }
+    } catch (error: any) {
+      // 重复性校验失败，错误信息已显示在表单中
+      console.error('重复性校验失败:', error);
+    }
+  });
+};
+
+// 监听抽屉打开，重置表单
+watch(visible, (newVisible, oldVisible) => {
+  if (newVisible) {
+    // 抽屉打开时，使用 nextTick 确保在 DOM 更新后再重置表单
+    nextTick(() => {
+      resetForm();
+    });
+  } else if (oldVisible && !newVisible) {
+    // 抽屉关闭时，清空表单
+    clearForm();
+  }
+});
+
+// 监听 type 和 editData 变化，更新表单
+watch([() => props.type, () => props.editData], () => {
+  if (visible.value) {
+    // 抽屉打开时，使用 nextTick 确保在 DOM 更新后再重置表单
+    nextTick(() => {
+      resetForm();
+    });
+  }
+}, { deep: true });
+</script>
+
+

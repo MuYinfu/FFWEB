@@ -1,0 +1,178 @@
+import http from '@/utils/http';
+
+// DSP列表项类型
+export interface DspListItem {
+  id: number;
+  dsp_name: string;
+  company_name: string;
+  dsp_id?: string;
+  dsp_key?: string;
+  access_status: number; // 0-接入中 1-测试中 2-已上线 3-已下线
+  updated_time: string;
+  request_url?: string;
+  media_id?: string;
+  auth_params?: string;
+  qps_limit?: number;
+  timeout_threshold?: number;
+  billing_rule?: number;
+  revenue_share_ratio?: number;
+  callback_config?: string;
+  notice_config?: string;
+}
+
+// DSP详情类型
+export interface DspDetail extends DspListItem {
+  created_time: string;
+}
+
+// 获取DSP列表请求参数
+export interface GetDspListRequest {
+  page?: number;
+  page_size?: number;
+  dsp_name?: string;
+  access_status?: number;
+}
+
+// 获取DSP列表响应
+export interface GetDspListResponse {
+  list: DspListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+// 创建DSP请求参数
+export interface CreateDspRequest {
+  dsp_name: string;
+  company_name: string;
+  request_url: string;
+  media_id?: string | null; // 媒体ID（非必填）
+  auth_params?: string | null; // 鉴权参数（非必填）
+  qps_limit?: number | null; // QPS限额，非必填
+  timeout_threshold?: number | null; // 超时阈值（ms），非必填
+  billing_rule: number; // 计费规则：1-最高价计费，2-次高价计费
+  revenue_share_ratio: number; // 分成比例（0-100），必填
+  callback_config?: string; // 回调配置飞书文档地址
+  notice_config?: string; // Notice配置飞书文档地址
+}
+
+// 创建DSP响应
+export interface CreateDspResponse {
+  id: number;
+}
+
+// 更新DSP请求参数
+export interface UpdateDspRequest {
+  id: number;
+  dsp_name?: string;
+  company_name?: string;
+  request_url?: string;
+  media_id?: string | null;
+  auth_params?: string | null;
+  qps_limit?: number | null;
+  timeout_threshold?: number | null;
+  billing_rule?: number;
+  revenue_share_ratio?: number;
+  callback_config?: string;
+  notice_config?: string;
+  access_status?: number;
+}
+
+// 更新DSP响应
+export interface UpdateDspResponse {
+  success: boolean;
+}
+
+// 删除DSP响应
+export interface DeleteDspResponse {
+  success: boolean;
+}
+
+/**
+ * 获取DSP列表
+ * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/list
+ */
+export function getDspList(
+  params: GetDspListRequest = {}
+): Promise<GetDspListResponse> {
+  return http.get<GetDspListResponse>('/ad/v1/dsp/list', { params });
+}
+
+/**
+ * 根据ID获取DSP详情
+ * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/:id
+ */
+export function getDspById(id: number): Promise<DspDetail> {
+  return http.get<DspDetail>(`/ad/v1/dsp/${id}`);
+}
+
+/**
+ * 创建DSP
+ * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/create
+ */
+export function createDsp(
+  data: CreateDspRequest
+): Promise<CreateDspResponse> {
+  return http.post<CreateDspResponse>('/ad/v1/dsp/create', data);
+}
+
+/**
+ * 更新DSP
+ * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/update
+ */
+export function updateDsp(
+  id: number,
+  data: Omit<UpdateDspRequest, 'id'>
+): Promise<UpdateDspResponse> {
+  return http.put<UpdateDspResponse>('/ad/v1/dsp/update', {
+    id,
+    ...data,
+  });
+}
+
+/**
+ * 删除DSP
+ * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/delete
+ */
+export function deleteDsp(id: number): Promise<DeleteDspResponse> {
+  return http.delete<DeleteDspResponse>('/ad/v1/dsp/delete', {
+    data: { id },
+  } as any);
+}
+
+/**
+ * 检查DSP名称是否已存在
+ */
+export function checkDspNameExists(
+  dspName: string,
+  excludeId?: number
+): Promise<{ exists: boolean }> {
+  return http.get<{ exists: boolean }>('/ad/v1/dsp/check-name', {
+    params: { dsp_name: dspName, exclude_id: excludeId },
+  });
+}
+
+/**
+ * 检查DSP公司名称是否已存在
+ */
+export function checkDspCompanyNameExists(
+  companyName: string,
+  excludeId?: number
+): Promise<{ exists: boolean }> {
+  return http.get<{ exists: boolean }>('/ad/v1/dsp/check-company', {
+    params: { company_name: companyName, exclude_id: excludeId },
+  });
+}
+
+/**
+ * 检查请求地址是否已存在
+ */
+export function checkRequestURLExists(
+  requestURL: string,
+  excludeId?: number
+): Promise<{ exists: boolean }> {
+  return http.get<{ exists: boolean }>('/ad/v1/dsp/check-request-url', {
+    params: { request_url: requestURL, exclude_id: excludeId },
+  });
+}
+

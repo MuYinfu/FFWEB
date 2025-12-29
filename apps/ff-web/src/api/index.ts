@@ -26,3 +26,12 @@ export {
 
 // SDK管理相关
 export { getSdkList } from './sdk';
+
+// SSP管理相关
+export {
+  getSspList,
+  getSspById,
+  createSsp,
+  updateSsp,
+  deleteSsp,
+} from './ssp';

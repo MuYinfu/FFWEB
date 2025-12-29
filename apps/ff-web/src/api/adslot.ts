@@ -1,0 +1,281 @@
+import http from '@/utils/http';
+
+// 广告位类型枚举
+export enum AdSlotType {
+  FEED = '信息流',
+  SPLASH = '开屏',
+  INTERSTITIAL = '插屏',
+  BANNER = 'Banner',
+  REWARD_VIDEO = '激励视频',
+}
+
+// OS类型枚举
+export enum OSType {
+  ANDROID = 'android',
+  IOS = 'iOS',
+}
+
+// 状态枚举
+export enum AdSlotStatus {
+  ENABLED = 1, // 启用
+  DISABLED = 0, // 关闭
+}
+
+// 素材类型枚举（已废弃，请使用 constants/materialTypes.ts 中的常量）
+// 保留用于向后兼容
+export enum MaterialType {
+  SINGLE_IMAGE = 'single_image',
+  THREE_IMAGE = 'three_image',
+  VIDEO = 'video',
+  SINGLE_IMAGE_TEXT = 'single_image_text',
+  THREE_IMAGE_TEXT = 'three_image_text',
+  VIDEO_TEXT = 'video_text',
+}
+
+// 广告位列表项类型
+export interface AdSlotListItem {
+  id: number;
+  ad_slot_type: string; // 广告位类型：信息流、开屏、插屏、Banner、激励视频
+  ad_slot_name: string; // 广告位名称
+  ssp_name: string; // SSP名称
+  ssp_id?: number; // SSP ID
+  ad_slot_id: string; // 广告位ID
+  os: string; // OS：android、iOS
+  status: number; // 状态：0-关闭，1-启用
+  updated_time: string; // 修改时间
+  material_types?: string[]; // 素材类型列表
+  image_types?: string[]; // 图片类型列表
+  video_types?: string[]; // 视频类型列表
+  material_sizes?: string[]; // 素材尺寸列表
+  custom_material_sizes?: string; // 自定义素材尺寸
+  video_duration_min?: number; // 视频时长最小值
+  video_duration_max?: number; // 视频时长最大值
+  deduction_ratio?: number; // 扣费比例
+  deduction_time?: string; // 扣费时间
+  interaction_types?: string[]; // 交互类型列表
+  // 广告配置相关字段
+  request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
+  dsp_target_configs?: DspTargetConfig[]; // DSP定向配置列表
+  daily_request_limit?: number; // 接收请求量级（CPM）
+  request_start_time?: string; // 接收请求开始时间
+  request_end_time?: string; // 接收请求结束时间
+  qps_limit?: number; // QPS限额
+  ad_config_status?: number; // 广告配置状态：0-未配置，1-已配置
+}
+
+// 获取广告位列表请求参数
+export interface GetAdSlotListRequest {
+  page?: number;
+  page_size?: number;
+  ad_slot_type?: string; // 广告位类型
+  ad_slot_name?: string; // 广告位名称
+  ssp_name?: string; // SSP名称
+  ad_slot_id?: string; // 广告位ID
+  os?: string; // OS类型
+  status?: number; // 状态：0-关闭，1-启用
+}
+
+// 获取广告位列表响应
+export interface GetAdSlotListResponse {
+  list: AdSlotListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+// DSP定向配置项
+export interface DspTargetConfig {
+  dsp_id?: number; // DSP ID
+  ad_slot_id?: number; // DSP广告位ID
+  traffic_ratio?: number; // 流量占比（1-100）
+  package_names?: string; // 媒体包名定向，英文逗号分隔
+  exclude_package_names?: string; // 媒体包名排除，英文逗号分隔
+}
+
+// SSP素材配置类型（用于组件内部）
+export interface SspMaterialConfig {
+  material_types: string[]; // 素材类型
+  image_types?: string[]; // 图片类型
+  video_types?: string[]; // 视频类型
+  material_sizes: string[]; // 素材尺寸
+  custom_material_sizes?: string; // 自定义尺寸
+  video_duration_min?: number | null; // 视频时长最小值（1-30秒）
+  video_duration_max?: number | null; // 视频时长最大值（1-30秒）
+}
+
+// 创建广告位请求参数
+export interface CreateAdSlotRequest {
+  ad_slot_type: string; // 广告位类型：信息流、banner、开屏、插屏、激励视频
+  ad_slot_name: string; // 广告位名称
+  ssp_id: number; // SSP ID
+  os: string; // OS类型：android、iOS
+  material_types?: string[]; // 素材类型列表
+  image_types?: string[]; // 图片类型：JPG、PNG、GIF、JPEG
+  video_types?: string[]; // 视频类型：MP4、MOV、AVI、MKV
+  material_sizes?: string[]; // 素材尺寸列表（预定义尺寸）
+  custom_material_sizes?: string; // 自定义素材尺寸，格式：宽:高,宽:高
+  video_duration_min?: number; // 视频时长最小值（1-30秒）
+  video_duration_max?: number; // 视频时长最大值（1-30秒）
+  qps_limit?: number; // QPS限额，非必填
+  deduction_ratio: number; // 扣费比例（0-100），必填
+  deduction_time: string; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
+  interaction_types: string[]; // 交互类型列表
+  status: number; // 状态：0-关闭，1-启用
+  // 启用状态下的配置
+  ssp_template_ids?: string; // SSP模版ID，英文逗号分隔
+  request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
+  dsp_target_configs?: DspTargetConfig[]; // DSP定向配置列表（当request_dsp_type为1时）
+  daily_request_limit?: number; // 接收请求量级（CPM），必填
+  request_start_time?: string; // 接收请求开始时间，格式：YYYY-MM-DD HH:mm:ss
+  request_end_time?: string; // 接收请求结束时间，格式：YYYY-MM-DD HH:mm:ss，非必填
+}
+
+// 创建广告位响应
+export interface CreateAdSlotResponse {
+  id: number;
+  ad_slot_id: string; // 系统自动生成的广告位ID
+}
+
+// 更新广告位请求参数
+export interface UpdateAdSlotRequest {
+  id: number;
+  ad_slot_name?: string;
+  os?: string;
+  material_types?: string[];
+  image_types?: string[]; // 图片类型：JPG、PNG、GIF、JPEG
+  video_types?: string[]; // 视频类型：MP4、MOV、AVI、MKV
+  material_sizes?: string[]; // 素材尺寸列表（预定义尺寸）
+  custom_material_sizes?: string; // 自定义素材尺寸，格式：宽:高,宽:高
+  video_duration_min?: number; // 视频时长最小值（1-30秒）
+  video_duration_max?: number; // 视频时长最大值（1-30秒）
+  deduction_ratio?: number; // 扣费比例（0-100）
+  deduction_time?: string; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
+  interaction_types?: string[]; // 交互类型列表
+  // 广告配置相关字段
+  request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
+  dsp_target_configs?: DspTargetConfig[]; // DSP定向配置列表（当request_dsp_type为1时）
+  daily_request_limit?: number; // 接收请求量级（CPM），必填
+  request_start_time?: string; // 接收请求开始时间，格式：YYYY-MM-DD HH:mm:ss
+  request_end_time?: string; // 接收请求结束时间，格式：YYYY-MM-DD HH:mm:ss，非必填
+  qps_limit?: number; // QPS限额，非必填
+}
+
+// 更新广告位状态请求参数
+export interface UpdateAdSlotStatusRequest {
+  id: number;
+  status: number; // 0-关闭，1-启用
+}
+
+// 更新广告位状态响应
+export interface UpdateAdSlotStatusResponse {
+  success: boolean;
+}
+
+/**
+ * 获取广告位列表
+ */
+export function getAdSlotList(
+  params: GetAdSlotListRequest = {}
+): Promise<GetAdSlotListResponse> {
+  return http.get<GetAdSlotListResponse>('/ad/v1/ssp/adslot/list', { params });
+}
+
+/**
+ * 创建广告位
+ */
+export function createAdSlot(
+  data: CreateAdSlotRequest
+): Promise<CreateAdSlotResponse> {
+  return http.post<CreateAdSlotResponse>('/ad/v1/ssp/adslot/create', data);
+}
+
+/**
+ * 更新广告位
+ */
+export function updateAdSlot(
+  id: number,
+  data: Omit<UpdateAdSlotRequest, 'id'>
+): Promise<{ success: boolean }> {
+  return http.put<{ success: boolean }>('/ad/v1/ssp/adslot/update', {
+    id,
+    ...data,
+  });
+}
+
+/**
+ * 更新广告位状态
+ */
+export function updateAdSlotStatus(
+  id: number,
+  status: number
+): Promise<UpdateAdSlotStatusResponse> {
+  return http.put<UpdateAdSlotStatusResponse>('/ad/v1/ssp/adslot/update-status', {
+    id,
+    status,
+  });
+}
+
+/**
+ * 根据ID获取广告位详情
+ */
+export function getAdSlotById(id: number): Promise<AdSlotListItem> {
+  return http.get<AdSlotListItem>(`/ad/v1/ssp/adslot/${id}`);
+}
+
+// DSP列表项类型
+export interface DspListItem {
+  id: number;
+  dsp_name: string;
+  ad_slots?: DspAdSlotItem[]; // DSP对应的广告位列表
+}
+
+// DSP广告位项类型
+export interface DspAdSlotItem {
+  id: number;
+  ad_slot_name: string;
+  ad_slot_type: string; // 广告位类型
+}
+
+// 获取DSP列表请求参数
+export interface GetDspListRequest {
+}
+
+// 获取DSP列表响应
+export interface GetDspListResponse {
+  list: DspListItem[];
+}
+
+/**
+ * 获取DSP列表（包含对应广告位）
+ * 注意：此API可能需要后端实现
+ */
+export function getDspList(
+  params: GetDspListRequest = {}
+): Promise<GetDspListResponse> {
+  return http.get<GetDspListResponse>('/ad/v1/dsp/list', { params });
+}
+
+/**
+ * 检查SSP的QPS限额
+ * 检查同一SSP下所有广告位配置的QPS限额累加值是否超过SSP总QPS限额
+ */
+export interface CheckQpsLimitRequest {
+  ssp_id: number;
+  qps_limit?: number; // 当前广告位的QPS限额
+  exclude_adslot_id?: number; // 排除的广告位ID（编辑时使用）
+}
+
+export interface CheckQpsLimitResponse {
+  valid: boolean; // 是否有效（未超过上限）
+  total_qps: number; // 当前所有广告位的QPS总和
+  ssp_qps_limit?: number; // SSP总QPS限额
+  remaining_qps?: number; // 剩余QPS数量
+  message?: string; // 错误信息（如果超过上限）
+}
+
+export function checkQpsLimit(
+  data: CheckQpsLimitRequest
+): Promise<CheckQpsLimitResponse> {
+  return http.post<CheckQpsLimitResponse>('/ad/v1/ssp/adslot/check-qps', data);
+}
+
