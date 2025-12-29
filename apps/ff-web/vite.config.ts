@@ -95,9 +95,14 @@ export default defineConfig(({ mode }) => ({
         },
       },
       '/ad/v1': {
-        target: 'http://123.56.48.197:8089/',
+        target: 'http://localhost:8089',
         changeOrigin: true,
         secure: false,
+        configure: (proxy, _options) => {
+          proxy.on('error', (err, _req, _res) => {
+            console.error('Proxy error for /ad/v1:', err);
+          });
+        },
       },
     },
   },

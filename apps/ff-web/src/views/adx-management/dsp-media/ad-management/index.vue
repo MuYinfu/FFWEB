@@ -1,36 +1,408 @@
 <template>
   <div class="adx-page">
-    <div class="page-header">
-      <h2 class="page-title">DSP广告管理</h2>
-      <p class="page-desc">配置与管理 DSP 广告。</p>
+    <!-- 搜索和筛选区域 -->
+    <div class="filter-area">
+      <div class="filter-controls">
+        <el-select
+          v-model="searchForm.ad_slot_type"
+          placeholder="广告位：请选择广告位"
+          class="filter-select"
+          clearable
+        >
+          <el-option
+            v-for="type in AD_SLOT_TYPES"
+            :key="type.value"
+            :label="type.name"
+            :value="type.value"
+          />
+        </el-select>
+        <el-input
+          v-model="searchForm.ad_slot_name"
+          placeholder="广告位名称：请输入广告位名称"
+          class="filter-input"
+          clearable
+          @keyup.enter="handleSearch"
+        />
+        <el-input
+          v-model="searchForm.dsp_name"
+          placeholder="DSP：请输入DSP名称"
+          class="filter-input"
+          clearable
+          @keyup.enter="handleSearch"
+        />
+        <el-input
+          v-model="searchForm.ad_slot_id"
+          placeholder="广告位ID：请输入广告位ID"
+          class="filter-input"
+          clearable
+          @keyup.enter="handleSearch"
+        />
+        <el-select
+          v-model="searchForm.os"
+          placeholder="OS：请选择OS"
+          class="filter-select"
+          clearable
+        >
+          <el-option label="android" value="android" />
+          <el-option label="iOS" value="iOS" />
+        </el-select>
+        <el-select
+          v-model="searchForm.status"
+          placeholder="状态：请选择配置状态"
+          class="filter-select"
+          clearable
+        >
+          <el-option label="启用" :value="1" />
+          <el-option label="关闭" :value="0" />
+        </el-select>
+      </div>
+      <div class="filter-actions">
+        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <el-button @click="handleReset">重置</el-button>
+      </div>
     </div>
-    <div class="page-content">此页面内容待接入后端数据与表单。</div>
+
+    <!-- 创建按钮 -->
+    <div class="create-button">
+      <el-button type="primary" @click="handleCreateAdslot">新建广告位</el-button>
+    </div>
+
+    <!-- 表格区域 -->
+    <div class="table-section">
+      <el-table
+        v-loading="loading"
+        :data="adslotList"
+        class="adslot-table"
+        style="width: 100%"
+        border
+      >
+        <el-table-column label="广告位" min-width="100" align="center">
+          <template #default="{ row }">
+            {{ getAdSlotTypeName(row.ad_slot_type) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
+        <el-table-column label="素材类型" min-width="150" align="center">
+          <template #default="{ row }">
+            <span>{{ row.material_types?.map((type: string) => getMaterialTypeName(type)).join('、') || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="dsp_name" label="DSP名称" min-width="120" align="center" />
+        <el-table-column prop="ad_slot_id" label="广告位ID" min-width="120" align="center" />
+        <el-table-column prop="os" label="OS" min-width="80" align="center" />
+        <el-table-column label="状态" min-width="120" align="center">
+          <template #default="{ row }">
+            <el-switch
+              v-model="row.status"
+              :active-value="1"
+              :inactive-value="0"
+              :disabled="row?.ad_config_status !== 1"
+              @change="(val: number) => handleStatusChange(row, val as number)"
+            />
+            <span class="status-text">{{ row.status === 1 ? '启用' : '关闭' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
+        <el-table-column label="操作" width="200" fixed="right" align="center">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="handleManage(row)">
+              管理
+            </el-button>
+            <el-button link type="primary" size="small" @click="handleAdConfig(row)">
+              广告配置
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <!-- 分页区域 -->
+    <div class="pagination-section">
+      <el-pagination
+        v-model:current-page="pagination.page"
+        v-model:page-size="pagination.page_size"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="prev, pager, next, sizes, total"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+
+    <!-- 新建/编辑广告位抽屉 -->
+    <CreateAdSlotDrawer
+      v-model="createDrawerVisible"
+      :type="editData ? 'edit' : 'create'"
+      :edit-data="editData"
+      @success="handleCreateSuccess"
+    />
+
+    <!-- 广告配置抽屉 -->
+    <AdConfigDrawer
+      v-model="adConfigDrawerVisible"
+      :adslot-id="currentAdslotId"
+      @success="handleAdConfigSuccess"
+    />
   </div>
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import CreateAdSlotDrawer from './components/CreateAdSlotDrawer.vue';
+import AdConfigDrawer from './components/AdConfigDrawer.vue';
+import {
+  getDspAdslotList,
+  updateDspAdslotStatus,
+  type DspAdslotListItem,
+  type GetDspAdslotListRequest,
+} from '@/api/dsp-adslot';
+import { AD_SLOT_TYPES, getAdSlotTypeName } from '@/constants/adSlotTypes';
+import { getMaterialTypeName } from '@/constants/materialTypes';
+
+// 加载状态
+const loading = ref(false);
+
+// 搜索表单
+const searchForm = reactive<{
+  ad_slot_type: string;
+  ad_slot_name: string;
+  dsp_name: string;
+  ad_slot_id: string;
+  os: string;
+  status: number | undefined;
+}>({
+  ad_slot_type: '',
+  ad_slot_name: '',
+  dsp_name: '',
+  ad_slot_id: '',
+  os: '',
+  status: undefined,
+});
+
+// 广告位列表数据
+const adslotList = ref<DspAdslotListItem[]>([]);
+
+// 分页信息
+const pagination = reactive({
+  page: 1,
+  page_size: 10,
+  total: 0,
+});
+
+// 创建/编辑抽屉显示状态
+const createDrawerVisible = ref(false);
+const editData = ref<DspAdslotListItem | null>(null);
+
+// 广告配置抽屉显示状态
+const adConfigDrawerVisible = ref(false);
+const currentAdslotId = ref<number | null>(null);
+
+// 获取广告位列表
+const fetchAdslotList = async () => {
+  try {
+    loading.value = true;
+
+    const params: GetDspAdslotListRequest = {
+      page: pagination.page,
+      page_size: pagination.page_size,
+    };
+
+    if (searchForm.ad_slot_type) {
+      params.ad_slot_type = searchForm.ad_slot_type;
+    }
+    if (searchForm.ad_slot_name) {
+      params.ad_slot_name = searchForm.ad_slot_name;
+    }
+    if (searchForm.dsp_name) {
+      params.dsp_name = searchForm.dsp_name;
+    }
+    if (searchForm.ad_slot_id) {
+      params.ad_slot_id = searchForm.ad_slot_id;
+    }
+    if (searchForm.os) {
+      params.os = searchForm.os;
+    }
+    if (searchForm.status !== undefined) {
+      params.status = searchForm.status;
+    }
+
+    const response = await getDspAdslotList(params);
+    adslotList.value = response.list;
+    pagination.total = response.total;
+  } catch (error: any) {
+    console.error('获取广告位列表失败:', error);
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 搜索
+const handleSearch = () => {
+  pagination.page = 1;
+  fetchAdslotList();
+};
+
+// 重置
+const handleReset = () => {
+  searchForm.ad_slot_type = '';
+  searchForm.ad_slot_name = '';
+  searchForm.dsp_name = '';
+  searchForm.ad_slot_id = '';
+  searchForm.os = '';
+  searchForm.status = undefined;
+  pagination.page = 1;
+  fetchAdslotList();
+};
+
+// 创建广告位
+const handleCreateAdslot = () => {
+  editData.value = null;
+  createDrawerVisible.value = true;
+};
+
+// 创建成功回调
+const handleCreateSuccess = () => {
+  fetchAdslotList();
+};
+
+// 状态变更
+const handleStatusChange = async (row: DspAdslotListItem, newStatus: number) => {
+  // 所以需要根据新值计算旧值
+  const oldStatus = newStatus === 1 ? 0 : 1;
+  
+  // 如果状态相同，直接返回（理论上不会发生，但保留检查）
+  if (row.status === newStatus && row.status === oldStatus) {
+    return;
+  }
+  // 获取状态名称
+  const statusNameMap: Record<number, string> = {
+    1: '启用',
+    0: '关闭',
+  };
+  const oldStatusName = statusNameMap[oldStatus] || '未知';
+  const newStatusName = statusNameMap[newStatus] || '未知';
+  
+  let confirmMessage = '';
+  if (oldStatusName === '关闭' && newStatusName === '启用') {
+    confirmMessage = `广告位接入状态从 ${oldStatusName} 变更为 ${newStatusName}，开启后，将请求DSP的对应广告展现内容以及交互内容，错误配置将影响线上广告填充，确认切换？`;
+  } else if (oldStatusName === '启用' && newStatusName === '关闭') {
+    confirmMessage = `广告位接入状态从 ${oldStatusName} 变更为 ${newStatusName}，关闭后，将不再请求DSP的对应广告展现内容以及交互内容，请关注后续余量请求，确认切换？`;
+  } else {
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(confirmMessage, '状态变更', {
+      confirmButtonText: '确认',
+      cancelButtonText: '取消',
+      type: 'warning',
+    });
+
+    await updateDspAdslotStatus(row.id, newStatus);
+    ElMessage.success('状态更新成功');
+    row.status = newStatus;
+  } catch (error: any) {
+    if (error === 'cancel') {
+      // 用户取消，恢复原状态
+      row.status = row.status === 1 ? 0 : 1;
+      return;
+    }
+    console.error('更新状态失败:', error);
+    // 恢复原状态
+    row.status = row.status === 1 ? 0 : 1;
+  }
+};
+
+// 广告配置
+const handleAdConfig = (row: DspAdslotListItem) => {
+  currentAdslotId.value = row.id;
+  adConfigDrawerVisible.value = true;
+};
+
+// 广告配置成功回调
+const handleAdConfigSuccess = () => {
+  fetchAdslotList();
+};
+
+// 管理
+const handleManage = (row: DspAdslotListItem) => {
+  editData.value = row;
+  createDrawerVisible.value = true;
+};
+
+// 分页大小变更
+const handleSizeChange = (size: number) => {
+  pagination.page_size = size;
+  pagination.page = 1;
+  fetchAdslotList();
+};
+
+// 当前页变更
+const handleCurrentChange = (page: number) => {
+  pagination.page = page;
+  fetchAdslotList();
+};
+
+// 初始化
+onMounted(() => {
+  fetchAdslotList();
+});
+</script>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
+
 .adx-page {
-  padding: $spacing-xl;
   background: $bg-white;
   border-radius: $border-radius-xs;
 }
-.page-header {
-  margin-bottom: $spacing-xl;
-  .page-title {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    color: $text-dark;
+
+.filter-area {
+  padding: $spacing-xl;
+  border-bottom: 1px solid #ebeef5;
+  .filter-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-medium;
+    margin-bottom: $spacing-medium;
+    .filter-input {
+      flex: 1;
+      min-width: 200px;
+      max-width: 300px;
+    }
+    .filter-select {
+      flex: 1;
+      min-width: 200px;
+      max-width: 300px;
+    }
   }
-  .page-desc {
-    margin: $spacing-tiny 0 0;
-    color: $text-medium;
-    font-size: 14px;
+  .filter-actions {
+    display: flex;
+    gap: $spacing-medium;
+    justify-content: flex-end;
   }
 }
-</style>
 
+.create-button {
+  padding: $spacing-xl;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.table-section {
+  padding: $spacing-xl;
+  .adslot-table {
+    .status-text {
+      margin-left: $spacing-xs;
+      font-size: 14px;
+    }
+  }
+}
+
+.pagination-section {
+  padding: $spacing-xl;
+  display: flex;
+  justify-content: center;
+}
+</style>
