@@ -9,7 +9,7 @@
 <script setup lang="ts">
 const VIDEO_TYPES = ['MP4', 'MOV', 'AVI', 'MKV'] as const;
 
-const props = defineProps<{
+defineProps<{
   modelValue?: string[];
 }>();
 

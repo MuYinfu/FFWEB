@@ -156,13 +156,20 @@ if [[ "$USE_SSH_KEY" == "1" ]]; then
   echo "使用 SSH 密钥非交互式部署: key=$SSH_KEY"
   ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "mkdir -p '$REMOTE_DIR'"
   if [[ "$UPLOAD_ONLY" == "1" ]]; then
+    # 检查本地和远程是否都有 rsync
+    REMOTE_HAS_RSYNC=0
     if command -v rsync >/dev/null 2>&1; then
+      if ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "command -v rsync >/dev/null 2>&1" 2>/dev/null; then
+        REMOTE_HAS_RSYNC=1
+      fi
+    fi
+    if [[ "$REMOTE_HAS_RSYNC" == "1" ]]; then
       echo "上传模式：rsync（无删除）"
       rsync -avz --progress \
         -e "ssh $SSH_COMMON_OPTS -i $SSH_KEY -o PreferredAuthentications=publickey" \
         "$DIST_DIR"/ "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
     else
-      echo "上传模式：scp（无删除）"
+      echo "上传模式：scp（无删除，远程服务器未安装 rsync）"
       scp $SSH_COMMON_OPTS -i "$SSH_KEY" -r "$DIST_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
     fi
   else
@@ -183,13 +190,20 @@ elif command -v sshpass >/dev/null 2>&1; then
   echo "使用 sshpass 执行非交互式部署"
   sshpass -p "$SERVER_PASS" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$SERVER_USER@$SERVER_HOST" "mkdir -p '$REMOTE_DIR'"
   if [[ "$UPLOAD_ONLY" == "1" ]]; then
+    # 检查本地和远程是否都有 rsync
+    REMOTE_HAS_RSYNC=0
     if command -v rsync >/dev/null 2>&1; then
+      if sshpass -p "$SERVER_PASS" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$SERVER_USER@$SERVER_HOST" "command -v rsync >/dev/null 2>&1" 2>/dev/null; then
+        REMOTE_HAS_RSYNC=1
+      fi
+    fi
+    if [[ "$REMOTE_HAS_RSYNC" == "1" ]]; then
       echo "上传模式：rsync（无删除）"
       sshpass -p "$SERVER_PASS" rsync -avz --progress \
         -e "ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password" \
         "$DIST_DIR"/ "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
     else
-      echo "上传模式：scp（无删除）"
+      echo "上传模式：scp（无删除，远程服务器未安装 rsync）"
       sshpass -p "$SERVER_PASS" scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password -r "$DIST_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
     fi
   else
