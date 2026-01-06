@@ -9,7 +9,7 @@
 <script setup lang="ts">
 const IMAGE_TYPES = ['JPG', 'PNG', 'GIF', 'JPEG'] as const;
 
-const props = defineProps<{
+defineProps<{
   modelValue?: string[];
 }>();
 
