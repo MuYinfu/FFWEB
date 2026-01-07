@@ -5,7 +5,7 @@ import AutoImport from 'unplugin-auto-import/vite';
 import Components from 'unplugin-vue-components/vite';
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
 export default defineConfig(({ mode }) => ({
-  base: mode === 'production' ? '/ff-web/' : '/',
+  base: mode === 'production' || mode === 'test' ? '/ff-web/' : '/',
   plugins: [
     vue(),
     AutoImport({

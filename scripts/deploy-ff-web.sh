@@ -81,7 +81,7 @@ else
   SERVER_PASS="${SERVER_PASS:-$TEST_PASS}"
   REMOTE_DIR="${REMOTE_DIR:-$TEST_DIR}"
   ENV_NAME="test"
-  BUILD_MODE="production"
+  BUILD_MODE="test"
 
   # 仅允许 test 分支进行测试环境部署/打包
   get_current_branch() {
@@ -114,7 +114,11 @@ echo "[1/4] 构建 ff-web (env: ${ENV_NAME}, mode: ${BUILD_MODE})"
 cd "$PROJECT_ROOT"
 BUILD_TS="$(date "+%Y%m%d%H%M%S")"
 DEPLOY_TAG="${DEPLOY_TAG:-$BUILD_TS}"
-pnpm --filter ./apps/ff-web build:prod
+if [[ "$ENV_NAME" == "test" ]]; then
+  pnpm --filter ./apps/ff-web build:test
+else
+  pnpm --filter ./apps/ff-web build:prod
+fi
 
 echo "[2/4] 检查构建输出目录: $DIST_DIR"
 if [[ ! -d "$DIST_DIR" ]]; then

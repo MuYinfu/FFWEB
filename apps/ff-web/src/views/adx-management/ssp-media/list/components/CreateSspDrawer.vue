@@ -35,7 +35,7 @@
         <el-input
           v-model="formData.qps_limit"
           placeholder="请输入SSP的QPS限额"
-          :maxlength="30"
+          :maxlength="6"
           clearable
           @input="handleQpsInput"
         >
@@ -47,7 +47,7 @@
         <el-input
           v-model="formData.timeout_threshold"
           placeholder="请输入SSP的超时阈值"
-          :maxlength="10"
+          :maxlength="4"
           clearable
           @input="handleTimeoutInput"
         >
@@ -165,15 +165,15 @@ const validatePositiveInteger = (_rule: any, value: any, callback: any) => {
   }
 };
 
-// 自定义验证器：扣费比例（0-100的正整数）
+// 自定义验证器：扣费比例（0-20的正整数）
 const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
   if (value === '' || value === undefined || value === null) {
     callback(new Error('请输入扣费比例'));
     return;
   }
   const numValue = Number(value);
-  if (isNaN(numValue) || numValue < 0 || numValue > 100 || !Number.isInteger(numValue)) {
-    callback(new Error('请输入0-100之间的整数'));
+  if (isNaN(numValue) || numValue < 0 || numValue > 20 || !Number.isInteger(numValue)) {
+    callback(new Error('请输入0-20之间的整数'));
   } else {
     callback();
   }
@@ -342,16 +342,16 @@ const handleTimeoutInput = (value: string) => {
   }
 };
 
-// 处理扣费比例输入（只允许0-100的整数）
+// 处理扣费比例输入（只允许0-20的整数）
 const handleDeductionInput = (value: string) => {
   // 移除非数字字符
   const numericValue = value.replace(/[^\d]/g, '');
   if (numericValue !== value) {
     formData.deduction_ratio = numericValue || undefined;
   }
-  // 限制最大值100
-  if (numericValue && Number(numericValue) > 100) {
-    formData.deduction_ratio = '100';
+  // 限制最大值20
+  if (numericValue && Number(numericValue) > 20) {
+    formData.deduction_ratio = '20';
   }
 };
 

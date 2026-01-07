@@ -504,13 +504,13 @@ const handleDailyRequestLimitInput = (value: number | null) => {
   }
 };
 
-// QPS限额输入处理（限制最大值为30位数字）
+// QPS限额输入处理（限制最大值为6位数字）
 const handleQpsLimitInput = (value: number | null) => {
-  if (value !== null && value.toString().length > 30) {
-    // 如果超过30位，截取前30位
-    const maxValue = parseInt(value.toString().substring(0, 30));
+  if (value !== null && value.toString().length > 6) {
+    // 如果超过6位，截取前6位
+    const maxValue = parseInt(value.toString().substring(0, 6));
     formData.qps_limit = maxValue;
-    ElMessage.warning('QPS限额最多支持30个字符');
+    ElMessage.warning('QPS限额最多支持6个字符');
   }
 };
 
