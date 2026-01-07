@@ -107,7 +107,7 @@
           <el-input
             v-model="formData.qps_limit"
             placeholder="请输入QPS限额"
-            :maxlength="30"
+            :maxlength="6"
             @input="handleQpsLimitInput"
             @blur="handleQpsLimitBlur"
           />
@@ -264,8 +264,8 @@ const rules: FormRules = {
           callback(new Error('QPS限额必须是大于0的正整数'));
           return;
         }
-        if (value.length > 30) {
-          callback(new Error('QPS限额最多30个字符'));
+        if (value.length > 6) {
+          callback(new Error('QPS限额最多6个字符'));
           return;
         }
         callback();
@@ -325,9 +325,9 @@ const handleExposureLimitInput = (value: number | null) => {
 const handleQpsLimitInput = (value: string) => {
   // 只允许数字
   formData.qps_limit = value.replace(/[^\d]/g, '');
-  if (formData.qps_limit.length > 30) {
-    formData.qps_limit = formData.qps_limit.substring(0, 30);
-    ElMessage.warning('QPS限额最多支持30个字符');
+  if (formData.qps_limit.length > 6) {
+    formData.qps_limit = formData.qps_limit.substring(0, 6);
+    ElMessage.warning('QPS限额最多支持6个字符');
   }
   // 清除错误提示，等待失焦时重新验证
   qpsLimitError.value = '';
