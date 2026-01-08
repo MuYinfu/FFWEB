@@ -1,6 +1,7 @@
 import { ref, watch, nextTick } from 'vue';
 import type { MaterialConfig } from '@/api/dsp-adslot';
 import { IMAGE_MATERIAL_TYPE_VALUES, VIDEO_MATERIAL_TYPE_VALUES } from '@/constants/materialTypes';
+import { useAdSlotConfig } from './useAdSlotConfig';
 
 /**
  * 创建默认的素材配置
@@ -54,11 +55,83 @@ export function useMaterialConfig(
   };
 
   /**
+   * 处理后端数据：将不在预定义选项中的尺寸提取到 custom_sizes
+   */
+  const processBackendData = (val: MaterialConfig): MaterialConfig => {
+    const config = { ...val };
+    const adSlotConfig = useAdSlotConfig(props.adSlotType);
+    
+    // 判断是否有图片类型的素材
+    const hasImage = config.material_types?.some((t: string) =>
+      IMAGE_MATERIAL_TYPE_VALUES.includes(t as any)
+    );
+    // 判断是否有视频类型的素材
+    const hasVideo = config.material_types?.some((t: string) =>
+      VIDEO_MATERIAL_TYPE_VALUES.includes(t as any)
+    );
+    
+    // 收集所有预定义尺寸选项（图片和视频的合并）
+    const allPredefinedSizes: string[] = [];
+    if (hasImage && adSlotConfig.imageSizes) {
+      adSlotConfig.imageSizes.forEach(size => {
+        if (size !== '其他' && !allPredefinedSizes.includes(size)) {
+          allPredefinedSizes.push(size);
+        }
+      });
+    }
+    if (hasVideo && adSlotConfig.videoSizes) {
+      adSlotConfig.videoSizes.forEach(size => {
+        if (!allPredefinedSizes.includes(size)) {
+          allPredefinedSizes.push(size);
+        }
+      });
+    }
+    
+    // 检查 material_sizes 中是否有不在预定义选项中的尺寸
+    if (config.material_sizes && config.material_sizes.length > 0) {
+      const customSizes: string[] = [];
+      const standardSizes: string[] = [];
+      
+      config.material_sizes.forEach((size: string) => {
+        if (size === '其他') {
+          // 保留'其他'选项
+          standardSizes.push(size);
+        } else if (allPredefinedSizes.length > 0 && allPredefinedSizes.includes(size)) {
+          // 在预定义选项中的尺寸
+          standardSizes.push(size);
+        } else {
+          // 不在预定义选项中的尺寸，提取到 custom_sizes
+          customSizes.push(size);
+        }
+      });
+      
+      // 如果有自定义尺寸，需要确保选中'其他'，并将这些尺寸放入 custom_sizes
+      if (customSizes.length > 0) {
+        if (!standardSizes.includes('其他')) {
+          standardSizes.push('其他');
+        }
+        config.custom_sizes = customSizes.join(',');
+      } else if (!standardSizes.includes('其他')) {
+        // 如果没有自定义尺寸且不包含'其他'，清空 custom_sizes
+        config.custom_sizes = '';
+      }
+      // 如果 standardSizes 包含'其他'但没有从 material_sizes 中提取到自定义尺寸，
+      // 保留后端返回的 config.custom_sizes（如果有的话）
+      
+      config.material_sizes = standardSizes;
+    }
+    
+    return config;
+  };
+
+  /**
    * 更新配置
    */
   const updateConfig = (val: MaterialConfig) => {
     isInternalUpdate = true;
-    localConfig.value = { ...val };
+    // 处理后端数据，将不在预定义选项中的尺寸提取到 custom_sizes
+    const processedConfig = processBackendData(val);
+    localConfig.value = processedConfig;
     nextTick(() => {
       isInternalUpdate = false;
     });
@@ -179,11 +252,31 @@ export function useMaterialConfig(
       return;
     }
 
-    // 验证格式：数字:数字,数字:数字
-    const regex = /^(\d+:\d+)(,\d+:\d+)*$/;
-    if (!regex.test(localConfig.value.custom_sizes)) {
-      customSizeError.value = '请按照规范输入正确的素材尺寸';
-      return;
+    const value = localConfig.value.custom_sizes.trim();
+    
+    // 如果是 banner 类型，支持两种格式：宽:高 或 宽*高dp/pt
+    if (props.adSlotType === 'banner') {
+      // 格式1: 宽:高（例如 300:150）
+      const format1Regex = /^\d+:\d+$/;
+      // 格式2: 宽*高dp 或 宽*高pt（例如 300*150dp 或 300*150pt）
+      const format2Regex = /^\d+\*\d+(dp|pt)$/;
+      
+      // 用逗号分割，验证每个尺寸
+      const sizes = value.split(',').map(s => s.trim()).filter(s => s);
+      
+      for (const size of sizes) {
+        if (!format1Regex.test(size) && !format2Regex.test(size)) {
+          customSizeError.value = '请按照规范输入正确的素材尺寸，格式为宽:高 或 宽*高dp/pt';
+          return;
+        }
+      }
+    } else {
+      // 非 banner 类型，只支持 宽:高 格式
+      const regex = /^(\d+:\d+)(,\d+:\d+)*$/;
+      if (!regex.test(value)) {
+        customSizeError.value = '请按照规范输入正确的素材尺寸';
+        return;
+      }
     }
 
     customSizeError.value = '';
