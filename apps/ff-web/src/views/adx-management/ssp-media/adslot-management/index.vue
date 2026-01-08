@@ -67,10 +67,10 @@
             <el-option label="关闭" :value="0" />
           </el-select>
         </div>
-        <!-- 重置 -->
-        <el-button type="primary" @click="handleReset">重置</el-button>
         <!-- 查询 -->
         <el-button type="primary" @click="handleSearch">查询</el-button>
+        <!-- 重置 -->
+        <el-button @click="handleReset">重置</el-button>
       </div>
     </div>
 

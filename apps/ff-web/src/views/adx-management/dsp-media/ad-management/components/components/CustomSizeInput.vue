@@ -2,7 +2,7 @@
   <div class="custom-size-input">
     <el-input
       :model-value="modelValue"
-      placeholder="请输入素材尺寸，格式为宽:高，多尺寸用英文逗号分隔"
+      :placeholder="placeholder"
       class="custom-size-input__field"
       @update:model-value="handleChange"
       @blur="handleValidate"
@@ -12,15 +12,26 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue';
+
+const props = defineProps<{
   modelValue?: string;
   error?: string;
+  adSlotType?: string;
 }>();
 
 const emit = defineEmits<{
   'update:modelValue': [value: string];
   validate: [];
 }>();
+
+// 根据广告位类型设置占位符
+const placeholder = computed(() => {
+  if (props.adSlotType === 'banner') {
+    return '请输入素材尺寸，格式为宽:高 或 宽*高dp/pt，多尺寸用英文逗号分隔';
+  }
+  return '请输入素材尺寸，格式为宽:高，多尺寸用英文逗号分隔';
+});
 
 const handleChange = (value: string) => {
   emit('update:modelValue', value);

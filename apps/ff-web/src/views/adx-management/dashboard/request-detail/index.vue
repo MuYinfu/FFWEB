@@ -79,8 +79,10 @@
           <el-option label="iOS" value="ios" />
           <el-option label="Android" value="android" />
         </el-select>
-        <el-button type="primary" @click="handleSearch">搜索</el-button>
-        <el-button @click="handleReset">重置</el-button>
+        <div class="button-group">
+          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </div>
       </div>
     </div>
 
@@ -253,7 +255,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
+import {
+  getMidList,
+  getImpList,
+  getCidList,
+  getAdidList,
+} from '@/api/adx-dashboard';
 
 interface RequestDetailRow {
   date: string; // 格式：YYYYMMDD
@@ -354,52 +362,77 @@ const loading = ref(false);
 const currentPage = ref(1);
 const pageSize = ref(10);
 
-const mediaOptions = ref([
-  { label: '媒体A', value: 'mediaA' },
-  { label: '媒体B', value: 'mediaB' },
-]);
-const mediaSlotMap: Record<string, Array<{ label: string; value: string }>> = {
-  mediaA: [
-    { label: '广告位A1', value: 'slotA1' },
-    { label: '广告位A2', value: 'slotA2' },
-  ],
-  mediaB: [
-    { label: '广告位B1', value: 'slotB1' },
-    { label: '广告位B2', value: 'slotB2' },
-  ],
-};
-const mediaSlotOptions = computed(() => {
-  if (!media.value) return [];
-  return mediaSlotMap[media.value] || [];
-});
+const mediaOptions = ref<Array<{ label: string; value: string }>>([]);
+const mediaSlotOptions = ref<Array<{ label: string; value: string }>>([]);
 
-const advertiserOptions = ref([
-  { label: '广告主X', value: 'advX' },
-  { label: '广告主Y', value: 'advY' },
-]);
-const advertiserSlotMap: Record<
-  string,
-  Array<{ label: string; value: string }>
-> = {
-  advX: [
-    { label: '广告位X1', value: 'advSlotX1' },
-    { label: '广告位X2', value: 'advSlotX2' },
-  ],
-  advY: [
-    { label: '广告位Y1', value: 'advSlotY1' },
-    { label: '广告位Y2', value: 'advSlotY2' },
-  ],
-};
-const advertiserSlotOptions = computed(() => {
-  if (!advertiser.value) return [];
-  return advertiserSlotMap[advertiser.value] || [];
-});
+const advertiserOptions = ref<Array<{ label: string; value: string }>>([]);
+const advertiserSlotOptions = ref<Array<{ label: string; value: string }>>([]);
 
-watch(media, () => {
+// 监听 media 变化，获取对应的媒体广告位列表
+watch(media, async (newMedia) => {
   mediaSlot.value = null;
+  mediaSlotOptions.value = [];
+  if (newMedia) {
+    try {
+      const response = await getImpList(newMedia);
+      if (response?.data) {
+        mediaSlotOptions.value = response.data.map((item) => ({
+          label: item,
+          value: item,
+        }));
+      }
+    } catch (error) {
+      console.error('获取媒体广告位列表失败:', error);
+    }
+  }
 });
-watch(advertiser, () => {
+
+// 监听 advertiser 变化，获取对应的广告主广告位列表
+watch(advertiser, async (newAdvertiser) => {
   adSlot.value = null;
+  advertiserSlotOptions.value = [];
+  if (newAdvertiser) {
+    try {
+      const response = await getAdidList(newAdvertiser);
+      if (response?.data) {
+        advertiserSlotOptions.value = response.data.map((item) => ({
+          label: item,
+          value: item,
+        }));
+      }
+    } catch (error) {
+      console.error('获取广告主广告位列表失败:', error);
+    }
+  }
+});
+
+// 组件挂载时获取初始数据
+onMounted(async () => {
+  try {
+    // 获取媒体列表（mid）
+    const midResponse = await getMidList();
+    if (midResponse?.data) {
+      mediaOptions.value = midResponse.data.map((item) => ({
+        label: item,
+        value: item,
+      }));
+    }
+  } catch (error) {
+    console.error('获取媒体列表失败:', error);
+  }
+
+  try {
+    // 获取广告主列表（cid）
+    const cidResponse = await getCidList();
+    if (cidResponse?.data) {
+      advertiserOptions.value = cidResponse.data.map((item) => ({
+        label: item,
+        value: item,
+      }));
+    }
+  } catch (error) {
+    console.error('获取广告主列表失败:', error);
+  }
 });
 
 const filteredData = computed(() => {

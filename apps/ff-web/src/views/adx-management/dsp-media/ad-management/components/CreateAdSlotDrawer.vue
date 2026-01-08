@@ -128,6 +128,8 @@ import {
 import MaterialConfigForm from './MaterialConfigForm.vue';
 import { AD_SLOT_TYPES } from '@/constants/adSlotTypes';
 import { INTERACTION_TYPES } from '@/constants/interactionTypes';
+import { useAdSlotConfig } from './composables/useAdSlotConfig';
+import { IMAGE_MATERIAL_TYPE_VALUES, VIDEO_MATERIAL_TYPE_VALUES } from '@/constants/materialTypes';
 
 const props = defineProps<{
   modelValue: boolean;
@@ -181,21 +183,51 @@ const convertMaterialConfigToFlat = (config: MaterialConfig | null) => {
       video_duration_max: undefined,
     };
   }
+  
+  let materialSizes = [...(config.material_sizes || [])];
+  let customSizes = config.custom_sizes || '';
+  
+  // 如果 material_sizes 包含'其他'，需要处理
+  if (materialSizes.includes('其他')) {
+    // 如果 custom_sizes 有值，将其合并到 material_sizes 中
+    if (customSizes) {
+      // 解析 custom_sizes（用逗号分隔）
+      const customSizeArray = customSizes
+        .split(',')
+        .map(s => s.trim())
+        .filter(s => s);
+      
+      // 合并到 material_sizes 中
+      customSizeArray.forEach(size => {
+        if (!materialSizes.includes(size)) {
+          materialSizes.push(size);
+        }
+      });
+    }
+    
+    // 移除'其他'选项（无论是否有 custom_sizes）
+    materialSizes = materialSizes.filter(size => size !== '其他');
+    
+    // 清空 custom_sizes（因为已经合并到 material_sizes 中了，或者没有自定义尺寸）
+    customSizes = '';
+  }
+  
   return {
     material_types: config.material_types || [],
     image_types: config.image_types || [],
     video_types: config.video_types || [],
-    material_sizes: config.material_sizes || [],
-    custom_sizes: config.custom_sizes || '',
+    material_sizes: materialSizes,
+    custom_sizes: customSizes,
     video_duration_min: config.video_duration_min,
     video_duration_max: config.video_duration_max,
   };
 };
 
-// 将打平的字段转换为 MaterialConfig
-const convertFlatToMaterialConfig = (data: any): MaterialConfig | null => {
+// 将打平的字段转换为 MaterialConfig，并处理自定义尺寸的回显
+const convertFlatToMaterialConfig = (data: any, adSlotType?: string): MaterialConfig | null => {
   if (!data.material_types || data.material_types.length === 0) return null;
-  return {
+  
+  const config: MaterialConfig = {
     material_types: data.material_types || [],
     image_types: data.image_types || [],
     video_types: data.video_types || [],
@@ -204,6 +236,74 @@ const convertFlatToMaterialConfig = (data: any): MaterialConfig | null => {
     video_duration_min: data.video_duration_min,
     video_duration_max: data.video_duration_max,
   };
+  
+  // 如果有广告位类型，处理后端返回的 material_sizes，将不在预定义选项中的尺寸提取到 custom_sizes
+  if (adSlotType && config.material_sizes && config.material_sizes.length > 0) {
+    const adSlotConfig = useAdSlotConfig(adSlotType);
+    
+    // 判断是否有图片类型的素材
+    const hasImage = config.material_types?.some((t: string) =>
+      IMAGE_MATERIAL_TYPE_VALUES.includes(t as any)
+    );
+    // 判断是否有视频类型的素材
+    const hasVideo = config.material_types?.some((t: string) =>
+      VIDEO_MATERIAL_TYPE_VALUES.includes(t as any)
+    );
+    
+    // 收集所有预定义尺寸选项（图片和视频的合并）
+    const allPredefinedSizes: string[] = [];
+    if (hasImage && adSlotConfig.imageSizes) {
+      adSlotConfig.imageSizes.forEach(size => {
+        if (size !== '其他' && !allPredefinedSizes.includes(size)) {
+          allPredefinedSizes.push(size);
+        }
+      });
+    }
+    if (hasVideo && adSlotConfig.videoSizes) {
+      adSlotConfig.videoSizes.forEach(size => {
+        if (!allPredefinedSizes.includes(size)) {
+          allPredefinedSizes.push(size);
+        }
+      });
+    }
+    
+    // 检查 material_sizes 中是否有不在预定义选项中的尺寸
+    const customSizes: string[] = [];
+    const standardSizes: string[] = [];
+    
+    config.material_sizes.forEach((size: string) => {
+      if (size === '其他') {
+        // 保留'其他'选项
+        standardSizes.push(size);
+      } else if (allPredefinedSizes.length > 0 && allPredefinedSizes.includes(size)) {
+        // 在预定义选项中的尺寸
+        standardSizes.push(size);
+      } else {
+        // 不在预定义选项中的尺寸，提取到 custom_sizes
+        customSizes.push(size);
+      }
+    });
+    
+    // 如果有自定义尺寸，需要确保选中'其他'，并将这些尺寸放入 custom_sizes
+    if (customSizes.length > 0) {
+      if (!standardSizes.includes('其他')) {
+        standardSizes.push('其他');
+      }
+      config.custom_sizes = customSizes.join(',');
+    } else if (!standardSizes.includes('其他')) {
+      // 如果没有自定义尺寸且不包含'其他'，使用后端返回的 custom_sizes（如果有的话）
+      // 如果后端返回的 custom_sizes 有值，说明之前有自定义尺寸，需要保留'其他'
+      if (config.custom_sizes && config.custom_sizes.trim()) {
+        standardSizes.push('其他');
+      } else {
+        config.custom_sizes = '';
+      }
+    }
+    
+    config.material_sizes = standardSizes;
+  }
+  
+  return config;
 };
 
 const rules: FormRules = {
@@ -351,7 +451,8 @@ const loadEditData = async () => {
     formData.ad_slot_name = data.ad_slot_name;
     formData.ad_slot_id = data.ad_slot_id;
     formData.os = data.os;
-    formData.material_config = convertFlatToMaterialConfig(data);
+    // 传入 ad_slot_type 以便正确处理自定义尺寸的回显
+    formData.material_config = convertFlatToMaterialConfig(data, data.ad_slot_type);
     formData.interaction_types = data.interaction_types || [];
   } catch (error: any) {
     ElMessage.error(error?.message || '加载数据失败');

@@ -51,3 +51,8 @@ export interface CidListResponse {
 export interface MidListResponse {
   data: string[]; // mid 列表
 }
+
+// adid 列表（媒体广告位列表，按媒体 cid 获取）
+export interface AdidListResponse {
+  data: string[]; // ad_id 列表
+}

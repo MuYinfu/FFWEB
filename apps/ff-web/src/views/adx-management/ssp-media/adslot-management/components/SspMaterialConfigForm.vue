@@ -27,6 +27,7 @@
         v-if="localConfig.material_sizes?.includes('其他')"
         v-model="localConfig.custom_material_sizes"
         :error="customSizeError"
+        :ad-slot-type="adSlotType"
         @validate="validateCustomSizes"
       />
     </template>
@@ -106,6 +107,10 @@ const materialTypeOptions = computed(() => {
 
 // 计算素材类型的禁用状态
 const computeMaterialTypeDisabled = (typeValue: string): boolean => {
+  // three_image_text 始终禁用
+  if (typeValue === 'three_image_text') {
+    return true;
+  }
   if (props.adSlotType === 'feed') {
     const isImageType = IMAGE_MATERIAL_TYPE_VALUES.includes(typeValue as any);
     return isImageType ? hasVideo.value : hasImage.value;
