@@ -8,6 +8,8 @@ import type {
   CidListResponse,
   MidListResponse,
   AdidListResponse,
+  AdTitleDataListParams,
+  AdTitleDataListResponse,
 } from '@/types/adx-dashboard';
 
 // 广告看板：小时级别数据（与mock结构一致）
@@ -38,4 +40,9 @@ export function getMidList() {
 // 获取媒体广告位 adid 列表
 export function getAdidList(cid: string) {
   return http.get<AdidListResponse>('/ad/v1/adid/list', { params: { cid } });
+}
+
+// 获取请求详情列表
+export function getAdTitleDataList(params: AdTitleDataListParams) {
+  return http.get<AdTitleDataListResponse>('/ad/v1/ad_title_data/list', { params });
 }

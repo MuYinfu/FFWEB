@@ -56,3 +56,34 @@ export interface MidListResponse {
 export interface AdidListResponse {
   data: string[]; // ad_id 列表
 }
+
+// 请求详情列表
+export interface AdTitleDataItem {
+  id: number;
+  date: number; // YYYYMMDD 格式的数字
+  time: number; // 时间戳
+  count: number; // sspRequest
+  mid: number; // 媒体ID
+  imp_id: number; // 媒体广告位ID
+  latency: number;
+  full_count: number; // sspFill
+  price: number;
+}
+
+export interface AdTitleDataListResponse {
+  list: AdTitleDataItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface AdTitleDataListParams {
+  page?: number;
+  page_size?: number;
+  date?: number; // YYYYMMDD 格式的数字
+  time?: number; // 时间戳
+  mid?: number; // 媒体ID
+  imp_id?: number; // 媒体广告位ID
+  cid?: number; // 广告主ID（如果后端支持）
+  adid?: number; // 广告主广告位ID（如果后端支持）
+}

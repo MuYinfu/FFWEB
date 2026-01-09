@@ -273,19 +273,19 @@ const router = createRouter({
               name: 'AdxDashboard',
               redirect: '/adx-management/dashboard/request-detail',
               children: [
-                // {
-                //   meta: {
-                //     title: '广告请求明细',
-                //     icon: Document,
-                //     showInNav: true,
-                //   },
-                //   path: '/adx-management/dashboard/request-detail',
-                //   name: 'AdxRequestDetail',
-                //   component: () =>
-                //     import(
-                //       '../views/adx-management/dashboard/request-detail/index.vue'
-                //     ),
-                // },
+                {
+                  meta: {
+                    title: '广告请求明细',
+                    icon: Document,
+                    showInNav: true,
+                  },
+                  path: '/adx-management/dashboard/request-detail',
+                  name: 'AdxRequestDetail',
+                  component: () =>
+                    import(
+                      '../views/adx-management/dashboard/request-detail/index.vue'
+                    ),
+                },
                 // {
                 //   meta: {
                 //     title: '竞价参与率',
@@ -339,6 +339,15 @@ const router = createRouter({
                 //       '../views/adx-management/dashboard/response-stability/index.vue'
                 //     ),
                 // },
+                {
+                  meta: { title: '监控', icon: Monitor, showInNav: true },
+                  path: '/adx-management/dashboard/monitor',
+                  name: 'AdxSspResponseMonitor',
+                  component: () =>
+                    import(
+                      '../views/adx-management/dashboard/monitor/index.vue'
+                    ),
+                },
               ],
             },
           ],
