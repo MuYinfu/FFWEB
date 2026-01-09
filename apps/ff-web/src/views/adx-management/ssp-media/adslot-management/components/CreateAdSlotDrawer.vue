@@ -240,12 +240,12 @@ const convertMaterialConfigToFlat = (config: SspMaterialConfig | null) => {
       });
     }
     
-    // 移除'其他'选项（无论是否有 custom_material_sizes）
-    materialSizes = materialSizes.filter(size => size !== '其他');
-    
     // 清空 custom_material_sizes（因为已经合并到 material_sizes 中了，或者没有自定义尺寸）
     customMaterialSizes = '';
   }
+  
+  // 无论什么情况，都移除'其他'选项，确保发送给后端的 material_sizes 不包含'其他'
+  materialSizes = materialSizes.filter(size => size !== '其他');
   
   return {
     material_types: config.material_types || [],

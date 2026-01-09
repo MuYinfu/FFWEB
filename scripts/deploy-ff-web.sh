@@ -174,7 +174,14 @@ if [[ "$USE_SSH_KEY" == "1" ]]; then
         "$DIST_DIR"/ "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
     else
       echo "上传模式：scp（无删除，远程服务器未安装 rsync）"
-      scp $SSH_COMMON_OPTS -i "$SSH_KEY" -r "$DIST_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
+      echo "正在上传文件，请稍候（这可能需要几分钟，文件大小约 20MB，112 个文件）..."
+      # 添加超时和进度显示
+      if scp $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey -o ConnectTimeout=30 -o ServerAliveInterval=10 -r "$DIST_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/" 2>&1; then
+        echo "✓ 文件上传完成"
+      else
+        echo "✗ 文件上传失败或超时，请检查网络连接" >&2
+        exit 1
+      fi
     fi
   else
     ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "rm -rf '$REMOTE_DIR'/*"
@@ -208,7 +215,14 @@ elif command -v sshpass >/dev/null 2>&1; then
         "$DIST_DIR"/ "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
     else
       echo "上传模式：scp（无删除，远程服务器未安装 rsync）"
-      sshpass -p "$SERVER_PASS" scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password -r "$DIST_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
+      echo "正在上传文件，请稍候（这可能需要几分钟，文件大小约 20MB，112 个文件）..."
+      # 添加超时和进度显示
+      if sshpass -p "$SERVER_PASS" scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o ConnectTimeout=30 -o ServerAliveInterval=10 -r "$DIST_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/" 2>&1; then
+        echo "✓ 文件上传完成"
+      else
+        echo "✗ 文件上传失败或超时，请检查网络连接" >&2
+        exit 1
+      fi
     fi
   else
     sshpass -p "$SERVER_PASS" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$SERVER_USER@$SERVER_HOST" "rm -rf '$REMOTE_DIR'/*"
