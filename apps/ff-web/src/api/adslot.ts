@@ -61,6 +61,7 @@ export interface AdSlotListItem {
   request_end_time?: string; // 接收请求结束时间
   qps_limit?: number; // QPS限额
   ad_config_status?: number; // 广告配置状态：0-未配置，1-已配置
+  created_time?: string; // 创建时间
 }
 
 // 获取广告位列表请求参数
