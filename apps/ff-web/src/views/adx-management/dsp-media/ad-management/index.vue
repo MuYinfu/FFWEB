@@ -384,6 +384,8 @@ onMounted(() => {
       :deep(.el-form-item__label) {
         padding-right: $spacing-xs;
         white-space: nowrap;
+        font-weight: 600;
+        font-size: 15px;
       }
       :deep(.el-form-item__content) {
         .filter-input,

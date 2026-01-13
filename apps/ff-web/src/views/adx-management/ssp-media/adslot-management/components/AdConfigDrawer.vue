@@ -30,7 +30,7 @@
         </el-form-item>
 
         <!-- 请求DSP -->
-        <el-form-item label="请求DSP" prop="request_dsp_type">
+        <el-form-item label="请求DSP" prop="request_dsp_type" class="request-dsp-item">
           <el-radio-group v-model="formData.request_dsp_type">
             <el-radio :label="1">定向请求</el-radio>
             <el-radio :label="0">全部请求</el-radio>
@@ -42,7 +42,10 @@
           <div
             v-for="(config, index) in formData.dsp_target_configs"
             :key="index"
-            class="dsp-target-config-item"
+            :class="[
+              'dsp-target-config-item',
+              { 'dsp-target-config-item-last': index === formData.dsp_target_configs.length - 1 }
+            ]"
           >
             <div class="dsp-config-content">
               <!-- 左侧：表单字段 -->
@@ -695,13 +698,13 @@ const handleSubmit = async () => {
       ElMessage.error('单次流量请求中，已选择的DSP广告位不支持二次选择');
       return;
     }
-    // 检查流量占比总和
-    const totalRatio = formData.dsp_target_configs.reduce((sum, config) => {
-      return sum + (config.traffic_ratio || 0);
-    }, 0);
-    if (totalRatio > 100) {
-      ElMessage.warning('流量占比总和不能超过100%');
-    }
+    // // 检查流量占比总和
+    // const totalRatio = formData.dsp_target_configs.reduce((sum, config) => {
+    //   return sum + (config.traffic_ratio || 0);
+    // }, 0);
+    // if (totalRatio > 100) {
+    //   ElMessage.warning('流量占比总和不能超过100%');
+    // }
   }
 
   await formRef.value.validate(async (valid) => {
@@ -865,12 +868,12 @@ watch(() => formData.dsp_target_configs, () => {
 
 .dsp-target-config-item {
   padding: 16px 16px 16px 0;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   border: 1px solid #dcdfe6;
   border-radius: 4px;
   background-color: #fafafa;
   margin-left: 120px;
-
+  
   .dsp-config-content {
     display: flex;
     align-items: flex-start;
@@ -912,9 +915,19 @@ watch(() => formData.dsp_target_configs, () => {
     padding-top: 8px;
   }
 }
+
+// 最后一个 dsp-target-config-item 的 margin-bottom 为 28px
+.dsp-target-config-item-last {
+  margin-bottom: 28px !important;
+}
+
 /* 修复多行错误信息显示问题 */
 :deep(.el-form-item) {
   margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+}
+
+.request-dsp-item {
+  margin-bottom: 8px;
 }
 
 :deep(.el-form-item__error) {

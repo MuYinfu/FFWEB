@@ -423,7 +423,8 @@ onMounted(() => {
       width: 280px;
       .filter-label {
         white-space: nowrap;
-        font-size: 14px;
+        font-weight: 600;
+        font-size: 15px;
         color: #606266;
       }
       .filter-input {
