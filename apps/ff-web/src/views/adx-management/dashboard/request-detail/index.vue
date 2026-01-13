@@ -18,10 +18,14 @@
         <el-form-item prop="time">
           <el-time-picker
             v-model="filterForm.time"
+            is-range
+            range-separator="至"
+            start-placeholder="起始时间"
+            end-placeholder="结束时间"
             value-format="HH:mm:ss"
             format="HH:mm:ss"
-            placeholder="请选择时分秒"
-            class="filter-input"
+            class="filter-input hour-only-time-picker"
+            @change="handleTimeRangeChange"
           />
         </el-form-item>
         <el-form-item prop="mid">
@@ -123,6 +127,41 @@
           border
         >
           <el-table-column
+            prop="date"
+            label="日期"
+            min-width="120"
+            :formatter="fmtDate"
+          />
+          <el-table-column
+            prop="created_time"
+            label="时间"
+            min-width="100"
+          />
+          <el-table-column
+            prop="mid"
+            label="媒体ID"
+            min-width="100"
+            :formatter="fmtId"
+          />
+          <el-table-column
+            prop="imp_id"
+            label="媒体广告位ID"
+            min-width="120"
+            :formatter="fmtId"
+          />
+          <el-table-column
+            prop="cid"
+            label="广告主ID"
+            min-width="100"
+            :formatter="fmtId"
+          />
+          <el-table-column
+            prop="adid"
+            label="广告主广告位ID"
+            min-width="120"
+            :formatter="fmtId"
+          />
+          <el-table-column
             v-if="visibleColumns.count"
             prop="count"
             label="请求量-SSP"
@@ -165,20 +204,6 @@
             :formatter="fmtPct"
           />
           <el-table-column
-            v-if="visibleColumns.mid"
-            prop="mid"
-            label="媒体号"
-            min-width="120"
-            :formatter="fmtInt"
-          />
-          <el-table-column
-            v-if="visibleColumns.imp_id"
-            prop="imp_id"
-            label="广告位ID"
-            min-width="120"
-            :formatter="fmtInt"
-          />
-          <el-table-column
             v-if="visibleColumns.latency"
             prop="latency"
             label="平均延迟"
@@ -190,7 +215,7 @@
             prop="price"
             label="平均出价"
             min-width="120"
-            :formatter="fmtCurrency"
+            :formatter="fmtPrice"
           />
           <el-table-column
             v-if="visibleColumns.sspImpressions"
@@ -333,6 +358,7 @@
               v-for="column in columnOptions"
               :key="column.key"
               :label="column.key"
+              :disabled="requiredColumns.includes(column.key)"
             >
               {{ column.label }}
             </el-checkbox>
@@ -363,6 +389,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { Setting } from '@element-plus/icons-vue';
+import { localStorage } from '@ai/cache';
 import {
   getMidList,
   getImpList,
@@ -377,13 +404,13 @@ interface RequestDetailRow {
   date: number; // 日期 格式为：20251212
   time: number; // 时间戳
   count: number; // 总数
-  mid: number; // 媒体号
+  mid: number; // 媒体ID
   imp_id: number; // 广告位ID
   latency?: number; // 平均延迟
   full_count: number; // 填充数量
   price?: number; // 平均出价
   // 计算字段
-  created_time?: string; // 格式：YYYY-MM-DD HH:mm:ss.S (由 time 计算得出)
+  created_time?: string; // 格式：HH:mm:ss (由 time 计算得出)
   sspFillRate?: number; // 填充率 (由 full_count/count 计算得出)
   // 数据库没有的字段
   dspRequest?: number;
@@ -414,8 +441,8 @@ const tableData = ref<RequestDetailRow[]>([]);
 // 筛选表单数据，使用数据库字段名
 const filterForm = ref({
   date: null as string | null, // YYYYMMDD 格式字符串，请求时转换为数字
-  time: null as string | null, // HH:mm:ss 格式字符串，请求时转换为时间戳
-  mid: null as string | null, // 媒体号，请求时转换为数字
+  time: null as [string, string] | null, // 时间区间 [起始时间, 结束时间]，格式为 HH:mm:ss
+  mid: null as string | null, // 媒体ID，请求时转换为数字
   imp_id: null as string | null, // 广告位ID，请求时转换为数字
   cid: null as string | null, // 广告主ID，请求时转换为数字（数据库没有此字段）
   adid: null as string | null, // 广告主广告位ID，请求时转换为数字（数据库没有此字段）
@@ -432,13 +459,20 @@ const mediaSlotOptions = ref<Array<{ label: string; value: string }>>([]);
 const advertiserOptions = ref<Array<{ label: string; value: string }>>([]);
 const advertiserSlotOptions = ref<Array<{ label: string; value: string }>>([]);
 
+// 必须显示的列（不可取消显示）
+const requiredColumns = ['date', 'time', 'mid', 'imp_id', 'cid', 'adid'];
+
 // 列配置选项
 const columnOptions = [
+  { key: 'date', label: '日期' },
+  { key: 'time', label: '时间' },
+  { key: 'mid', label: '媒体ID' },
+  { key: 'imp_id', label: '媒体广告位ID' },
+  { key: 'cid', label: '广告主ID' },
+  { key: 'adid', label: '广告主广告位ID' },
   { key: 'count', label: '请求量-SSP' },
   { key: 'full_count', label: '填充量-SSP' },
   { key: 'sspFillRate', label: '填充率-SSP' },
-  { key: 'mid', label: '媒体号' },
-  { key: 'imp_id', label: '广告位ID' },
   { key: 'latency', label: '平均延迟' },
   { key: 'price', label: '平均出价' },
   { key: 'dspRequest', label: '请求量-DSP' },
@@ -466,13 +500,12 @@ const columnOptions = [
 
 // 默认显示的列（可以根据需求调整）
 const defaultVisibleColumns = [
+  ...requiredColumns, // 必须显示的列始终包含在默认显示中
   'count',
   'full_count',
   'sspFillRate',
-  'sspClicks',
-  'dspClicks',
-  'sspClickRate',
-  'dspClickRate',
+  'latency',
+  'price'
 ];
 
 // 当前选中的列
@@ -484,29 +517,89 @@ const visibleColumns = ref<Record<string, boolean>>({});
 // 列设置对话框显示状态
 const showColumnDialog = ref(false);
 
+// 本地缓存 key
+const COLUMN_SETTINGS_KEY = 'request-detail-column-settings';
+
+// 从本地缓存读取列设置
+function loadColumnSettingsFromCache(): string[] | null {
+  try {
+    const cached = localStorage.get<string[]>(COLUMN_SETTINGS_KEY);
+    if (cached && Array.isArray(cached)) {
+      // 验证缓存的数据是否有效：必须包含所有必选列
+      const hasAllRequired = requiredColumns.every(col => cached.includes(col));
+      if (hasAllRequired) {
+        // 过滤掉无效的列（不在 columnOptions 中的列）
+        const validColumnKeys = columnOptions.map(col => col.key);
+        return cached.filter(col => validColumnKeys.includes(col));
+      }
+    }
+  } catch (error) {
+    console.warn('读取列设置缓存失败:', error);
+  }
+  return null;
+}
+
+// 保存列设置到本地缓存
+function saveColumnSettingsToCache(columns: string[]) {
+  try {
+    localStorage.set(COLUMN_SETTINGS_KEY, columns);
+  } catch (error) {
+    console.warn('保存列设置缓存失败:', error);
+  }
+}
+
 // 初始化可见列状态
 function initVisibleColumns() {
+  // 先从本地缓存读取设置
+  const cachedColumns = loadColumnSettingsFromCache();
+  const columnsToUse = cachedColumns || defaultVisibleColumns;
+  
   const columns: Record<string, boolean> = {};
   columnOptions.forEach((col) => {
-    columns[col.key] = defaultVisibleColumns.includes(col.key);
+    // 必须显示的列始终为 true，且不通过 visibleColumns 控制
+    if (!requiredColumns.includes(col.key)) {
+      columns[col.key] = columnsToUse.includes(col.key);
+    }
   });
   visibleColumns.value = columns;
-  selectedColumns.value = [...defaultVisibleColumns];
+  // 确保必须显示的列始终包含在 selectedColumns 中
+  const allSelected = [...new Set([...requiredColumns, ...columnsToUse])];
+  selectedColumns.value = allSelected;
 }
 
 // 确认列设置
 function handleConfirmColumns() {
+  // 确保必须显示的列始终包含在 selectedColumns 中
+  const allSelected = [...new Set([...requiredColumns, ...selectedColumns.value])];
+  selectedColumns.value = allSelected;
+  
   const columns: Record<string, boolean> = {};
   columnOptions.forEach((col) => {
-    columns[col.key] = selectedColumns.value.includes(col.key);
+    // 必须显示的列不通过 visibleColumns 控制
+    if (!requiredColumns.includes(col.key)) {
+      columns[col.key] = selectedColumns.value.includes(col.key);
+    }
   });
   visibleColumns.value = columns;
+  
+  // 保存列设置到本地缓存
+  saveColumnSettingsToCache(allSelected);
+  
   showColumnDialog.value = false;
 }
 
 // 重置列设置
 function handleResetColumns() {
-  selectedColumns.value = [...defaultVisibleColumns];
+  // 重置时确保必须显示的列始终包含
+  const allSelected = [...new Set([...requiredColumns, ...defaultVisibleColumns])];
+  selectedColumns.value = allSelected;
+  
+  // 清除本地缓存，恢复默认设置
+  try {
+    localStorage.remove(COLUMN_SETTINGS_KEY);
+  } catch (error) {
+    console.warn('清除列设置缓存失败:', error);
+  }
 }
 
 // 监听 mid 变化，获取对应的媒体广告位列表
@@ -592,6 +685,37 @@ function toNumber(value: string | null | undefined): number | undefined {
   return isNaN(num) ? undefined : num;
 }
 
+// 处理时间范围变化，确保分钟和秒数始终为00:00
+function handleTimeRangeChange(value: [string, string] | null) {
+  if (!value || !Array.isArray(value) || value.length !== 2) {
+    return;
+  }
+  
+  // 确保分钟和秒数始终为00:00
+  const normalizedValue: [string, string] = [
+    normalizeTimeToHourOnly(value[0]),
+    normalizeTimeToHourOnly(value[1])
+  ];
+  
+  // 只有当值发生变化时才更新，避免无限循环
+  if (normalizedValue[0] !== value[0] || normalizedValue[1] !== value[1]) {
+    filterForm.value.time = normalizedValue;
+  }
+}
+
+// 将时间字符串标准化为仅小时格式（分钟和秒数固定为00:00）
+function normalizeTimeToHourOnly(timeStr: string | null | undefined): string {
+  if (!timeStr) return '00:00:00';
+  
+  // 提取小时部分
+  const parts = timeStr.split(':');
+  const hour = parts[0] || '00';
+  // 确保小时是两位数
+  const hourPadded = hour.padStart(2, '0');
+  
+  return `${hourPadded}:00:00`;
+}
+
 // 将 HH:mm:ss 转换为时间戳（秒级）
 function timeToTimestamp(timeStr: string, dateStr: string | null): number | undefined {
   if (!timeStr || !dateStr) return undefined;
@@ -620,6 +744,15 @@ async function fetchData() {
       page_size: pageSize.value,
     };
 
+    // 处理时间区间：如果选择了时间范围，传递起始和结束时间戳
+    let timeStart: number | undefined;
+    let timeEnd: number | undefined;
+    if (filterForm.value.time && Array.isArray(filterForm.value.time) && filterForm.value.time.length === 2 && filterForm.value.date) {
+      const [startTime, endTime] = filterForm.value.time;
+      timeStart = timeToTimestamp(startTime, filterForm.value.date);
+      timeEnd = timeToTimestamp(endTime, filterForm.value.date);
+    }
+
     // 数据库字段映射：字段名 -> 转换函数
     const fieldMappings: Array<{
       key: string;
@@ -627,12 +760,9 @@ async function fetchData() {
       transform?: (val: any) => any;
     }> = [
       { key: 'date', value: filterForm.value.date, transform: toNumber },
-      { 
-        key: 'time', 
-        value: filterForm.value.time && filterForm.value.date 
-          ? timeToTimestamp(filterForm.value.time, filterForm.value.date) 
-          : undefined 
-      },
+      { key: 'time', value: timeStart }, // 使用起始时间作为主要查询条件
+      { key: 'time_start', value: timeStart }, // 时间区间起始时间
+      { key: 'time_end', value: timeEnd }, // 时间区间结束时间
       { key: 'mid', value: filterForm.value.mid, transform: toNumber },
       { key: 'imp_id', value: filterForm.value.imp_id, transform: toNumber },
       { key: 'cid', value: filterForm.value.cid, transform: toNumber },
@@ -653,15 +783,12 @@ async function fetchData() {
     if (response) {
       // 直接使用数据库字段，避免字段映射转换
       tableData.value = response.list.map((item) => {
-        // 将时间戳转换为 YYYY-MM-DD HH:mm:ss 格式（用于显示）
+        // 将时间戳转换为 HH:mm:ss 格式（用于显示）
         const dateTime = new Date(item.time * 1000);
-        const year = dateTime.getFullYear();
-        const month = String(dateTime.getMonth() + 1).padStart(2, '0');
-        const day = String(dateTime.getDate()).padStart(2, '0');
         const hours = String(dateTime.getHours()).padStart(2, '0');
         const minutes = String(dateTime.getMinutes()).padStart(2, '0');
         const seconds = String(dateTime.getSeconds()).padStart(2, '0');
-        const createdTimeStr = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}.0`;
+        const createdTimeStr = `${hours}:${minutes}:${seconds}`;
 
         // 计算填充率：full_count / count
         const sspFillRate = item.count > 0 ? item.full_count / item.count : 0;
@@ -692,7 +819,7 @@ async function handleSearch() {
 async function handleReset() {
   filterForm.value = {
     date: null,
-    time: null,
+    time: null, // 时间区间重置为null
     mid: null,
     imp_id: null,
     cid: null,
@@ -716,6 +843,26 @@ async function handleCurrentChange(page: number) {
   await fetchData();
 }
 
+function fmtDate(_row: unknown, _col: unknown, cellValue: number | undefined) {
+  if (cellValue == null) {
+    return '/';
+  }
+  // 将数字格式的日期（如 20251212）转换为 YYYY-MM-DD 格式
+  const dateStr = String(cellValue);
+  if (dateStr.length === 8) {
+    return `${dateStr.substring(0, 4)}-${dateStr.substring(4, 6)}-${dateStr.substring(6, 8)}`;
+  }
+  return cellValue;
+}
+
+// 格式化 ID 字段：有数据显示原数据，没有数据显示空
+function fmtId(_row: unknown, _col: unknown, cellValue: number | string | undefined) {
+  if (cellValue == null || cellValue === '') {
+    return '/';
+  }
+  return String(cellValue);
+}
+
 function fmtInt(_row: unknown, _col: unknown, cellValue: number | undefined) {
   if (cellValue == null) {
     return '/';
@@ -734,6 +881,14 @@ function fmtCurrency(_row: unknown, _col: unknown, cellValue: number | undefined
     return '/';
   }
   return `¥ ${Number(cellValue).toFixed(2)}`;
+}
+function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
+  if (cellValue == null) {
+    return '/';
+  }
+  // 平均出价单位是分，需要除以100转换为元
+  const yuan = Number(cellValue) / 100;
+  return `¥ ${yuan.toFixed(2)}`;
 }
 </script>
 
@@ -814,6 +969,36 @@ function fmtCurrency(_row: unknown, _col: unknown, cellValue: number | undefined
   justify-content: center;
   border-top: 1px solid $border-color-app;
   background: $bg-white;
+}
+
+// 仅小时时间选择器样式：隐藏分秒选择面板
+.hour-only-time-picker {
+  // 隐藏分钟和秒数的选择列
+  :deep(.el-time-panel) {
+    .el-time-spinner {
+      // 只显示小时列，隐藏分钟和秒数列
+      .el-time-spinner__wrapper {
+        &:nth-child(2),
+        &:nth-child(3) {
+          display: none !important;
+        }
+      }
+    }
+  }
+  
+  // 针对区间选择器的两个面板都应用样式
+  :deep(.el-time-range-picker__content) {
+    .el-time-panel {
+      .el-time-spinner {
+        .el-time-spinner__wrapper {
+          &:nth-child(2),
+          &:nth-child(3) {
+            display: none !important;
+          }
+        }
+      }
+    }
+  }
 }
 
 // 响应式样式

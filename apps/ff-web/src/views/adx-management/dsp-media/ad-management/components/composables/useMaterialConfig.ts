@@ -253,29 +253,35 @@ export function useMaterialConfig(
     }
 
     const value = localConfig.value.custom_sizes.trim();
+    // 支持：整数:整数、整数:小数（1-2位）、小数（1-2位）:整数、小数（1-2位）:小数（1-2位）
+    const formatRegex = /^(\d+(\.\d{1,2})?):(\d+(\.\d{1,2})?)$/;
     
-    // 如果是 banner 类型，支持两种格式：宽:高 或 宽*高dp/pt
+    // 如果是 banner 类型，支持两种格式：宽:高、宽*高dp/pt
     if (props.adSlotType === 'banner') {
-      // 格式1: 宽:高（例如 300:150）
-      const format1Regex = /^\d+:\d+$/;
-      // 格式2: 宽*高dp 或 宽*高pt（例如 300*150dp 或 300*150pt）
-      const format2Regex = /^\d+\*\d+(dp|pt)$/;
+      // 格式2: 宽*高dp、宽*高pt 或 宽*高dp/pt（例如 300*150dp、300*150pt 或 300*150dp/pt）
+      // 支持：整数*整数dp、整数*整数pt、整数*整数dp/pt
+      const format2Regex = /^(\d+)\*(\d+)(dp|pt|dp\/pt)$/;
       
       // 用逗号分割，验证每个尺寸
       const sizes = value.split(',').map(s => s.trim()).filter(s => s);
       
-      for (const size of sizes) {
-        if (!format1Regex.test(size) && !format2Regex.test(size)) {
-          customSizeError.value = '请按照规范输入正确的素材尺寸，格式为宽:高 或 宽*高dp/pt';
-          return;
-        }
+      // 验证每个尺寸，必须符合 formatRegex（宽:高）或 format2Regex（宽*高dp/pt）中的一种
+      const isValid = sizes.every(size => {
+        return formatRegex.test(size) || format2Regex.test(size);
+      });
+      
+      if (!isValid) {
+        customSizeError.value = '请按照规范输入正确的素材尺寸，格式为宽:高 或 宽*高dp/pt，多尺寸用英文逗号分隔';
+        return;
       }
     } else {
-      // 非 banner 类型，只支持 宽:高 格式
-      const regex = /^(\d+:\d+)(,\d+:\d+)*$/;
-      if (!regex.test(value)) {
-        customSizeError.value = '请按照规范输入正确的素材尺寸';
-        return;
+      // 用逗号分割，验证每个尺寸
+      const sizes = value.split(',').map(s => s.trim()).filter(s => s);
+      for (const size of sizes) {
+        if (!formatRegex.test(size)) {
+          customSizeError.value = '请按照规范输入正确的素材尺寸，格式为宽:高';
+          return;
+        }
       }
     }
 

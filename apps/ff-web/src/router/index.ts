@@ -225,7 +225,7 @@ const router = createRouter({
                     import('../views/adx-management/dsp-media/list/index.vue'),
                 },
                 {
-                  meta: { title: '广告管理', icon: Setting, showInNav: true },
+                  meta: { title: '广告位管理', icon: Setting, showInNav: true },
                   path: '/adx-management/dsp/ad-management',
                   name: 'DSPAdManagement',
                   component: () =>

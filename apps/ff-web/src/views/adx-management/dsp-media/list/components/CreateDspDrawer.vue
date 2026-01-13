@@ -41,7 +41,7 @@
         />
       </el-form-item>
 
-      <el-form-item label="媒体ID" prop="media_id">
+      <el-form-item label="媒体ID" prop="media_id" :required="!isEditMode">
         <el-input
           v-model="formData.media_id"
           placeholder="请输入DSP给到的媒体ID"
@@ -67,6 +67,7 @@
           :maxlength="6"
           clearable
           @input="handleQpsInput"
+          @blur="handleQpsLimitBlur"
         >
           <template #append>不填则不限制</template>
         </el-input>
@@ -152,6 +153,7 @@ import {
   checkDspNameExists,
   checkDspCompanyNameExists,
   checkRequestURLExists,
+  checkDspQpsLimit,
   type DspListItem,
 } from '@/api/dsp';
 
@@ -232,6 +234,70 @@ const validatePositiveInteger = (_rule: any, value: any, callback: any) => {
   }
 };
 
+// 自定义验证器：QPS限额（根据新建/编辑模式和access_status决定是否限制最大值）
+const validateQpsLimit = (_rule: any, value: any, callback: any) => {
+  if (value === '' || value === undefined || value === null) {
+    callback(); // 非必填项允许为空
+    return;
+  }
+  const numValue = Number(value);
+  if (isNaN(numValue) || numValue <= 0 || !Number.isInteger(numValue)) {
+    callback(new Error('请输入正整数'));
+    return;
+  }
+  
+  // 新建时：qps_limit 最高为 100
+  if (!isEditMode.value) {
+    if (numValue > 100) {
+      callback(new Error('QPS限额最高为100'));
+      return;
+    }
+  } else {
+    // 编辑时：除了 access_status 为 2 和 3 的时候其余都需要限制 qps_limit 最高为 100
+    const accessStatus = props.editData?.access_status;
+    if (accessStatus !== 2 && accessStatus !== 3) {
+      if (numValue > 100) {
+        callback(new Error('QPS限额最高为100'));
+        return;
+      }
+    }
+  }
+  
+  callback();
+};
+
+// 校验DSP QPS限额是否小于关联广告位的总QPS限额
+const validateDspQpsLimit = async (_rule: any, value: any, callback: any) => {
+  // 如果QPS限额为空，不进行校验（允许不限制）
+  if (value === '' || value === undefined || value === null) {
+    callback();
+    return;
+  }
+
+  // 只在编辑模式下进行校验（创建模式下还没有DSP ID）
+  if (!isEditMode.value || !props.editData) {
+    callback();
+    return;
+  }
+
+  try {
+    const response = await checkDspQpsLimit({
+      dsp_id: props.editData.id,
+      qps_limit: value,
+    });
+
+    if (!response.valid) {
+      callback(new Error(response.message || '该DSP所有广告位的累加QPS已超总额，请调整后提交'));
+    } else {
+      callback();
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，不阻止提交，只记录错误
+    console.error('检查DSP QPS限额失败:', error);
+    callback();
+  }
+};
+
 // 自定义验证器：分成比例（0-20的正整数）
 const validateRevenueShareRatio = (_rule: any, value: any, callback: any) => {
   if (value === '' || value === undefined || value === null) {
@@ -259,6 +325,18 @@ const validateRequestURL = (_rule: any, value: any, callback: any) => {
   } else {
     callback();
   }
+};
+
+// 自定义验证器：媒体ID（新建时必填）
+const validateMediaId = (_rule: any, value: any, callback: any) => {
+  // 新建时必填，编辑时可选
+  if (!isEditMode.value) {
+    if (!value || (typeof value === 'string' && value.trim() === '')) {
+      callback(new Error('请输入媒体ID'));
+      return;
+    }
+  }
+  callback();
 };
 
 // 校验DSP名称是否已存在
@@ -382,13 +460,15 @@ const rules: FormRules = {
     { validator: validateRequestURLExists as any, trigger: 'blur' },
   ],
   media_id: [
+    { validator: validateMediaId, trigger: 'blur' },
     { max: 10, message: '最多10个字符', trigger: 'blur' },
   ],
   auth_params: [
     { max: 30, message: '最多30个字符', trigger: 'blur' },
   ],
   qps_limit: [
-    { validator: validatePositiveInteger, trigger: 'blur' },
+    { validator: validateQpsLimit, trigger: 'blur' },
+    { validator: validateDspQpsLimit as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
   ],
   timeout_threshold: [
     { validator: validatePositiveInteger, trigger: 'blur' },
@@ -463,16 +543,37 @@ const clearForm = () => {
   formRef.value?.resetFields();
 };
 
-// 处理QPS输入（只允许正整数）
+// 处理QPS输入（只允许正整数，并根据条件限制最大值）
 const handleQpsInput = (value: string) => {
   // 移除非数字字符
   const numericValue = value.replace(/[^\d]/g, '');
-  if (numericValue !== value) {
-    formData.qps_limit = numericValue || null;
-  }
+  
   // 如果输入框为空，设置为 null
-  if (!value || value.trim() === '') {
+  if (!numericValue || numericValue.trim() === '') {
     formData.qps_limit = null;
+    return;
+  }
+  
+  // 根据新建/编辑模式和access_status限制最大值
+  const numValue = Number(numericValue);
+  let maxValue: number | null = null;
+  
+  // 新建时：qps_limit 最高为 100
+  if (!isEditMode.value) {
+    maxValue = 100;
+  } else {
+    // 编辑时：除了 access_status 为 2 和 3 的时候其余都需要限制 qps_limit 最高为 100
+    const accessStatus = props.editData?.access_status;
+    if (accessStatus !== 2 && accessStatus !== 3) {
+      maxValue = 100;
+    }
+  }
+  
+  // 如果设置了最大值且输入值超过最大值，则限制为最大值；否则使用处理后的数值
+  if (maxValue !== null && numValue > maxValue) {
+    formData.qps_limit = String(maxValue);
+  } else {
+    formData.qps_limit = numericValue;
   }
 };
 
@@ -489,16 +590,52 @@ const handleTimeoutInput = (value: string) => {
   }
 };
 
-// 处理分成比例输入（只允许0-20的整数）
+// 处理QPS限额输入框失去焦点
+const handleQpsLimitBlur = async () => {
+  // 如果QPS限额为空，不进行校验（允许不限制）
+  if (!formData.qps_limit || formData.qps_limit === '' || formData.qps_limit === undefined || formData.qps_limit === null) {
+    return;
+  }
+
+  // 只在编辑模式下进行校验（创建模式下还没有DSP ID）
+  if (!isEditMode.value || !props.editData) {
+    return;
+  }
+
+  try {
+    const response = await checkDspQpsLimit({
+      dsp_id: props.editData.id,
+      qps_limit: formData.qps_limit,
+    });
+
+    if (!response.valid) {
+      // 触发表单验证，显示错误信息
+      formRef.value?.validateField('qps_limit');
+    } else {
+      // 校验通过，清除可能的错误信息
+      formRef.value?.clearValidate('qps_limit');
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，只记录错误，不显示提示
+    console.error('检查DSP QPS限额失败:', error);
+  }
+};
+
+// 处理分成比例输入（只允许0-20的整数，不允许前导零）
 const handleRevenueShareInput = (value: string) => {
   // 移除非数字字符
-  const numericValue = value.replace(/[^\d]/g, '');
-  if (numericValue !== value) {
-    formData.revenue_share_ratio = numericValue || undefined;
+  let numericValue = value.replace(/[^\d]/g, '');
+  
+  // 移除前导零（例如 01 -> 1, 02 -> 2, 000 -> 0），但允许单个 0
+  if (numericValue.length > 1 && numericValue.startsWith('0')) {
+    numericValue = Number(numericValue).toString();
   }
+  
   // 限制最大值20
   if (numericValue && Number(numericValue) > 20) {
     formData.revenue_share_ratio = '20';
+  } else {
+    formData.revenue_share_ratio = numericValue || undefined;
   }
 };
 
@@ -578,6 +715,18 @@ const handleSubmit = async () => {
         await formRef.value?.validateField('request_url');
         ElMessage.error('该请求地址已被其他DSP媒体使用，请确认');
         return;
+      }
+
+      // 校验DSP QPS限额（仅在编辑模式下且qps_limit不为空时校验）
+      if (isEditMode.value && props.editData && formData.qps_limit !== undefined && formData.qps_limit !== '' && formData.qps_limit !== null) {
+        if (formRef.value) {
+          try {
+            await formRef.value.validateField('qps_limit');
+          } catch (error) {
+            // 验证失败，错误信息已由验证器显示
+            return;
+          }
+        }
       }
 
       // 所有验证通过，提交数据
@@ -668,4 +817,19 @@ watch([() => props.type, () => props.editData], () => {
 }, { deep: true });
 </script>
 
+<style scoped>
+/* 修复多行错误信息显示问题 */
+:deep(.el-form-item) {
+  margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+}
 
+:deep(.el-form-item__error) {
+  line-height: 1.2;
+  min-height: auto !important;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-all;
+  font-size: 12px;
+  padding-top: 0px;
+}
+</style>

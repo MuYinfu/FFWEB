@@ -176,3 +176,33 @@ export function checkRequestURLExists(
   });
 }
 
+/**
+ * 检查DSP QPS限额请求参数
+ */
+export interface CheckDspQpsLimitRequest {
+  dsp_id: number;
+  qps_limit?: number | string;
+}
+
+/**
+ * 检查DSP QPS限额响应
+ */
+export interface CheckDspQpsLimitResponse {
+  valid: boolean; // 是否有效（未超过上限）
+  message: string; // 错误信息（如果超过上限）
+  remaining_qps?: number | null; // 剩余QPS数量
+  dsp_qps_limit?: number | null; // DSP总QPS限额
+  total_qps: number; // 当前所有广告位的QPS总和
+}
+
+/**
+ * 检查DSP QPS限额是否小于关联广告位的总QPS限额
+ */
+export function checkDspQpsLimit(
+  data: CheckDspQpsLimitRequest
+): Promise<CheckDspQpsLimitResponse> {
+  return http.get<CheckDspQpsLimitResponse>('/ad/v1/dsp/check-qps', {
+    params: { dsp_id: data.dsp_id, qps_limit: data.qps_limit },
+  });
+}
+

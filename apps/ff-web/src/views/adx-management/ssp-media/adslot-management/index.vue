@@ -3,10 +3,10 @@
     <!-- 搜索和筛选区域 -->
     <div class="filter-area">
       <div class="filter-controls">
-        <div class="filter-item">
+        <el-form-item label="广告位：" class="filter-form-item">
           <el-select
             v-model="searchForm.ad_slot_type"
-            placeholder="广告位：请选择广告位"
+            placeholder="请选择广告位"
             class="filter-select"
             clearable
           >
@@ -17,56 +17,56 @@
               :value="type.value"
             />
           </el-select>
-        </div>
-        <div class="filter-item">
-          <el-input
-            v-model="searchForm.ad_slot_name"
-            placeholder="广告位名称：请输入广告位名称"
-            class="filter-input"
-            clearable
-            @keyup.enter="handleSearch"
-          />
-        </div>
-        <div class="filter-item">
+        </el-form-item>
+        <el-form-item label="SSP：" class="filter-form-item">
           <el-input
             v-model="searchForm.ssp_name"
-            placeholder="SSP：请输入SSP名称"
+            placeholder="请输入SSP名称"
             class="filter-input"
             clearable
             @keyup.enter="handleSearch"
           />
-        </div>
-        <div class="filter-item">
+        </el-form-item>
+        <el-form-item label="广告位ID：" class="filter-form-item">
           <el-input
             v-model="searchForm.ad_slot_id"
-            placeholder="广告位ID：请输入广告位ID"
+            placeholder="请输入广告位ID"
             class="filter-input"
             clearable
             @keyup.enter="handleSearch"
           />
-        </div>
-        <div class="filter-item">
+        </el-form-item>
+        <el-form-item label="广告位名称：" class="filter-form-item">
+          <el-input
+            v-model="searchForm.ad_slot_name"
+            placeholder="请输入广告位名称"
+            class="filter-input"
+            clearable
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+        <el-form-item label="OS：" class="filter-form-item">
           <el-select
             v-model="searchForm.os"
-            placeholder="OS：请选择OS"
+            placeholder="请选择OS"
             class="filter-select"
             clearable
           >
             <el-option label="android" value="android" />
             <el-option label="iOS" value="iOS" />
           </el-select>
-        </div>
-        <div class="filter-item">
+        </el-form-item>
+        <el-form-item label="状态：" class="filter-form-item">
           <el-select
             v-model="searchForm.status"
-            placeholder="状态：请选择配置状态"
+            placeholder="请选择配置状态"
             class="filter-select"
             clearable
           >
             <el-option label="启用" :value="1" />
             <el-option label="关闭" :value="0" />
           </el-select>
-        </div>
+        </el-form-item>
         <!-- 查询 -->
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <!-- 重置 -->
@@ -95,9 +95,9 @@
             {{ getAdSlotTypeName(row.ad_slot_type) }}
           </template>
         </el-table-column>
-        <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
-        <el-table-column prop="ssp_name" label="SSP名称" min-width="120" align="center" />
+        <el-table-column prop="ssp_name" label="SSP" min-width="120" align="center" />
         <el-table-column prop="ad_slot_id" label="广告位ID" min-width="150" align="center" />
+        <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
         <el-table-column prop="os" label="OS" min-width="100" align="center" />
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
@@ -346,17 +346,19 @@ const handleStatusChange = async (row: AdSlotListItem, newStatus: number) => {
   };
   const oldStatusName = statusNameMap[oldStatus] || '未知';
   const newStatusName = statusNameMap[newStatus] || '未知';
+  const oldStatusNameBold = `<strong>${oldStatusName}</strong>`;
+  const newStatusNameBold = `<strong>${newStatusName}</strong>`;
 
   // 构建确认消息
   let confirmMessage = '';
   if (oldStatus === 0 && newStatus === 1) {
     // 关闭 -> 启用
-    confirmMessage = `广告位接入状态从 ${oldStatusName} 变更为 ${newStatusName}，开启后，SSP将请求对应广告展现内容以及交互内容，错误配置将影响线上广告请求，确认切换？`;
+    confirmMessage = `广告位接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，开启后，SSP将请求对应广告展现内容以及交互内容，错误配置将影响线上广告请求，确认切换？`;
   } else if (oldStatus === 1 && newStatus === 0) {
     // 启用 -> 关闭
-    confirmMessage = `广告位接入状态从 ${oldStatusName} 变更为 ${newStatusName}，关闭后，SSP将无法请求对应广告展现内容以及交互内容，请关注后续余量请求，确认切换？`;
+    confirmMessage = `广告位接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，关闭后，SSP将无法请求对应广告展现内容以及交互内容，请关注后续余量请求，确认切换？`;
   } else {
-    confirmMessage = `广告位接入状态从 ${oldStatusName} 变更为 ${newStatusName}，确认切换？`;
+    confirmMessage = `广告位接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，确认切换？`;
   }
 
   try {
@@ -365,6 +367,7 @@ const handleStatusChange = async (row: AdSlotListItem, newStatus: number) => {
       confirmButtonText: '确认',
       cancelButtonText: '取消',
       type: 'warning',
+      dangerouslyUseHTMLString: true,
     });
 
     // 设置 loading 状态
@@ -463,23 +466,22 @@ onMounted(() => {
   border-bottom: 1px solid #ebeef5;
   .filter-controls {
     display: flex;
-    gap: $spacing-medium;
-    align-items: center;
     flex-wrap: wrap;
-    .filter-item {
-      display: flex;
-      align-items: center;
-      gap: $spacing-xs;
-      .filter-label {
+    gap: $spacing-medium;
+    margin-bottom: $spacing-medium;
+    align-items: center;
+    .filter-form-item {
+      width: 280px;
+      margin-bottom: 0;
+      :deep(.el-form-item__label) {
+        padding-right: $spacing-xs;
         white-space: nowrap;
-        color: $text-dark;
-        font-size: 14px;
       }
-      .filter-input {
-        width: 200px;
-      }
-      .filter-select {
-        width: 180px;
+      :deep(.el-form-item__content) {
+        .filter-input,
+        .filter-select {
+          width: 100%;
+        }
       }
     }
   }

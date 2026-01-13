@@ -3,26 +3,30 @@
     <!-- 搜索和筛选区域 -->
     <div class="filter-area">
       <div class="filter-controls">
-        <el-input
-          v-model="searchForm.ssp_name"
-          placeholder="SSP: 请输入SSP名称"
-          class="filter-input"
-          clearable
-          @keyup.enter="handleSearch"
-          @blur="handleInputBlur"
-        />
-        <el-select
-          v-model="searchForm.access_status"
-          placeholder="状态: 请选择SSP状态"
-          class="filter-select"
-          clearable
-          @change="handleSelectChange"
-        >
-          <el-option label="接入中" :value="0" />
-          <el-option label="测试中" :value="1" />
-          <el-option label="已上线" :value="2" />
-          <el-option label="已下线" :value="3" />
-        </el-select>
+        <el-form-item label="SSP:" class="filter-form-item">
+          <el-input
+            v-model="searchForm.ssp_name"
+            placeholder="请输入SSP名称"
+            class="filter-input"
+            clearable
+            @keyup.enter="handleSearch"
+            @blur="handleInputBlur"
+          />
+        </el-form-item>
+        <el-form-item label="状态:" class="filter-form-item">
+          <el-select
+            v-model="searchForm.access_status"
+            placeholder="请选择SSP状态"
+            class="filter-select"
+            clearable
+            @change="handleSelectChange"
+          >
+            <el-option label="接入中" :value="0" />
+            <el-option label="测试中" :value="1" />
+            <el-option label="已上线" :value="2" />
+            <el-option label="已下线" :value="3" />
+          </el-select>
+        </el-form-item>
       </div>
     </div>
 
@@ -288,34 +292,36 @@ const isStatusChangeAllowed = (currentStatus: number, targetStatus: number): boo
 const getStatusChangeMessage = (oldStatus: number, newStatus: number): string => {
   const oldStatusName = getStatusName(oldStatus);
   const newStatusName = getStatusName(newStatus);
-  
+
+  const oldStatusNameBold = `<strong>${oldStatusName}</strong>`;
+  const newStatusNameBold = `<strong>${newStatusName}</strong>`;
   // 接入中（0）→ 测试中（1）
   if (oldStatus === 0 && newStatus === 1) {
-    return `接入状态从 ${oldStatusName} 变更为 ${newStatusName}，线上接口将变更为测试接口，切换后该SSP媒体可进行请求测试，确认切换？`;
+    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将变更为测试接口，切换后该SSP媒体可进行请求测试，确认切换？`;
   }
   
   // 测试中（1）→ 已上线（2）
   if (oldStatus === 1 && newStatus === 2) {
-    return `接入状态从 ${oldStatusName} 变更为 ${newStatusName}，线上接口将变更为正式接口，切换后该SSP媒体将进行广告请求，并开始计费，确认切换？`;
+    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将变更为正式接口，切换后该SSP媒体将进行广告请求，并开始计费，确认切换？`;
   }
   
   // 测试中（1）→ 已下线（3）
   if (oldStatus === 1 && newStatus === 3) {
-    return `接入状态从 ${oldStatusName} 变更为 ${newStatusName}，线上接口将下线，切换后该SSP媒体将不再进行广告请求，请关注后续请求余量，确认切换？`;
+    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将下线，切换后该SSP媒体将不再进行广告请求，请关注后续请求余量，确认切换？`;
   }
   
   // 已上线（2）→ 已下线（3）
   if (oldStatus === 2 && newStatus === 3) {
-    return `接入状态从 ${oldStatusName} 变更为 ${newStatusName}，线上接口将下线，切换后该SSP媒体将不再进行广告请求，请关注后续请求余量，确认切换？`;
+    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将下线，切换后该SSP媒体将不再进行广告请求，请关注后续请求余量，确认切换？`;
   }
   
   // 已下线（3）→ 测试中（1）
   if (oldStatus === 3 && newStatus === 1) {
-    return `接入状态从 ${oldStatusName} 变更为 ${newStatusName}，线上接口将变更为测试接口，切换后该SSP媒体可进行请求测试，确认切换？`;
+    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将变更为测试接口，切换后该SSP媒体可进行请求测试，确认切换？`;
   }
   
   // 默认消息（理论上不应该到达这里）
-  return `接入状态从 ${oldStatusName} 变更为 ${newStatusName}，确认切换？`;
+  return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，确认切换？`;
 };
 
 // 状态变更
@@ -340,6 +346,7 @@ const handleStatusChange = async (row: SspListItem, newStatus: number) => {
       confirmButtonText: '确认',
       cancelButtonText: '取消',
       type: 'warning',
+      dangerouslyUseHTMLString: true,
     });
 
     // 用户点击确认后执行更新
@@ -396,13 +403,22 @@ onMounted(() => {
   border-bottom: 1px solid #ebeef5;
   .filter-controls {
     display: flex;
+    flex-wrap: wrap;
     gap: $spacing-medium;
-    align-items: center;
-    .filter-input {
-      width: 200px;
-    }
-    .filter-select {
-      width: 180px;
+    margin-bottom: $spacing-medium;
+    .filter-form-item {
+      width: 280px;
+      margin-bottom: 0;
+      :deep(.el-form-item__label) {
+        padding-right: $spacing-xs;
+        white-space: nowrap;
+      }
+      :deep(.el-form-item__content) {
+        .filter-input,
+        .filter-select {
+          width: 100%;
+        }
+      }
     }
   }
 }

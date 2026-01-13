@@ -231,3 +231,15 @@ export function checkQpsLimit(
   return http.post<CheckQpsLimitResponse>('/ad/v1/dsp/adslot/check-qps', data);
 }
 
+/**
+ * 检查广告位名称是否已存在
+ */
+export function checkAdSlotNameExists(
+  adSlotName: string,
+  excludeId?: number
+): Promise<{ exists: boolean }> {
+  return http.get<{ exists: boolean }>('/ad/v1/dsp/adslot/check-name', {
+    params: { ad_slot_name: adSlotName, exclude_id: excludeId },
+  });
+}
+

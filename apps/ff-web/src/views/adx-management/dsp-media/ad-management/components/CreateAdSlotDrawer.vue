@@ -64,6 +64,7 @@
         <!-- 根据广告位类型动态显示字段 -->
         <MaterialConfigForm
           v-if="formData.ad_slot_type"
+          ref="materialConfigFormRef"
           v-model="formData.material_config"
           :ad-slot-type="formData.ad_slot_type"
           :is-edit-mode="isEditMode"
@@ -100,6 +101,7 @@
             :maxlength="50"
             show-word-limit
             clearable
+            @blur="handleAdSlotNameBlur"
           />
         </el-form-item>
       </el-form>
@@ -123,6 +125,7 @@ import {
   createDspAdslot,
   updateDspAdslot,
   getDspAdslotById,
+  checkAdSlotNameExists,
   type MaterialConfig,
 } from '@/api/dsp-adslot';
 import MaterialConfigForm from './MaterialConfigForm.vue';
@@ -150,6 +153,7 @@ const visible = computed({
 const isEditMode = computed(() => props.type === 'edit');
 
 const formRef = ref<FormInstance>();
+const materialConfigFormRef = ref<InstanceType<typeof MaterialConfigForm>>();
 const dspList = ref<DspListItem[]>([]);
 
 const formData = reactive<{
@@ -306,6 +310,76 @@ const convertFlatToMaterialConfig = (data: any, adSlotType?: string): MaterialCo
   return config;
 };
 
+// 缓存最近一次验证结果，避免重复请求
+let lastAdSlotNameCheck: { name: string; excludeId?: number; result: boolean } | null = null;
+
+// 校验广告位名称是否已存在
+const validateAdSlotName = async (_rule: any, value: any, callback: any) => {
+  if (!value) {
+    callback();
+    return;
+  }
+  try {
+    const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastAdSlotNameCheck && lastAdSlotNameCheck.name === value && lastAdSlotNameCheck.excludeId === excludeId) {
+      if (lastAdSlotNameCheck.result) {
+        callback(new Error('该广告位名称已存在，请重新填写'));
+      } else {
+        callback();
+      }
+      return;
+    }
+    
+    const response = await checkAdSlotNameExists(value, excludeId);
+    // 更新缓存
+    lastAdSlotNameCheck = { name: value, excludeId, result: response.exists };
+    
+    if (response.exists) {
+      callback(new Error('该广告位名称已存在，请重新填写'));
+    } else {
+      callback();
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，不阻止提交，只记录错误
+    console.error('检查广告位名称失败:', error);
+    callback();
+  }
+};
+
+// 处理广告位名称输入框失去焦点
+const handleAdSlotNameBlur = async () => {
+  if (!formData.ad_slot_name) {
+    return;
+  }
+  
+  try {
+    const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastAdSlotNameCheck && lastAdSlotNameCheck.name === formData.ad_slot_name && lastAdSlotNameCheck.excludeId === excludeId) {
+      if (lastAdSlotNameCheck.result) {
+        // 同时触发表单验证，显示错误信息
+        formRef.value?.validateField('ad_slot_name');
+      }
+      return;
+    }
+    
+    const response = await checkAdSlotNameExists(formData.ad_slot_name, excludeId);
+    // 更新缓存
+    lastAdSlotNameCheck = { name: formData.ad_slot_name, excludeId, result: response.exists };
+    
+    if (response.exists) {
+      // 同时触发表单验证，显示错误信息
+      formRef.value?.validateField('ad_slot_name');
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，只记录错误，不显示提示
+    console.error('检查广告位名称失败:', error);
+  }
+};
+
 const rules: FormRules = {
   ad_slot_type: [{ required: true, message: '请选择广告位类型', trigger: 'change' }],
   dsp_id: [{ required: true, message: '请选择DSP', trigger: 'change' }],
@@ -317,6 +391,7 @@ const rules: FormRules = {
   ad_slot_name: [
     { required: true, message: '请输入广告位名称', trigger: 'blur' },
     { max: 50, message: '广告位名称最多50个字符', trigger: 'blur' },
+    { validator: validateAdSlotName as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
   ],
   interaction_types: [
     { required: true, message: '请至少选择一个交互类型', trigger: 'change' },
@@ -503,11 +578,30 @@ const handleDspChange = () => {
 const handleSubmit = async () => {
   if (!formRef.value) return;
   try {
+    // 先手动触发广告位名称的校验（因为使用了 manual trigger）
+    await formRef.value.validateField('ad_slot_name');
     await formRef.value.validate();
     
     if (!formData.material_config) {
       ElMessage.error('请配置素材信息');
       return;
+    }
+
+    // 检查素材尺寸输入框的校验状态
+    if (materialConfigFormRef.value) {
+      // 如果选中了"其他"尺寸，需要先触发校验
+      const hasCustomSize = formData.material_config.material_sizes?.includes('其他');
+      if (hasCustomSize && formData.material_config.custom_sizes) {
+        materialConfigFormRef.value.validateCustomSizes();
+        // 等待一下让校验状态更新
+        await new Promise(resolve => setTimeout(resolve, 0));
+        
+        // 检查是否有校验错误
+        if (materialConfigFormRef.value.customSizeError) {
+          ElMessage.error(materialConfigFormRef.value.customSizeError);
+          return;
+        }
+      }
     }
 
     // 全量提交 material_config 的所有字段（包括空数组和空字符串）
@@ -563,7 +657,7 @@ onMounted(() => {
 });
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .ad-slot-form {
   padding: 20px;
 }
@@ -574,6 +668,21 @@ onMounted(() => {
   gap: 12px;
   padding: 16px;
   border-top: 1px solid #ebeef5;
+}
+
+/* 修复多行错误信息显示问题 */
+:deep(.el-form-item) {
+  margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+}
+
+:deep(.el-form-item__error) {
+  line-height: 1.2;
+  min-height: auto !important;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-all;
+  font-size: 12px;
+  padding-top: 0px;
 }
 </style>
 

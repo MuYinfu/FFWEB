@@ -183,6 +183,12 @@ const showCustomSize = computed(() => {
 const handleMaterialTypeChange = () => {
   baseHandleMaterialTypeChange(hasImage.value, hasVideo.value, props.adSlotType);
 };
+
+// 暴露给父组件的方法和状态
+defineExpose({
+  customSizeError,
+  validateCustomSizes,
+});
 </script>
 
 
