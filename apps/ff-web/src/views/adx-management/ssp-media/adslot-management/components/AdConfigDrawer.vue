@@ -60,7 +60,7 @@
                   >
                     <el-cascader
                       v-model="config.cascader_value"
-                      :options="cascaderOptions"
+                      :options="getCascaderOptionsForIndex(index)"
                       placeholder="请选择DSP广告位"
                       style="width: 100%"
                       filterable
@@ -292,8 +292,8 @@ const filteredDspList = computed(() => {
   return props.dspList.filter(dsp => dspIds.has(dsp.id));
 });
 
-// 级联选择器的数据格式
-const cascaderOptions = computed(() => {
+// 级联选择器的数据格式（基础版本，不包含禁用逻辑）
+const baseCascaderOptions = computed(() => {
   return filteredDspList.value.map(dsp => {
     const children = filteredDspAdslotList.value
       .filter(slot => slot.dsp_id === dsp.id)
@@ -309,6 +309,53 @@ const cascaderOptions = computed(() => {
     };
   }).filter(option => option.children && option.children.length > 0);
 });
+
+// 获取指定索引位置的级联选择器选项（排除已选中的广告位）
+const getCascaderOptionsForIndex = (currentIndex: number) => {
+  // 获取除当前项外，其他已选中的广告位组合（dsp_id + ad_slot_id）
+  const selectedAdSlotPairs = new Set<string>();
+  formData.dsp_target_configs.forEach((config, index) => {
+    if (index !== currentIndex && config.cascader_value && config.cascader_value.length === 2) {
+      const dspId = config.cascader_value[0];
+      const adSlotId = config.cascader_value[1];
+      if (dspId && adSlotId) {
+        selectedAdSlotPairs.add(`${dspId}-${adSlotId}`);
+      }
+    }
+  });
+
+  // 构建选项列表
+  return baseCascaderOptions.value.map(option => {
+    // 获取该DSP下的所有广告位
+    const allAdSlots = option.children || [];
+    
+    // 统计该DSP下已被其他项选中的广告位数量
+    const selectedAdSlotsInThisDsp = allAdSlots.filter(child => {
+      const pairKey = `${option.value}-${child.value}`;
+      return selectedAdSlotPairs.has(pairKey);
+    });
+    
+    // 如果该DSP下的所有广告位都被选中，则禁用该DSP
+    const isDspDisabled = allAdSlots.length > 0 && selectedAdSlotsInThisDsp.length === allAdSlots.length;
+    
+    // 处理子项（广告位）：如果某个广告位已被其他项选中，则禁用该广告位
+    const children = allAdSlots.map(child => {
+      const pairKey = `${option.value}-${child.value}`;
+      const isAdSlotDisabled = selectedAdSlotPairs.has(pairKey);
+      
+      return {
+        ...child,
+        disabled: isAdSlotDisabled,
+      };
+    });
+
+    return {
+      ...option,
+      disabled: isDspDisabled,
+      children: children,
+    };
+  });
+};
 
 // 表单数据
 const formData = reactive<{
@@ -864,5 +911,19 @@ watch(() => formData.dsp_target_configs, () => {
     gap: 8px;
     padding-top: 8px;
   }
+}
+/* 修复多行错误信息显示问题 */
+:deep(.el-form-item) {
+  margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+}
+
+:deep(.el-form-item__error) {
+  line-height: 1.2;
+  min-height: auto !important;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-all;
+  font-size: 12px;
+  padding-top: 0px;
 }
 </style>

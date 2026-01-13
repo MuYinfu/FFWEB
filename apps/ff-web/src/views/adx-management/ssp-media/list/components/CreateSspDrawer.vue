@@ -1,7 +1,7 @@
 <template>
   <el-drawer
     v-model="visible"
-    :title="isEditMode ? '编辑SSP' : '新建SSP'"
+    :title="isEditMode ? 'SSP管理' : '新建SSP'"
     :size="600"
     @close="handleClose"
   >
@@ -18,6 +18,7 @@
           :maxlength="10"
           show-word-limit
           clearable
+          @blur="handleSspNameBlur"
         />
       </el-form-item>
 
@@ -28,6 +29,7 @@
           :maxlength="30"
           show-word-limit
           clearable
+          @blur="handleCompanyNameBlur"
         />
       </el-form-item>
 
@@ -38,6 +40,7 @@
           :maxlength="6"
           clearable
           @input="handleQpsInput"
+          @blur="handleQpsLimitBlur"
         >
           <template #append>不填则不限制</template>
         </el-input>
@@ -102,6 +105,7 @@ import {
   updateSsp,
   checkSspNameExists,
   checkCompanyNameExists,
+  checkSspQpsLimit,
   type SspListItem,
 } from '@/api/ssp';
 
@@ -218,8 +222,43 @@ const validateSspName = async (_rule: any, value: any, callback: any) => {
   }
 };
 
+// 处理SSP名称输入框失去焦点
+const handleSspNameBlur = async () => {
+  if (!formData.ssp_name) {
+    return;
+  }
+  
+  try {
+    const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastSspNameCheck && lastSspNameCheck.name === formData.ssp_name && lastSspNameCheck.excludeId === excludeId) {
+      if (lastSspNameCheck.result) {
+        // ElMessage.warning('该SSP名称已存在，请确认');
+        // 同时触发表单验证，显示错误信息
+        formRef.value?.validateField('ssp_name');
+      }
+      return;
+    }
+    
+    const response = await checkSspNameExists(formData.ssp_name, excludeId);
+    // 更新缓存
+    lastSspNameCheck = { name: formData.ssp_name, excludeId, result: response.exists };
+    
+    if (response.exists) {
+      // ElMessage.warning('该SSP名称已存在，请确认');
+      // 同时触发表单验证，显示错误信息
+      formRef.value?.validateField('ssp_name');
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，只记录错误，不显示提示
+    console.error('检查SSP名称失败:', error);
+  }
+};
+
 // 校验公司名称是否已存在
 const validateCompanyName = async (_rule: any, value: any, callback: any) => {
+  console.log('validateCompanyName', value);
   if (!value) {
     callback();
     return;
@@ -253,6 +292,72 @@ const validateCompanyName = async (_rule: any, value: any, callback: any) => {
   }
 };
 
+// 处理公司名称输入框失去焦点
+const handleCompanyNameBlur = async () => {
+  if (!formData.company_name) {
+    return;
+  }
+  
+  try {
+    const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastCompanyNameCheck && lastCompanyNameCheck.name === formData.company_name && lastCompanyNameCheck.excludeId === excludeId) {
+      if (lastCompanyNameCheck.result) {
+        // ElMessage.warning('该SSP公司已存在，请确认');
+        // 同时触发表单验证，显示错误信息
+        formRef.value?.validateField('company_name');
+      }
+      return;
+    }
+    
+    const response = await checkCompanyNameExists(formData.company_name, excludeId);
+    // 更新缓存
+    lastCompanyNameCheck = { name: formData.company_name, excludeId, result: response.exists };
+    
+    if (response.exists) {
+      // ElMessage.warning('该SSP公司已存在，请确认');
+      // 同时触发表单验证，显示错误信息
+      formRef.value?.validateField('company_name');
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，只记录错误，不显示提示
+    console.error('检查公司名称失败:', error);
+  }
+};
+
+// 校验SSP QPS限额是否小于关联广告位的总QPS限额
+const validateSspQpsLimit = async (_rule: any, value: any, callback: any) => {
+  // 如果QPS限额为空，不进行校验（允许不限制）
+  if (value === '' || value === undefined || value === null) {
+    callback();
+    return;
+  }
+
+  // 只在编辑模式下进行校验（创建模式下还没有SSP ID）
+  if (!isEditMode.value || !props.editData) {
+    callback();
+    return;
+  }
+
+  try {
+    const response = await checkSspQpsLimit({
+      ssp_id: props.editData.id,
+      qps_limit: value,
+    });
+
+    if (!response.valid) {
+      callback(new Error(response.message || '该SSP所有广告位的累加QPS已超总额，请调整后提交'));
+    } else {
+      callback();
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，不阻止提交，只记录错误
+    console.error('检查SSP QPS限额失败:', error);
+    callback();
+  }
+};
+
 // 表单验证规则
 const rules: FormRules = {
   ssp_name: [
@@ -267,6 +372,7 @@ const rules: FormRules = {
   ],
   qps_limit: [
     { validator: validatePositiveInteger, trigger: 'blur' },
+    { validator: validateSspQpsLimit as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
   ],
   timeout_threshold: [
     { validator: validatePositiveInteger, trigger: 'blur' },
@@ -333,6 +439,37 @@ const handleQpsInput = (value: string) => {
   }
 };
 
+// 处理QPS限额输入框失去焦点
+const handleQpsLimitBlur = async () => {
+  // 如果QPS限额为空，不进行校验（允许不限制）
+  if (!formData.qps_limit || formData.qps_limit === '' || formData.qps_limit === undefined || formData.qps_limit === null) {
+    return;
+  }
+
+  // 只在编辑模式下进行校验（创建模式下还没有SSP ID）
+  if (!isEditMode.value || !props.editData) {
+    return;
+  }
+
+  try {
+    const response = await checkSspQpsLimit({
+      ssp_id: props.editData.id,
+      qps_limit: formData.qps_limit,
+    });
+
+    if (!response.valid) {
+      // 触发表单验证，显示错误信息
+      formRef.value?.validateField('qps_limit');
+    } else {
+      // 校验通过，清除可能的错误信息
+      formRef.value?.clearValidate('qps_limit');
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，只记录错误，不显示提示
+    console.error('检查SSP QPS限额失败:', error);
+  }
+};
+
 // 处理超时阈值输入（只允许正整数）
 const handleTimeoutInput = (value: string) => {
   // 移除非数字字符
@@ -390,6 +527,18 @@ const handleSubmit = async () => {
         } catch (error) {
           // 验证失败，错误信息已由验证器显示
           return;
+        }
+      }
+
+      // 校验SSP QPS限额（仅在编辑模式下且qps_limit不为空时校验）
+      if (isEditMode.value && props.editData && formData.qps_limit !== undefined && formData.qps_limit !== '' && formData.qps_limit !== null) {
+        if (formRef.value) {
+          try {
+            await formRef.value.validateField('qps_limit');
+          } catch (error) {
+            // 验证失败，错误信息已由验证器显示
+            return;
+          }
         }
       }
 
@@ -460,4 +609,19 @@ watch([() => props.type, () => props.editData], () => {
 }, { deep: true });
 </script>
 
+<style scoped>
+/* 修复多行错误信息显示问题 */
+:deep(.el-form-item) {
+  margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+}
 
+:deep(.el-form-item__error) {
+  line-height: 1.2;
+  min-height: auto !important;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-all;
+  font-size: 12px;
+  padding-top: 0px;
+}
+</style>

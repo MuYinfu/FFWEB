@@ -59,6 +59,12 @@
         <v-chart class="response-chart" :option="requestChartOption" autoresize />
       </div>
       
+      <!-- 广告接收层QPS -->
+      <div class="chart-section" v-loading="loading">
+        <h3 class="chart-title">广告接收层QPS</h3>
+        <v-chart class="response-chart" :option="qpsChartOption" autoresize />
+      </div>
+      
       <!-- 广告结果返回层监控 -->
       <div class="chart-section" v-loading="loading">
         <h3 class="chart-title">广告结果返回层监控</h3>
@@ -306,6 +312,42 @@ function processLatencyData(data: AdTitleDataItem[]): Array<{ time: string; late
   return result.sort((a, b) => a.timestamp - b.timestamp);
 }
 
+// 处理数据：按分钟聚合，计算QPS（广告接收层QPS）
+// 计算规则：一分钟内所有单条的 count 汇总，然后除以60得到QPS（次/秒）
+function processQpsData(data: AdTitleDataItem[]): Array<{ time: string; qps: number; timestamp: number }> {
+  // 将时间戳转换为分钟级别（去掉秒和毫秒）
+  const minuteMap = new Map<number, number>();
+  
+  data.forEach((item) => {
+    // 将时间戳转换为分钟级别（Unix 时间戳，秒级）
+    const minuteTimestamp = Math.floor(item.time / 60) * 60;
+    const existing = minuteMap.get(minuteTimestamp) || 0;
+    minuteMap.set(minuteTimestamp, existing + item.count);
+  });
+
+  // 转换为数组，包含时间字符串和QPS
+  const result: Array<{ time: string; qps: number; timestamp: number }> = [];
+  
+  minuteMap.forEach((totalCount, timestamp) => {
+    const dateTime = new Date(timestamp * 1000);
+    const hours = String(dateTime.getHours()).padStart(2, '0');
+    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
+    const timeStr = `${hours}:${minutes}`;
+    
+    // 计算QPS：一分钟总数据 / 60，四舍五入保留整数
+    const qps = totalCount / 60;
+    
+    result.push({
+      time: timeStr,
+      qps: Math.round(qps), // 四舍五入保留整数
+      timestamp: timestamp,
+    });
+  });
+
+  // 按时间戳排序
+  return result.sort((a, b) => a.timestamp - b.timestamp);
+}
+
 // 处理数据：按分钟聚合，计算平均出价（出价监控）
 // 计算规则：一分钟内所有单条的 price * full_count 计算总出价，最后除以一分钟内的总 full_count
 function processPriceData(data: AdTitleDataItem[]): Array<{ time: string; price: number; timestamp: number }> {
@@ -331,12 +373,14 @@ function processPriceData(data: AdTitleDataItem[]): Array<{ time: string; price:
     const minutes = String(dateTime.getMinutes()).padStart(2, '0');
     const timeStr = `${hours}:${minutes}`;
     
-    // 计算平均出价：总出价 / 总 full_count
-    const avgPrice = totalFullCount > 0 ? totalPrice / totalFullCount : 0;
+    // 计算平均出价：总出价 / 总 full_count（单位是分）
+    const avgPriceInFen = totalFullCount > 0 ? totalPrice / totalFullCount : 0;
+    // 将分转换为元（除以100），保留两位小数
+    const avgPriceInYuan = avgPriceInFen / 100;
     
     result.push({
       time: timeStr,
-      price: Number(avgPrice.toFixed(2)), // 保留两位小数
+      price: Number(avgPriceInYuan.toFixed(2)), // 保留两位小数
       timestamp: timestamp,
     });
   });
@@ -440,6 +484,108 @@ const requestChartOption = computed<EChartsOption>(() => {
         },
         areaStyle: {
           color: '#409EFF',
+          opacity: 0.3,
+        },
+      },
+    ],
+  } as EChartsOption;
+});
+
+// 图表配置 - 广告接收层QPS
+const qpsChartOption = computed<EChartsOption>(() => {
+  // 处理数据：按分钟聚合，计算QPS
+  const todayProcessed = processQpsData(todayData.value);
+
+  // 获取所有唯一的时间戳，用于生成横坐标
+  const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
+
+  // 获取对应的QPS值
+  const todayQps = todayProcessed
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .map(item => item.qps);
+
+  // 生成横坐标标签（时间字符串）
+  const timeLabels = sortedTimestamps.map(ts => {
+    const dateTime = new Date(ts * 1000);
+    const hours = String(dateTime.getHours()).padStart(2, '0');
+    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
+    return `${hours}:${minutes}`;
+  });
+
+  return {
+    tooltip: {
+      trigger: 'axis',
+      formatter: (params: any) => {
+        if (Array.isArray(params)) {
+          const timeValue = params[0].axisValue;
+          let result = `${timeValue}<br/>`;
+          params.forEach((param: any) => {
+            if (param.value !== null && param.value !== undefined) {
+              result += `${param.marker}${param.seriesName}: ${Math.round(param.value)} 次/秒<br/>`;
+            }
+          });
+          return result;
+        }
+        return '';
+      },
+    },
+    legend: {
+      data: ['QPS'],
+      top: 8,
+      right: 24,
+    },
+    grid: {
+      left: 48,
+      right: 48,
+      top: 72,
+      bottom: 48,
+    },
+    xAxis: {
+      type: 'category',
+      data: timeLabels,
+      boundaryGap: false,
+      axisLabel: {
+        formatter: (value: string) => {
+          // 只显示每两小时（00:00, 02:00, ..., 22:00）的标签
+          const hour = parseInt(value.split(':')[0], 10);
+          if (hour % 2 === 0 && value.endsWith(':00')) {
+            return value; // 显示 HH:mm
+          }
+          // 其他时间点不显示标签（返回空字符串）
+          return '';
+        },
+        interval: 0, // 不自动间隔，使用 formatter 控制显示
+      },
+    },
+    yAxis: {
+      type: 'value',
+      name: 'QPS 次/秒',
+      axisLabel: {
+        formatter: (value: number) => {
+          const roundedValue = Math.round(value);
+          if (roundedValue >= 10000) {
+            return `${Math.round(roundedValue / 10000)}万 次/秒`;
+          }
+          return roundedValue + ' 次/秒';
+        },
+      },
+    },
+    series: [
+      {
+        name: 'QPS',
+        type: 'line',
+        data: todayQps,
+        smooth: true,
+        connectNulls: false, // 不连接空值
+        showSymbol: false, // 隐藏数据点的圆圈
+        itemStyle: {
+          color: '#00BCD4', // 青色
+        },
+        lineStyle: {
+          color: '#00BCD4',
+        },
+        areaStyle: {
+          color: '#00BCD4',
           opacity: 0.3,
         },
       },
@@ -672,7 +818,7 @@ const priceChartOption = computed<EChartsOption>(() => {
           let result = `${timeValue}<br/>`;
           params.forEach((param: any) => {
             if (param.value !== null && param.value !== undefined) {
-              result += `${param.marker}${param.seriesName}: ${param.value.toFixed(2)}分<br/>`;
+              result += `${param.marker}${param.seriesName}: ¥${param.value.toFixed(2)}<br/>`;
             }
           });
           return result;
@@ -710,10 +856,10 @@ const priceChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: 'value',
-      name: '出价(分)',
+      name: '出价(元)',
       axisLabel: {
         formatter: (value: number) => {
-          return value.toFixed(2) + '分';
+          return `¥${value.toFixed(2)}`;
         },
       },
     },

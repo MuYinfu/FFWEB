@@ -486,7 +486,7 @@ watch([visible, () => props.adslotId], ([newVisible]) => {
 }, { deep: true });
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .ad-config-form {
   padding: 20px;
 }
@@ -527,6 +527,21 @@ watch([visible, () => props.adslotId], ([newVisible]) => {
   font-size: 12px;
   color: #67c23a;
   line-height: 14px;
+}
+
+/* 修复多行错误信息显示问题 */
+:deep(.el-form-item) {
+  margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+}
+
+:deep(.el-form-item__error) {
+  line-height: 1.2;
+  min-height: auto !important;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-all;
+  font-size: 12px;
+  padding-top: 0px;
 }
 </style>
 

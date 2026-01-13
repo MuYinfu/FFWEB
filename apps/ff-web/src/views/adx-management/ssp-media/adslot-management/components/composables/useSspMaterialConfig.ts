@@ -172,9 +172,6 @@ export function useSspMaterialConfig(
     }
   };
 
-  /**
-   * 验证自定义尺寸格式
-   */
   const validateCustomSizes = () => {
     if (!localConfig.value.custom_material_sizes) {
       customSizeError.value = '';
@@ -182,21 +179,35 @@ export function useSspMaterialConfig(
     }
 
     const value = localConfig.value.custom_material_sizes.trim();
+    // 支持：整数:整数、整数:小数（1-2位）、小数（1-2位）:整数、小数（1-2位）:小数（1-2位）
+    const formatRegex = /^(\d+(\.\d{1,2})?):(\d+(\.\d{1,2})?)$/;
     
-    // 校验字符类型：仅包括数字、英文冒号、英文逗号
-    if (!/^[0-9:,\s]+$/.test(value)) {
-      customSizeError.value = '请按照规范输入正确的素材尺寸';
-      return;
-    }
-
-    // 校验格式：必须为{数字:数字,数字:数字}组合
-    const parts = value.split(',');
-    const pattern = /^\d+:\d+$/;
-    for (const part of parts) {
-      const trimmed = part.trim();
-      if (trimmed && !pattern.test(trimmed)) {
-        customSizeError.value = '请按照规范输入正确的素材尺寸';
+    // 如果是 banner 类型，支持两种格式：宽:高、宽*高dp/pt
+    if (props.adSlotType === 'banner') {
+      // 格式2: 宽*高dp、宽*高pt 或 宽*高dp/pt（例如 300*150dp、300*150pt 或 300*150dp/pt）
+      // 支持：整数*整数dp、整数*整数pt、整数*整数dp/pt
+      const format2Regex = /^(\d+)\*(\d+)(dp|pt|dp\/pt)$/;
+      
+      // 用逗号分割，验证每个尺寸
+      const sizes = value.split(',').map(s => s.trim()).filter(s => s);
+      
+      // 验证每个尺寸，必须符合 formatRegex（宽:高）或 format2Regex（宽*高dp/pt）中的一种
+      const isValid = sizes.every(size => {
+        return formatRegex.test(size) || format2Regex.test(size);
+      });
+      
+      if (!isValid) {
+        customSizeError.value = '请按照规范输入正确的素材尺寸，格式为宽:高 或 宽*高dp/pt，多尺寸用英文逗号分隔';
         return;
+      }
+    } else {
+      // 用逗号分割，验证每个尺寸
+      const sizes = value.split(',').map(s => s.trim()).filter(s => s);
+      for (const size of sizes) {
+        if (!formatRegex.test(size)) {
+          customSizeError.value = '请按照规范输入正确的素材尺寸，格式为宽:高';
+          return;
+        }
       }
     }
 

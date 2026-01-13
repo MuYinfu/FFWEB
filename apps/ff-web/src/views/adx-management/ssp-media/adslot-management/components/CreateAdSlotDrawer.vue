@@ -64,23 +64,23 @@
         <!-- 根据广告位类型动态显示字段 -->
         <SspMaterialConfigForm
           v-if="formData.ad_slot_type"
+          ref="materialConfigFormRef"
           v-model="formData.material_config"
           :ad-slot-type="formData.ad_slot_type"
           :is-edit-mode="isManageMode"
         />
 
         <!-- 扣费比例 -->
-        <el-form-item label="扣费比例" prop="deduction_ratio" required>
-          <div style="display: flex; align-items: center; width: 100%">
-            <el-input-number
-              v-model="formData.deduction_ratio"
-              :min="0"
-              :max="100"
-              placeholder="请输入扣费比例"
-              style="flex: 1"
-            />
-            <span style="margin-left: 8px">%</span>
-          </div>
+        <el-form-item label="扣费比例" prop="deduction_ratio">
+          <el-input
+            v-model="formData.deduction_ratio"
+            placeholder="请输入扣费比例"
+            :maxlength="3"
+            clearable
+            @input="handleDeductionInput"
+          >
+            <template #append>%</template>
+          </el-input>
         </el-form-item>
 
         <!-- 扣费时间 -->
@@ -118,6 +118,7 @@
             :maxlength="50"
             show-word-limit
             clearable
+            @blur="handleAdSlotNameBlur"
           />
         </el-form-item>
       </el-form>
@@ -141,7 +142,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch, computed, nextTick } from 'vue';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
-import { createAdSlot, updateAdSlot, getAdSlotById, type CreateAdSlotRequest, type AdSlotListItem, type SspMaterialConfig } from '@/api/adslot';
+import { createAdSlot, updateAdSlot, getAdSlotById, checkAdSlotNameExists, type CreateAdSlotRequest, type AdSlotListItem, type SspMaterialConfig } from '@/api/adslot';
 import { type SspListItem } from '@/api/ssp';
 import { AD_SLOT_TYPES } from '@/constants/adSlotTypes';
 import { INTERACTION_TYPES } from '@/constants/interactionTypes';
@@ -171,6 +172,7 @@ const emit = defineEmits<{
 
 // 表单引用
 const formRef = ref<FormInstance>();
+const materialConfigFormRef = ref<InstanceType<typeof SspMaterialConfigForm>>();
 
 // 提交状态
 const submitting = ref(false);
@@ -190,7 +192,7 @@ const formData = reactive<{
   ssp_id: number | undefined;
   os: string;
   material_config: SspMaterialConfig | null;
-  deduction_ratio: number | undefined;
+  deduction_ratio: string | number | undefined;
   deduction_time: string;
   interaction_types: string[];
   ad_slot_name: string;
@@ -351,6 +353,102 @@ const convertFlatToMaterialConfig = (data: any, adSlotType?: string): SspMateria
   return config;
 };
 
+// 自定义验证器：扣费比例（0-20的正整数）
+const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
+  if (value === '' || value === undefined || value === null) {
+    callback(new Error('请输入扣费比例'));
+    return;
+  }
+  const numValue = Number(value);
+  if (isNaN(numValue) || numValue < 0 || numValue > 20 || !Number.isInteger(numValue)) {
+    callback(new Error('请输入0-20之间的整数'));
+  } else {
+    callback();
+  }
+};
+
+// 处理扣费比例输入（只允许0-20的整数）
+const handleDeductionInput = (value: string) => {
+  // 移除非数字字符
+  const numericValue = value.replace(/[^\d]/g, '');
+  if (numericValue !== value) {
+    formData.deduction_ratio = numericValue || undefined;
+  }
+  // 限制最大值20
+  if (numericValue && Number(numericValue) > 20) {
+    formData.deduction_ratio = '20';
+  }
+};
+
+// 缓存最近一次验证结果，避免重复请求
+let lastAdSlotNameCheck: { name: string; excludeId?: number; result: boolean } | null = null;
+
+// 校验广告位名称是否已存在
+const validateAdSlotName = async (_rule: any, value: any, callback: any) => {
+  if (!value) {
+    callback();
+    return;
+  }
+  try {
+    const excludeId = props.type === 'manage' && props.adSlotData?.id ? props.adSlotData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastAdSlotNameCheck && lastAdSlotNameCheck.name === value && lastAdSlotNameCheck.excludeId === excludeId) {
+      if (lastAdSlotNameCheck.result) {
+        callback(new Error('该广告位名称已存在，请重新填写'));
+      } else {
+        callback();
+      }
+      return;
+    }
+    
+    const response = await checkAdSlotNameExists(value, excludeId);
+    // 更新缓存
+    lastAdSlotNameCheck = { name: value, excludeId, result: response.exists };
+    
+    if (response.exists) {
+      callback(new Error('该广告位名称已存在，请重新填写'));
+    } else {
+      callback();
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，不阻止提交，只记录错误
+    console.error('检查广告位名称失败:', error);
+    callback();
+  }
+};
+
+// 处理广告位名称输入框失去焦点
+const handleAdSlotNameBlur = async () => {
+  if (!formData.ad_slot_name) {
+    return;
+  }
+  
+  try {
+    const excludeId = props.type === 'manage' && props.adSlotData?.id ? props.adSlotData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastAdSlotNameCheck && lastAdSlotNameCheck.name === formData.ad_slot_name && lastAdSlotNameCheck.excludeId === excludeId) {
+      if (lastAdSlotNameCheck.result) {
+        // 同时触发表单验证，显示错误信息
+        formRef.value?.validateField('ad_slot_name');
+      }
+      return;
+    }
+    
+    const response = await checkAdSlotNameExists(formData.ad_slot_name, excludeId);
+    // 更新缓存
+    lastAdSlotNameCheck = { name: formData.ad_slot_name, excludeId, result: response.exists };
+    
+    if (response.exists) {
+      // 同时触发表单验证，显示错误信息
+      formRef.value?.validateField('ad_slot_name');
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，只记录错误，不显示提示
+    console.error('检查广告位名称失败:', error);
+  }
+};
 
 // 表单验证规则
 const rules: FormRules = {
@@ -544,8 +642,7 @@ const rules: FormRules = {
     },
   ],
   deduction_ratio: [
-    { required: true, message: '请输入扣费比例', trigger: 'blur' },
-    { type: 'number', min: 0, max: 100, message: '扣费比例范围为0-100', trigger: 'blur' },
+    { required: true, validator: validateDeductionRatio, trigger: 'blur' },
   ],
   deduction_time: [
     { required: true, message: '请选择扣费时间', trigger: 'change' },
@@ -556,6 +653,7 @@ const rules: FormRules = {
   ad_slot_name: [
     { required: true, message: '请输入广告位名称', trigger: 'blur' },
     { max: 50, message: '最多50个字符', trigger: 'blur' },
+    { validator: validateAdSlotName as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
   ],
 };
 
@@ -681,6 +779,9 @@ const handleSubmit = async () => {
     return;
   }
 
+  // 先手动触发广告位名称的校验（因为使用了 manual trigger）
+  await formRef.value.validateField('ad_slot_name');
+  
   await formRef.value.validate(async (valid) => {
     if (!valid) {
       ElMessage.warning('请完善表单信息');
@@ -690,6 +791,23 @@ const handleSubmit = async () => {
     if (!formData.material_config) {
       ElMessage.error('请配置素材信息');
       return;
+    }
+
+    // 检查素材尺寸输入框的校验状态
+    if (materialConfigFormRef.value) {
+      // 如果选中了"其他"尺寸，需要先触发校验
+      const hasCustomSize = formData.material_config.material_sizes?.includes('其他');
+      if (hasCustomSize && formData.material_config.custom_material_sizes) {
+        materialConfigFormRef.value.validateCustomSizes();
+        // 等待一下让校验状态更新
+        await new Promise(resolve => setTimeout(resolve, 0));
+        
+        // 检查是否有校验错误
+        if (materialConfigFormRef.value.customSizeError) {
+          ElMessage.error(materialConfigFormRef.value.customSizeError);
+          return;
+        }
+      }
     }
 
     submitting.value = true;
@@ -716,7 +834,7 @@ const handleSubmit = async () => {
           custom_material_sizes: flatConfig.custom_material_sizes,
           video_duration_min: flatConfig.video_duration_min ?? undefined,
           video_duration_max: flatConfig.video_duration_max ?? undefined,
-          deduction_ratio: formData.deduction_ratio ?? undefined,
+          deduction_ratio: formData.deduction_ratio ? Number(formData.deduction_ratio) : undefined,
           deduction_time: formData.deduction_time || undefined,
           interaction_types: formData.interaction_types,
         });
@@ -738,7 +856,7 @@ const handleSubmit = async () => {
           custom_material_sizes: flatConfig.custom_material_sizes,
           video_duration_min: flatConfig.video_duration_min ?? undefined,
           video_duration_max: flatConfig.video_duration_max ?? undefined,
-          deduction_ratio: formData.deduction_ratio!,
+          deduction_ratio: Number(formData.deduction_ratio),
           deduction_time: formData.deduction_time,
           interaction_types: formData.interaction_types,
           status: 1, // 新建时默认为启用状态
@@ -773,8 +891,22 @@ watch([visible, () => props.adSlotData], ([newVisible]) => {
 }, { deep: true });
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .ad-slot-form {
   padding: 20px;
+}
+/* 修复多行错误信息显示问题 */
+:deep(.el-form-item) {
+  margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+}
+
+:deep(.el-form-item__error) {
+  line-height: 1.2;
+  min-height: auto !important;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-all;
+  font-size: 12px;
+  padding-top: 0px;
 }
 </style>
