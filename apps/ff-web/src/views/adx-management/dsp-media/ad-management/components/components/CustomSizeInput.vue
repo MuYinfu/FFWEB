@@ -45,7 +45,7 @@ const handleValidate = () => {
 <style scoped lang="scss">
 .custom-size-input {
   margin-left: 120px;
-  margin-bottom: 16px;
+  margin-bottom: 28px;
   width: calc(100% - 120px);
   &__field {
     width: 100%;

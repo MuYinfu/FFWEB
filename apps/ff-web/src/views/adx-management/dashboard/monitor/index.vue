@@ -1,12 +1,9 @@
 <template>
   <div class="response-monitor">
     <div class="filter-area">
-      <el-form
-        :model="filterForm"
-        :inline="true"
-        class="filter-form"
-      >
-        <el-form-item prop="date">
+      <div class="filter-controls">
+        <div class="filter-item">
+          <label class="filter-label">日期:</label>
           <el-date-picker
             v-model="filterForm.date"
             type="date"
@@ -14,11 +11,12 @@
             placeholder="请选择日期"
             class="filter-input"
           />
-        </el-form-item>
-        <el-form-item prop="mid">
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">媒体ID:</label>
           <el-select
             v-model="filterForm.mid"
-            placeholder="媒体"
+            placeholder="请选择媒体ID"
             class="filter-select"
             clearable
           >
@@ -29,11 +27,12 @@
               :value="m.value"
             />
           </el-select>
-        </el-form-item>
-        <el-form-item prop="imp_id">
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">媒体广告位ID:</label>
           <el-select
             v-model="filterForm.imp_id"
-            placeholder="媒体广告位"
+            placeholder="请选择媒体广告位ID"
             class="filter-select"
             clearable
           >
@@ -44,12 +43,12 @@
               :value="s.value"
             />
           </el-select>
-        </el-form-item>
-        <el-form-item>
+        </div>
+        <div class="filter-item">
           <el-button type="primary" @click="handleSearch" :loading="loading">搜索</el-button>
           <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
-      </el-form>
+        </div>
+      </div>
     </div>
 
     <div class="content-area">
@@ -97,6 +96,7 @@ import {
   GridComponent,
   TooltipComponent,
   LegendComponent,
+  DataZoomComponent,
 } from 'echarts/components';
 import {
   getMidList,
@@ -111,6 +111,7 @@ use([
   GridComponent,
   TooltipComponent,
   LegendComponent,
+  DataZoomComponent,
 ]);
 
 // 获取日期字符串（YYYYMMDD）
@@ -391,8 +392,13 @@ function processPriceData(data: AdTitleDataItem[]): Array<{ time: string; price:
 
 // 图表配置 - 广告请求接收层监控（count 数据）
 const requestChartOption = computed<EChartsOption>(() => {
+  // 计算当前时间的前一分钟的时间戳（秒级）
+  const currentTimestamp = Math.floor(Date.now() / 1000);
+  const oneMinuteAgo = currentTimestamp - 60;
+  
   // 处理数据：合并相同 time 的数据，计算 count 总和
-  const todayProcessed = processCountData(todayData.value);
+  const todayProcessed = processCountData(todayData.value)
+    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
 
   // 获取所有唯一的时间戳，用于生成横坐标
   const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
@@ -431,29 +437,65 @@ const requestChartOption = computed<EChartsOption>(() => {
     legend: {
       data: ['请求数'],
       top: 8,
-      right: 24,
+      right: 'center',
     },
     grid: {
       left: 48,
       right: 48,
       top: 72,
-      bottom: 48,
+      bottom: 80, // 为底部 dataZoom 留出空间
     },
+    dataZoom: [
+      {
+        type: 'inside', // 内置型数据区域缩放组件
+        start: 0,
+        end: 100,
+        minValueSpan: 10, // 最小显示10个数据点
+      },
+      {
+        type: 'slider', // 滑动条型数据区域缩放组件
+        show: true,
+        bottom: 10,
+        start: 0,
+        end: 100,
+        height: 24,
+        minValueSpan: 10, // 最小显示10个数据点
+        handleStyle: {
+          color: '#FFFFFF',
+        },
+        dataBackground: {
+          lineStyle: {
+            color: '#D9D9D9',
+          },
+        },
+        selectedDataBackground: {
+          lineStyle: {
+            color: '#409EFF',
+            opacity: 0.5,
+          },
+        },
+        fillerColor: 'rgb(64,158,255,0.1)',
+      },
+    ],
     xAxis: {
       type: 'category',
       data: timeLabels,
       boundaryGap: false,
       axisLabel: {
         formatter: (value: string) => {
-          // 只显示每两小时（00:00, 02:00, ..., 22:00）的标签
-          const hour = parseInt(value.split(':')[0], 10);
-          if (hour % 2 === 0 && value.endsWith(':00:00')) {
-            return value.substring(0, 5); // 显示 HH:mm
+          // 格式化时间显示，放大时会自动显示更多标签
+          if (value.includes(':')) {
+            const parts = value.split(':');
+            if (parts.length === 3) {
+              // HH:mm:ss 格式，显示 HH:mm
+              return `${parts[0]}:${parts[1]}`;
+            }
+            return value;
           }
-          // 其他时间点不显示标签（返回空字符串）
-          return '';
+          return value;
         },
-        interval: 0, // 不自动间隔，使用 formatter 控制显示
+        interval: 'auto', // 自动调整间隔，放大时显示更多标签
+        rotate: 45, // 旋转标签以便显示更多
       },
     },
     yAxis: {
@@ -473,7 +515,7 @@ const requestChartOption = computed<EChartsOption>(() => {
         name: '请求数',
         type: 'line',
         data: todayCounts,
-        smooth: true,
+        smooth: false, // 折线图，不使用平滑曲线
         connectNulls: false, // 不连接空值
         showSymbol: false, // 隐藏数据点的圆圈
         itemStyle: {
@@ -482,10 +524,6 @@ const requestChartOption = computed<EChartsOption>(() => {
         lineStyle: {
           color: '#409EFF',
         },
-        areaStyle: {
-          color: '#409EFF',
-          opacity: 0.3,
-        },
       },
     ],
   } as EChartsOption;
@@ -493,8 +531,13 @@ const requestChartOption = computed<EChartsOption>(() => {
 
 // 图表配置 - 广告接收层QPS
 const qpsChartOption = computed<EChartsOption>(() => {
+  // 计算当前时间的前一分钟的时间戳（秒级）
+  const currentTimestamp = Math.floor(Date.now() / 1000);
+  const oneMinuteAgo = currentTimestamp - 60;
+  
   // 处理数据：按分钟聚合，计算QPS
-  const todayProcessed = processQpsData(todayData.value);
+  const todayProcessed = processQpsData(todayData.value)
+    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
 
   // 获取所有唯一的时间戳，用于生成横坐标
   const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
@@ -532,29 +575,65 @@ const qpsChartOption = computed<EChartsOption>(() => {
     legend: {
       data: ['QPS'],
       top: 8,
-      right: 24,
+      right: 'center',
     },
     grid: {
       left: 48,
       right: 48,
       top: 72,
-      bottom: 48,
+      bottom: 80, // 为底部 dataZoom 留出空间
     },
+    dataZoom: [
+      {
+        type: 'inside', // 内置型数据区域缩放组件
+        start: 0,
+        end: 100,
+        minValueSpan: 10, // 最小显示10个数据点
+      },
+      {
+        type: 'slider', // 滑动条型数据区域缩放组件
+        show: true,
+        bottom: 10,
+        start: 0,
+        end: 100,
+        height: 24,
+        minValueSpan: 10, // 最小显示10个数据点
+        handleStyle: {
+          color: '#FFFFFF',
+        },
+        dataBackground: {
+          lineStyle: {
+            color: '#D9D9D9',
+          },
+        },
+        selectedDataBackground: {
+          lineStyle: {
+            color: '#00BCD4',
+            opacity: 0.5,
+          },
+        },
+        fillerColor: 'rgba(0,188,212,0.1)',
+      },
+    ],
     xAxis: {
       type: 'category',
       data: timeLabels,
       boundaryGap: false,
       axisLabel: {
         formatter: (value: string) => {
-          // 只显示每两小时（00:00, 02:00, ..., 22:00）的标签
-          const hour = parseInt(value.split(':')[0], 10);
-          if (hour % 2 === 0 && value.endsWith(':00')) {
-            return value; // 显示 HH:mm
+          // 格式化时间显示，放大时会自动显示更多标签
+          if (value.includes(':')) {
+            const parts = value.split(':');
+            if (parts.length === 3) {
+              // HH:mm:ss 格式，显示 HH:mm
+              return `${parts[0]}:${parts[1]}`;
+            }
+            return value;
           }
-          // 其他时间点不显示标签（返回空字符串）
-          return '';
+          return value;
         },
-        interval: 0, // 不自动间隔，使用 formatter 控制显示
+        interval: 'auto', // 自动调整间隔，放大时显示更多标签
+        rotate: 45, // 旋转标签以便显示更多
       },
     },
     yAxis: {
@@ -575,7 +654,7 @@ const qpsChartOption = computed<EChartsOption>(() => {
         name: 'QPS',
         type: 'line',
         data: todayQps,
-        smooth: true,
+        smooth: false, // 折线图，不使用平滑曲线
         connectNulls: false, // 不连接空值
         showSymbol: false, // 隐藏数据点的圆圈
         itemStyle: {
@@ -584,10 +663,6 @@ const qpsChartOption = computed<EChartsOption>(() => {
         lineStyle: {
           color: '#00BCD4',
         },
-        areaStyle: {
-          color: '#00BCD4',
-          opacity: 0.3,
-        },
       },
     ],
   } as EChartsOption;
@@ -595,8 +670,13 @@ const qpsChartOption = computed<EChartsOption>(() => {
 
 // 图表配置 - 广告结果返回层监控（count/full_count 数据）
 const responseChartOption = computed<EChartsOption>(() => {
+  // 计算当前时间的前一分钟的时间戳（秒级）
+  const currentTimestamp = Math.floor(Date.now() / 1000);
+  const oneMinuteAgo = currentTimestamp - 60;
+  
   // 处理数据：合并相同 time 的数据，计算响应率百分比
-  const todayProcessed = processRateData(todayData.value);
+  const todayProcessed = processRateData(todayData.value)
+    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
 
   // 获取所有唯一的时间戳，用于生成横坐标
   const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
@@ -635,29 +715,69 @@ const responseChartOption = computed<EChartsOption>(() => {
     legend: {
       data: ['响应率'],
       top: 8,
-      right: 24,
+      right: 'center',
     },
     grid: {
       left: 48,
       right: 48,
       top: 72,
-      bottom: 48,
+      bottom: 80, // 为底部 dataZoom 留出空间
     },
+    dataZoom: [
+      {
+        type: 'inside', // 内置型数据区域缩放组件
+        start: 0,
+        end: 100,
+        minValueSpan: 10, // 最小显示10个数据点
+      },
+      {
+        type: 'slider', // 滑动条型数据区域缩放组件
+        show: true,
+        bottom: 10,
+        start: 0,
+        end: 100,
+        height: 24,
+        minValueSpan: 10, // 最小显示10个数据点
+        borderStyle: {
+          border: 'none',
+        },
+        handleStyle: {
+          border: 'none',
+          color: '#FFFFFF',
+        },
+        dataBackground: {
+          lineStyle: {
+            color: '#D9D9D9',
+          },
+        },
+        selectedDataBackground: {
+          lineStyle: {
+            color: '#67C23A',
+            opacity: 0.5,
+          },
+        },
+        fillerColor: 'rgba(103,194,58,0.1)',
+      },
+    ],
     xAxis: {
       type: 'category',
       data: timeLabels,
       boundaryGap: false,
       axisLabel: {
         formatter: (value: string) => {
-          // 只显示每两小时（00:00, 02:00, ..., 22:00）的标签
-          const hour = parseInt(value.split(':')[0], 10);
-          if (hour % 2 === 0 && value.endsWith(':00:00')) {
-            return value.substring(0, 5); // 显示 HH:mm
+          // 格式化时间显示，放大时会自动显示更多标签
+          if (value.includes(':')) {
+            const parts = value.split(':');
+            if (parts.length === 3) {
+              // HH:mm:ss 格式，显示 HH:mm
+              return `${parts[0]}:${parts[1]}`;
+            }
+            return value;
           }
-          // 其他时间点不显示标签（返回空字符串）
-          return '';
+          return value;
         },
-        interval: 0, // 不自动间隔，使用 formatter 控制显示
+        interval: 'auto', // 自动调整间隔，放大时显示更多标签
+        rotate: 45, // 旋转标签以便显示更多
       },
     },
     yAxis: {
@@ -672,7 +792,7 @@ const responseChartOption = computed<EChartsOption>(() => {
         name: '响应率',
         type: 'line',
         data: todayRates,
-        smooth: true,
+        smooth: false, // 折线图，不使用平滑曲线
         connectNulls: false, // 不连接空值
         showSymbol: false, // 隐藏数据点的圆圈
         itemStyle: {
@@ -681,10 +801,6 @@ const responseChartOption = computed<EChartsOption>(() => {
         lineStyle: {
           color: '#67C23A',
         },
-        areaStyle: {
-          color: '#67C23A',
-          opacity: 0.3,
-        },
       },
     ],
   } as EChartsOption;
@@ -692,8 +808,13 @@ const responseChartOption = computed<EChartsOption>(() => {
 
 // 图表配置 - 耗时监控
 const latencyChartOption = computed<EChartsOption>(() => {
+  // 计算当前时间的前一分钟的时间戳（秒级）
+  const currentTimestamp = Math.floor(Date.now() / 1000);
+  const oneMinuteAgo = currentTimestamp - 60;
+  
   // 处理数据：按分钟聚合，计算平均耗时
-  const todayProcessed = processLatencyData(todayData.value);
+  const todayProcessed = processLatencyData(todayData.value)
+    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
 
   // 获取所有唯一的时间戳，用于生成横坐标
   const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
@@ -731,29 +852,65 @@ const latencyChartOption = computed<EChartsOption>(() => {
     legend: {
       data: ['平均耗时'],
       top: 8,
-      right: 24,
+      right: 'center',
     },
     grid: {
       left: 48,
       right: 48,
       top: 72,
-      bottom: 48,
+      bottom: 80, // 为底部 dataZoom 留出空间
     },
+    dataZoom: [
+      {
+        type: 'inside', // 内置型数据区域缩放组件
+        start: 0,
+        end: 100,
+        minValueSpan: 10, // 最小显示10个数据点
+      },
+      {
+        type: 'slider', // 滑动条型数据区域缩放组件
+        show: true,
+        bottom: 10,
+        start: 0,
+        end: 100,
+        height: 24,
+        minValueSpan: 10, // 最小显示10个数据点
+        handleStyle: {
+          color: '#FFFFFF',
+        },
+        dataBackground: {
+          lineStyle: {
+            color: '#D9D9D9',
+          },
+        },
+        selectedDataBackground: {
+          lineStyle: {
+            color: '#E6A23C',
+            opacity: 0.5,
+          },
+        },
+        fillerColor: 'rgba(230,162,61,0.1)',
+      },
+    ],
     xAxis: {
       type: 'category',
       data: timeLabels,
       boundaryGap: false,
       axisLabel: {
         formatter: (value: string) => {
-          // 只显示每两小时（00:00, 02:00, ..., 22:00）的标签
-          const hour = parseInt(value.split(':')[0], 10);
-          if (hour % 2 === 0 && value.endsWith(':00')) {
-            return value; // 显示 HH:mm
+          // 格式化时间显示，放大时会自动显示更多标签
+          if (value.includes(':')) {
+            const parts = value.split(':');
+            if (parts.length === 3) {
+              // HH:mm:ss 格式，显示 HH:mm
+              return `${parts[0]}:${parts[1]}`;
+            }
+            return value;
           }
-          // 其他时间点不显示标签（返回空字符串）
-          return '';
+          return value;
         },
-        interval: 0, // 不自动间隔，使用 formatter 控制显示
+        interval: 'auto', // 自动调整间隔，放大时显示更多标签
+        rotate: 45, // 旋转标签以便显示更多
       },
     },
     yAxis: {
@@ -770,7 +927,7 @@ const latencyChartOption = computed<EChartsOption>(() => {
         name: '平均耗时',
         type: 'line',
         data: todayLatencies,
-        smooth: true,
+        smooth: false, // 折线图，不使用平滑曲线
         connectNulls: false, // 不连接空值
         showSymbol: false, // 隐藏数据点的圆圈
         itemStyle: {
@@ -779,10 +936,6 @@ const latencyChartOption = computed<EChartsOption>(() => {
         lineStyle: {
           color: '#E6A23C',
         },
-        areaStyle: {
-          color: '#E6A23C',
-          opacity: 0.3,
-        },
       },
     ],
   } as EChartsOption;
@@ -790,8 +943,13 @@ const latencyChartOption = computed<EChartsOption>(() => {
 
 // 图表配置 - 出价监控
 const priceChartOption = computed<EChartsOption>(() => {
+  // 计算当前时间的前一分钟的时间戳（秒级）
+  const currentTimestamp = Math.floor(Date.now() / 1000);
+  const oneMinuteAgo = currentTimestamp - 60;
+  
   // 处理数据：按分钟聚合，计算平均出价
-  const todayProcessed = processPriceData(todayData.value);
+  const todayProcessed = processPriceData(todayData.value)
+    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
 
   // 获取所有唯一的时间戳，用于生成横坐标
   const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
@@ -829,29 +987,65 @@ const priceChartOption = computed<EChartsOption>(() => {
     legend: {
       data: ['平均出价'],
       top: 8,
-      right: 24,
+      right: 'center',
     },
     grid: {
       left: 48,
       right: 48,
       top: 72,
-      bottom: 48,
+      bottom: 80, // 为底部 dataZoom 留出空间
     },
+    dataZoom: [
+      {
+        type: 'inside', // 内置型数据区域缩放组件
+        start: 0,
+        end: 100,
+        minValueSpan: 10, // 最小显示10个数据点
+      },
+      {
+        type: 'slider', // 滑动条型数据区域缩放组件
+        show: true,
+        bottom: 10,
+        start: 0,
+        end: 100,
+        height: 24,
+        minValueSpan: 10, // 最小显示10个数据点
+        handleStyle: {
+          color: '#FFFFFF',
+        },
+        dataBackground: {
+          lineStyle: {
+            color: '#D9D9D9',
+          },
+        },
+        selectedDataBackground: {
+          lineStyle: {
+            color: '#F56C6C',
+            opacity: 0.5,
+          },
+        },
+        fillerColor: 'rgba(245,108,108,0.1)',
+      },
+    ],
     xAxis: {
       type: 'category',
       data: timeLabels,
       boundaryGap: false,
       axisLabel: {
         formatter: (value: string) => {
-          // 只显示每两小时（00:00, 02:00, ..., 22:00）的标签
-          const hour = parseInt(value.split(':')[0], 10);
-          if (hour % 2 === 0 && value.endsWith(':00')) {
-            return value; // 显示 HH:mm
+          // 格式化时间显示，放大时会自动显示更多标签
+          if (value.includes(':')) {
+            const parts = value.split(':');
+            if (parts.length === 3) {
+              // HH:mm:ss 格式，显示 HH:mm
+              return `${parts[0]}:${parts[1]}`;
+            }
+            return value;
           }
-          // 其他时间点不显示标签（返回空字符串）
-          return '';
+          return value;
         },
-        interval: 0, // 不自动间隔，使用 formatter 控制显示
+        interval: 'auto', // 自动调整间隔，放大时显示更多标签
+        rotate: 45, // 旋转标签以便显示更多
       },
     },
     yAxis: {
@@ -868,7 +1062,7 @@ const priceChartOption = computed<EChartsOption>(() => {
         name: '平均出价',
         type: 'line',
         data: todayPrices,
-        smooth: true,
+        smooth: false, // 折线图，不使用平滑曲线
         connectNulls: false, // 不连接空值
         showSymbol: false, // 隐藏数据点的圆圈
         itemStyle: {
@@ -876,10 +1070,6 @@ const priceChartOption = computed<EChartsOption>(() => {
         },
         lineStyle: {
           color: '#F56C6C',
-        },
-        areaStyle: {
-          color: '#F56C6C',
-          opacity: 0.3,
         },
       },
     ],
@@ -952,13 +1142,30 @@ async function handleReset() {
 .filter-area {
   @include area-padding;
   @include border-bottom;
-  .filter-form {
-    .filter-input,
-    .filter-select {
-      width: 200px;
-    }
-    :deep(.el-date-editor) {
-      width: 200px !important;
+  .filter-controls {
+    display: flex;
+    gap: $spacing-medium;
+    flex-wrap: wrap;
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: $spacing-xs;
+      width: 280px;
+      .filter-label {
+        white-space: nowrap;
+        font-weight: 600;
+        font-size: 15px;
+        color: #606266;
+      }
+      .filter-input {
+        flex: 1;
+      }
+      .filter-select {
+        flex: 1;
+      }
+      :deep(.el-date-editor) {
+        flex: 1;
+      }
     }
   }
 }
@@ -982,6 +1189,7 @@ async function handleReset() {
   font-weight: 500;
   margin-bottom: 16px;
   color: $text-primary;
+  text-align: center;
 }
 
 .response-chart {
@@ -991,13 +1199,10 @@ async function handleReset() {
 
 @include tablet {
   .filter-area {
-    .filter-form {
-      .filter-input,
-      .filter-select {
-        width: 160px;
-      }
-      :deep(.el-date-editor) {
-        width: 160px !important;
+    .filter-controls {
+      gap: $spacing-small;
+      .filter-item {
+        width: 240px;
       }
     }
   }
@@ -1008,13 +1213,10 @@ async function handleReset() {
 
 @include mobile {
   .filter-area {
-    .filter-form {
-      .filter-input,
-      .filter-select {
-        width: 140px;
-      }
-      :deep(.el-date-editor) {
-        width: 140px !important;
+    .filter-controls {
+      gap: $spacing-small;
+      .filter-item {
+        width: 200px;
       }
     }
   }
@@ -1025,13 +1227,10 @@ async function handleReset() {
 
 @include small-mobile {
   .filter-area {
-    .filter-form {
-      .filter-input,
-      .filter-select {
-        width: 120px;
-      }
-      :deep(.el-date-editor) {
-        width: 120px !important;
+    .filter-controls {
+      gap: $spacing-tiny;
+      .filter-item {
+        width: 180px;
       }
     }
   }
