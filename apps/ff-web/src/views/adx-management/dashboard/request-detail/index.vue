@@ -1,12 +1,9 @@
 <template>
   <div class="request-detail">
     <div class="filter-area">
-      <el-form
-        :model="filterForm"
-        :inline="true"
-        class="filter-form"
-      >
-        <el-form-item prop="date">
+      <div class="filter-controls">
+        <div class="filter-item">
+          <label class="filter-label">日期:</label>
           <el-date-picker
             v-model="filterForm.date"
             type="date"
@@ -14,8 +11,9 @@
             placeholder="请选择日期"
             class="filter-input"
           />
-        </el-form-item>
-        <el-form-item prop="time">
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">时间:</label>
           <el-time-picker
             v-model="filterForm.time"
             is-range
@@ -27,11 +25,12 @@
             class="filter-input hour-only-time-picker"
             @change="handleTimeRangeChange"
           />
-        </el-form-item>
-        <el-form-item prop="mid">
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">媒体ID:</label>
           <el-select
             v-model="filterForm.mid"
-            placeholder="媒体"
+            placeholder="请选择媒体ID"
             class="filter-select"
             clearable
           >
@@ -42,11 +41,12 @@
               :value="m.value"
             />
           </el-select>
-        </el-form-item>
-        <el-form-item prop="imp_id">
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">媒体广告位ID:</label>
           <el-select
             v-model="filterForm.imp_id"
-            placeholder="媒体广告位"
+            placeholder="请选择媒体广告位ID"
             class="filter-select"
             clearable
           >
@@ -57,11 +57,12 @@
               :value="s.value"
             />
           </el-select>
-        </el-form-item>
-        <el-form-item prop="cid">
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">广告主ID:</label>
           <el-select
             v-model="filterForm.cid"
-            placeholder="广告主"
+            placeholder="请选择广告主ID"
             class="filter-select"
             clearable
           >
@@ -72,11 +73,12 @@
               :value="a.value"
             />
           </el-select>
-        </el-form-item>
-        <el-form-item prop="adid">
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">广告主广告位ID:</label>
           <el-select
             v-model="filterForm.adid"
-            placeholder="广告主广告位"
+            placeholder="请选择广告主广告位ID"
             class="filter-select"
             clearable
           >
@@ -87,11 +89,12 @@
               :value="sa.value"
             />
           </el-select>
-        </el-form-item>
-        <el-form-item prop="os">
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">OS:</label>
           <el-select
             v-model="filterForm.os"
-            placeholder="OS"
+            placeholder="请选择OS"
             class="filter-select"
             clearable
           >
@@ -99,12 +102,12 @@
             <el-option label="iOS" value="ios" />
             <el-option label="Android" value="android" />
           </el-select>
-        </el-form-item>
-        <el-form-item>
+        </div>
+        <div class="filter-item">
           <el-button type="primary" @click="handleSearch">搜索</el-button>
           <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
-      </el-form>
+        </div>
+      </div>
     </div>
 
     <div class="content-area">
@@ -901,14 +904,30 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
 .filter-area {
   @include area-padding;
   @include border-bottom;
-  .filter-form {
-    .filter-input,
-    .filter-select {
-      width: 200px;
-    }
-    // 强制对齐 Element Plus 日期选择器宽度
-    :deep(.el-date-editor) {
-      width: 200px !important;
+  .filter-controls {
+    display: flex;
+    gap: $spacing-medium;
+    flex-wrap: wrap;
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: $spacing-xs;
+      width: 280px;
+      .filter-label {
+        white-space: nowrap;
+        font-weight: 600;
+        font-size: 15px;
+        color: #606266;
+      }
+      .filter-input {
+        flex: 1;
+      }
+      .filter-select {
+        flex: 1;
+      }
+      :deep(.el-date-editor) {
+        flex: 1;
+      }
     }
   }
 }
@@ -1006,12 +1025,8 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
   .filter-area {
     .filter-controls {
       gap: $spacing-small;
-      .filter-input,
-      .filter-select {
-        width: 160px;
-      }
-      :deep(.el-date-editor) {
-        width: 160px !important;
+      .filter-item {
+        width: 240px;
       }
     }
   }
@@ -1024,12 +1039,8 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
   .filter-area {
     .filter-controls {
       gap: $spacing-small;
-      .filter-input,
-      .filter-select {
-        width: 140px;
-      }
-      :deep(.el-date-editor) {
-        width: 140px !important;
+      .filter-item {
+        width: 200px;
       }
     }
   }
@@ -1043,12 +1054,8 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
   .filter-area {
     .filter-controls {
       gap: $spacing-tiny;
-      .filter-input,
-      .filter-select {
-        width: 120px;
-      }
-      :deep(.el-date-editor) {
-        width: 120px !important;
+      .filter-item {
+        width: 180px;
       }
     }
   }

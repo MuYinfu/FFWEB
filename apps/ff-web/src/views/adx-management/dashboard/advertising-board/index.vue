@@ -2,82 +2,102 @@
   <div class="adboard-page">
     <div class="filter-area">
       <div class="filter-controls">
-        <el-select v-model="hourB" placeholder="数据指标" class="filter-select">
-          <el-option label="曝光" value="imp" />
-          <el-option label="点击" value="click" />
-        </el-select>
-        <div class="filter-date-range">
-          <el-date-picker
-            v-model="hourTimeRange"
-            type="daterange"
-            unlink-panels
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            value-format="YYYY-MM-DD"
-            :shortcuts="rangeShortcuts"
-            @change="handleHourTimeRangeChange"
-          />
+        <div class="filter-item">
+          <label class="filter-label">数据指标:</label>
+          <el-select v-model="hourB" placeholder="数据指标" class="filter-select">
+            <el-option label="曝光" value="imp" />
+            <el-option label="点击" value="click" />
+          </el-select>
         </div>
-        <el-select
-          v-model="hourMid"
-          placeholder="媒体"
-          class="filter-select"
-          clearable
-        >
-          <el-option
-            v-for="m in midOptions"
-            :key="m.value"
-            :label="m.label"
-            :value="m.value"
-          />
-        </el-select>
-        <el-select
-          v-model="hourImpId"
-          placeholder="媒体广告位"
-          class="filter-select"
-          clearable
-        >
-          <el-option
-            v-for="s in impIdOptions"
-            :key="s.value"
-            :label="s.label"
-            :value="s.value"
-          />
-        </el-select>
-        <el-select
-          v-model="hourCid"
-          placeholder="广告主"
-          class="filter-select"
-          clearable
-        >
-          <el-option
-            v-for="a in cidOptions"
-            :key="a.value"
-            :label="a.label"
-            :value="a.value"
-          />
-        </el-select>
-        <el-select
-          v-model="hourAdId"
-          placeholder="广告主广告位"
-          class="filter-select"
-          clearable
-        >
-          <el-option
-            v-for="sa in adIdOptions"
-            :key="sa.value"
-            :label="sa.label"
-            :value="sa.value"
-          />
-        </el-select>
-        <el-button
-          type="primary"
-          :loading="hourLoading"
-          @click="handleHourSearch"
-          >搜索</el-button
-        >
-        <el-button @click="handleHourReset">重置</el-button>
+        <div class="filter-item filter-date-range-item">
+          <label class="filter-label">日期范围:</label>
+          <div class="filter-date-range">
+            <el-date-picker
+              v-model="hourTimeRange"
+              type="daterange"
+              unlink-panels
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              value-format="YYYY-MM-DD"
+              :shortcuts="rangeShortcuts"
+              @change="handleHourTimeRangeChange"
+            />
+          </div>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">媒体:</label>
+          <el-select
+            v-model="hourMid"
+            placeholder="请选择媒体ID"
+            class="filter-select"
+            clearable
+          >
+            <el-option
+              v-for="m in midOptions"
+              :key="m.value"
+              :label="m.label"
+              :value="m.value"
+            />
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">媒体广告位:</label>
+          <el-select
+            v-model="hourImpId"
+            placeholder="请选择媒体广告位ID"
+            class="filter-select"
+            clearable
+          >
+            <el-option
+              v-for="s in impIdOptions"
+              :key="s.value"
+              :label="s.label"
+              :value="s.value"
+            />
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">广告主ID:</label>
+          <el-select
+            v-model="hourCid"
+            placeholder="请选择广告主ID"
+            class="filter-select"
+            clearable
+          >
+            <el-option
+              v-for="a in cidOptions"
+              :key="a.value"
+              :label="a.label"
+              :value="a.value"
+            />
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">广告主广告位ID:</label>
+          <el-select
+            v-model="hourAdId"
+            placeholder="请选择广告主广告位ID"
+            class="filter-select"
+            clearable
+          >
+            <el-option
+              v-for="sa in adIdOptions"
+              :key="sa.value"
+              :label="sa.label"
+              :value="sa.value"
+            />
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <el-button
+            type="primary"
+            :loading="hourLoading"
+            @click="handleHourSearch"
+            >搜索</el-button
+          >
+          <el-button @click="handleHourReset">重置</el-button>
+        </div>
       </div>
     </div>
 
@@ -96,79 +116,99 @@
 
     <div class="filter-area">
       <div class="filter-controls">
-        <el-select v-model="dayB" placeholder="数据指标" class="filter-select">
-          <el-option label="曝光" value="imp" />
-          <el-option label="点击" value="click" />
-        </el-select>
-        <div class="filter-date-range">
-          <el-date-picker
-            v-model="dayTimeRange"
-            type="daterange"
-            unlink-panels
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            value-format="YYYY-MM-DD"
-            :shortcuts="rangeShortcuts"
-            @change="handleDayTimeRangeChange"
-          />
+        <div class="filter-item">
+          <label class="filter-label">数据指标:</label>
+          <el-select v-model="dayB" placeholder="数据指标" class="filter-select">
+            <el-option label="曝光" value="imp" />
+            <el-option label="点击" value="click" />
+          </el-select>
         </div>
-        <el-select
-          v-model="dayMid"
-          placeholder="媒体"
-          class="filter-select"
-          clearable
-        >
-          <el-option
-            v-for="m in midOptions"
-            :key="m.value"
-            :label="m.label"
-            :value="m.value"
-          />
-        </el-select>
-        <el-select
-          v-model="dayImpId"
-          placeholder="媒体广告位"
-          class="filter-select"
-          clearable
-        >
-          <el-option
-            v-for="s in impIdOptions"
-            :key="s.value"
-            :label="s.label"
-            :value="s.value"
-          />
-        </el-select>
-        <el-select
-          v-model="dayCid"
-          placeholder="广告主"
-          class="filter-select"
-          clearable
-        >
-          <el-option
-            v-for="a in cidOptions"
-            :key="a.value"
-            :label="a.label"
-            :value="a.value"
-          />
-        </el-select>
-        <el-select
-          v-model="dayAdId"
-          placeholder="广告主广告位"
-          class="filter-select"
-          clearable
-        >
-          <el-option
-            v-for="sa in adIdOptions"
-            :key="sa.value"
-            :label="sa.label"
-            :value="sa.value"
-          />
-        </el-select>
-        <el-button type="primary" :loading="dayLoading" @click="handleDaySearch"
-          >搜索</el-button
-        >
-        <el-button @click="handleDayReset">重置</el-button>
+        <div class="filter-item filter-date-range-item">
+          <label class="filter-label">日期范围:</label>
+          <div class="filter-date-range">
+            <el-date-picker
+              v-model="dayTimeRange"
+              type="daterange"
+              unlink-panels
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              value-format="YYYY-MM-DD"
+              :shortcuts="rangeShortcuts"
+              @change="handleDayTimeRangeChange"
+            />
+          </div>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">媒体ID:</label>
+          <el-select
+            v-model="dayMid"
+            placeholder="请选择媒体ID"
+            class="filter-select"
+            clearable
+          >
+            <el-option
+              v-for="m in midOptions"
+              :key="m.value"
+              :label="m.label"
+              :value="m.value"
+            />
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">媒体广告位ID:</label>
+          <el-select
+            v-model="dayImpId"
+            placeholder="请选择媒体广告位ID"
+            class="filter-select"
+            clearable
+          >
+            <el-option
+              v-for="s in impIdOptions"
+              :key="s.value"
+              :label="s.label"
+              :value="s.value"
+            />
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">广告主ID:</label>
+          <el-select
+            v-model="dayCid"
+            placeholder="请选择广告主ID"
+            class="filter-select"
+            clearable
+          >
+            <el-option
+              v-for="a in cidOptions"
+              :key="a.value"
+              :label="a.label"
+              :value="a.value"
+            />
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">广告主广告位ID:</label>
+          <el-select
+            v-model="dayAdId"
+            placeholder="请选择广告主广告位ID"
+            class="filter-select"
+            clearable
+          >
+            <el-option
+              v-for="sa in adIdOptions"
+              :key="sa.value"
+              :label="sa.label"
+              :value="sa.value"
+            />
+          </el-select>
+        </div>
+        <div class="filter-item">
+          <el-button type="primary" :loading="dayLoading" @click="handleDaySearch"
+            >搜索</el-button
+          >
+          <el-button @click="handleDayReset">重置</el-button>
+        </div>
       </div>
     </div>
     <div class="content-area">
@@ -608,21 +648,41 @@ onMounted(() => {
 .filter-area {
   @include area-padding;
   @include border-bottom;
-}
-.filter-controls {
-  @include display-flex;
-  gap: $spacing-medium;
-  flex-wrap: wrap;
-}
-.filter-input,
-.filter-select {
-  width: 200px;
-}
-.filter-date-range {
-  width: calc(200px * 2 + #{$spacing-medium}) !important;
-}
-.filter-date-range :deep(.el-date-editor) {
-  width: 100% !important;
+  .filter-controls {
+    display: flex;
+    gap: $spacing-medium;
+    flex-wrap: wrap;
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: $spacing-xs;
+      width: 280px;
+      .filter-label {
+        white-space: nowrap;
+        font-weight: 600;
+        font-size: 15px;
+        color: #606266;
+      }
+      .filter-input {
+        flex: 1;
+      }
+      .filter-select {
+        flex: 1;
+      }
+      :deep(.el-date-editor) {
+        flex: 1;
+      }
+      &.filter-date-range-item {
+        width: calc(280px * 2 + #{$spacing-medium});
+        .filter-date-range {
+          flex: 1;
+          :deep(.el-date-editor) {
+            width: 100% !important;
+          }
+        }
+      }
+    }
+  }
 }
 .content-area {
   background: $bg-white;
@@ -649,45 +709,48 @@ onMounted(() => {
   height: 380px;
 }
 @include tablet {
-  .filter-controls {
-    gap: $spacing-small;
-  }
-  .filter-input,
-  .filter-select {
-    width: 160px;
-  }
-  .filter-date-range {
-    width: calc(160px * 2 + #{$spacing-small}) !important;
+  .filter-area {
+    .filter-controls {
+      gap: $spacing-small;
+      .filter-item {
+        width: 240px;
+        &.filter-date-range-item {
+          width: calc(240px * 2 + #{$spacing-small});
+        }
+      }
+    }
   }
   .content-area {
     padding: 16px;
   }
 }
 @include mobile {
-  .filter-controls {
-    gap: $spacing-small;
-  }
-  .filter-input,
-  .filter-select {
-    width: 140px;
-  }
-  .filter-date-range {
-    width: calc(140px * 2 + #{$spacing-small}) !important;
+  .filter-area {
+    .filter-controls {
+      gap: $spacing-small;
+      .filter-item {
+        width: 200px;
+        &.filter-date-range-item {
+          width: calc(200px * 2 + #{$spacing-small});
+        }
+      }
+    }
   }
   .content-area {
     padding: 12px;
   }
 }
 @include small-mobile {
-  .filter-controls {
-    gap: $spacing-tiny;
-  }
-  .filter-input,
-  .filter-select {
-    width: 120px;
-  }
-  .filter-date-range {
-    width: calc(120px * 2 + #{$spacing-tiny}) !important;
+  .filter-area {
+    .filter-controls {
+      gap: $spacing-tiny;
+      .filter-item {
+        width: 180px;
+        &.filter-date-range-item {
+          width: calc(180px * 2 + #{$spacing-tiny});
+        }
+      }
+    }
   }
 }
 </style>
