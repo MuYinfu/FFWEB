@@ -5,7 +5,7 @@ export interface SspListItem {
   id: number;
   ssp_name: string;
   company_name: string;
-  ssp_id?: string;
+  mid?: number;
   ssp_key?: string;
   access_status: number; // 0-接入中 1-测试中 2-已上线 3-已下线
   qps_limit?: number;
@@ -40,7 +40,6 @@ export interface GetSspListResponse {
 export interface CreateSspRequest {
   ssp_name: string;
   company_name: string;
-  ssp_id: string;
   ssp_key: string;
   access_status: number; // 0-接入中 1-测试中 2-已上线 3-已下线
   qps_limit?: number; // QPS限额，非必填
@@ -59,7 +58,7 @@ export interface UpdateSspRequest {
   id: number;
   ssp_name?: string;
   company_name?: string;
-  ssp_id?: string;
+  mid?: number;
   ssp_key?: string;
   access_status?: number;
 }
@@ -154,7 +153,7 @@ export function checkCompanyNameExists(
  * 检查SSP QPS限额请求参数
  */
 export interface CheckSspQpsLimitRequest {
-  ssp_id: number;
+  ssp_id: number; // 这是 ssp_list 表的 id（主键），不是 mid
   qps_limit?: number | string;
 }
 

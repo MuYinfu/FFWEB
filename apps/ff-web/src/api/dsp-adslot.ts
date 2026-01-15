@@ -3,12 +3,12 @@ import http from '@/utils/http';
 // DSP广告位列表项类型
 export interface DspAdslotListItem {
   id: number;
-  dsp_id: number;
+  cid: string; // DSP CID（系统自动生成的媒体ID）
   dsp_name: string;
   ad_slot_type: string;
   ad_slot_name: string;
   material_types: string[];
-  ad_slot_id: string;
+  ad_id: string;
   os: string;
   status: number; // 0-关闭，1-启用
   ad_config_status: number; // 0-未配置，1-已配置
@@ -23,7 +23,7 @@ export interface GetDspAdslotListRequest {
   ad_slot_name?: string;
   material_type?: string;
   dsp_name?: string;
-  ad_slot_id?: string;
+  ad_id?: string;
   os?: string;
   status?: number;
 }
@@ -49,10 +49,10 @@ export interface MaterialConfig {
 
 // 创建DSP广告位请求参数
 export interface CreateDspAdslotRequest {
-  dsp_id: number;
+  cid: string; // DSP CID（系统自动生成的媒体ID）
   ad_slot_type: string;
   ad_slot_name: string;
-  ad_slot_id: string;
+  ad_id: string;
   os: string;
   material_types: string[];
   image_types?: string[];
@@ -117,11 +117,11 @@ export interface UpdateDspAdslotStatusResponse {
 // DSP广告位详情
 export interface DspAdslotDetail {
   id: number;
-  dsp_id: number;
+  cid: string; // DSP CID（系统自动生成的媒体ID）
   dsp_name: string;
   ad_slot_type: string;
   ad_slot_name: string;
-  ad_slot_id: string;
+  ad_id: string;
   os: string;
   status: number;
   material_types: string[];
@@ -208,7 +208,7 @@ export function updateDspAdslotStatus(
 
 // 检查QPS限额请求参数
 export interface CheckQpsLimitRequest {
-  dsp_id: number;
+  cid: string; // DSP CID（系统自动生成的媒体ID）
   qps_limit?: number;
   exclude_adslot_id?: number;
 }
@@ -236,10 +236,38 @@ export function checkQpsLimit(
  */
 export function checkAdSlotNameExists(
   adSlotName: string,
+  adSlotType: string,
+  os: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
   return http.get<{ exists: boolean }>('/ad/v1/dsp/adslot/check-name', {
-    params: { ad_slot_name: adSlotName, exclude_id: excludeId },
+    params: { 
+      ad_slot_name: adSlotName, 
+      ad_slot_type: adSlotType,
+      os: os,
+      exclude_id: excludeId 
+    },
+  });
+}
+
+/**
+ * 检查广告位ID是否已存在
+ */
+export function checkAdSlotIdExists(
+  cid: string,
+  adSlotType: string,
+  os: string,
+  adId: string,
+  excludeId?: number
+): Promise<{ exists: boolean }> {
+  return http.get<{ exists: boolean }>('/ad/v1/dsp/adslot/check-ad-id', {
+    params: { 
+      cid: cid,
+      ad_slot_type: adSlotType,
+      os: os,
+      ad_id: adId,
+      exclude_id: excludeId 
+    },
   });
 }
 

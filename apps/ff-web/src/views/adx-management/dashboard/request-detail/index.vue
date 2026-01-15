@@ -12,19 +12,42 @@
             class="filter-input"
           />
         </div>
-        <div class="filter-item">
+        <div class="filter-item filter-item-time">
           <label class="filter-label">时间:</label>
-          <el-time-picker
-            v-model="filterForm.time"
-            is-range
-            range-separator="至"
-            start-placeholder="起始时间"
-            end-placeholder="结束时间"
-            value-format="HH:mm:ss"
-            format="HH:mm:ss"
-            class="filter-input hour-only-time-picker"
-            @change="handleTimeRangeChange"
-          />
+          <div class="hour-range-selector-wrapper">
+            <div class="hour-range-selector">
+              <el-select
+                v-model="filterForm.timeStart"
+                placeholder="起始时间"
+                class="hour-select"
+                clearable
+                @change="handleTimeStartChange"
+              >
+                <el-option
+                  v-for="hour in hourOptions"
+                  :key="hour.value"
+                  :label="hour.label"
+                  :value="hour.value"
+                />
+              </el-select>
+              <span class="time-separator">至</span>
+              <el-select
+                v-model="filterForm.timeEnd"
+                placeholder="结束时间"
+                class="hour-select"
+                clearable
+                @change="handleTimeEndChange"
+              >
+                <el-option
+                  v-for="hour in hourOptions"
+                  :key="hour.value"
+                  :label="hour.label"
+                  :value="hour.value"
+                />
+              </el-select>
+            </div>
+            <div v-if="timeError" class="time-error-text">{{ timeError }}</div>
+          </div>
         </div>
         <div class="filter-item">
           <label class="filter-label">媒体ID:</label>
@@ -123,12 +146,222 @@
           </el-button>
         </div>
         <el-table
+          ref="tableRef"
           :data="displayData"
           class="request-table"
           style="width: 100%"
           v-loading="loading"
           border
+          row-key="rowKey"
+          :expand-row-keys="expandRowKeys"
+          @expand-change="handleExpandChange"
         >
+          <el-table-column type="expand" width="50">
+            <template #default="{ row }">
+              <div class="child-table-wrapper">
+                <el-table
+                  :data="row.children"
+                  class="child-table"
+                  border
+                  v-loading="row.loading"
+                >
+                  <el-table-column
+                    prop="created_time"
+                    label="时间"
+                    min-width="100"
+                  />
+                  <el-table-column
+                    prop="imp_id"
+                    label="媒体广告位ID"
+                    min-width="120"
+                    :formatter="fmtId"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.count"
+                    prop="count"
+                    label="请求量-SSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspRequest"
+                    prop="dspRequest"
+                    label="请求量-DSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspFill"
+                    prop="dspFill"
+                    label="填充量-DSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.full_count"
+                    prop="full_count"
+                    label="填充量-SSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspFillRate"
+                    prop="dspFillRate"
+                    label="填充率-DSP"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.sspFillRate"
+                    prop="sspFillRate"
+                    label="填充率-SSP"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.latency"
+                    prop="latency"
+                    label="平均延迟"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.price"
+                    prop="price"
+                    label="平均出价"
+                    min-width="120"
+                    :formatter="fmtPrice"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.sspImpressions"
+                    prop="sspImpressions"
+                    label="展现量-SSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspImpressions"
+                    prop="dspImpressions"
+                    label="展现量-DSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.sspImprRate"
+                    prop="sspImprRate"
+                    label="展现率-SSP"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspImprRate"
+                    prop="dspImprRate"
+                    label="展现率-DSP"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.sspClicks"
+                    prop="sspClicks"
+                    label="点击量-SSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspClicks"
+                    prop="dspClicks"
+                    label="点击量-DSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.sspClickRate"
+                    prop="sspClickRate"
+                    label="点击率-SSP"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspClickRate"
+                    prop="dspClickRate"
+                    label="点击率-DSP"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspConversions"
+                    prop="dspConversions"
+                    label="转化量-DSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.sspConversions"
+                    prop="sspConversions"
+                    label="转化量-SSP"
+                    min-width="120"
+                    :formatter="fmtInt"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.dspConvRate"
+                    prop="dspConvRate"
+                    label="转化率-DSP"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.sspConvRate"
+                    prop="sspConvRate"
+                    label="转化率-SSP"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.ecpmSsp"
+                    prop="ecpmSsp"
+                    label="ecpm-ssp"
+                    min-width="120"
+                    :formatter="fmtCurrency"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.feeRatioSsp"
+                    prop="feeRatioSsp"
+                    label="扣费比例-ssp"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.ecpmDsp"
+                    prop="ecpmDsp"
+                    label="ecpm-dsp"
+                    min-width="120"
+                    :formatter="fmtCurrency"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.shareRatioDsp"
+                    prop="shareRatioDsp"
+                    label="分成比例-dsp"
+                    min-width="120"
+                    :formatter="fmtPct"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.cost"
+                    prop="cost"
+                    label="消耗"
+                    min-width="120"
+                    :formatter="fmtCurrency"
+                  />
+                  <el-table-column
+                    v-if="visibleColumns.revenue"
+                    prop="revenue"
+                    label="收益"
+                    min-width="120"
+                    :formatter="fmtCurrency"
+                  />
+                </el-table>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column
             prop="date"
             label="日期"
@@ -144,12 +377,6 @@
             prop="mid"
             label="媒体ID"
             min-width="100"
-            :formatter="fmtId"
-          />
-          <el-table-column
-            prop="imp_id"
-            label="媒体广告位ID"
-            min-width="120"
             :formatter="fmtId"
           />
           <el-table-column
@@ -398,22 +625,23 @@ import {
   getImpList,
   getCidList,
   getAdidList,
-  getAdTitleDataList,
+  getAdTitleDataAggregatedByMidHour,
+  getAdTitleDataAggregatedByMidHourImpId,
 } from '@/api/adx-dashboard';
+import type { AdTitleDataAggregatedByMidHourImpIdParams } from '@/types/adx-dashboard';
 
 interface RequestDetailRow {
-  // 数据库字段
-  id?: number;
+  // 聚合数据字段（主表格：按 mid + 小时聚合）
   date: number; // 日期 格式为：20251212
-  time: number; // 时间戳
-  count: number; // 总数
+  hour: number; // 小时 (0-23)
+  hour_timestamp: number; // 小时对应的时间戳
   mid: number; // 媒体ID
-  imp_id: number; // 广告位ID
+  count: number; // 请求量-SSP（聚合）
+  full_count: number; // 填充量-SSP（聚合）
   latency?: number; // 平均延迟
-  full_count: number; // 填充数量
   price?: number; // 平均出价
   // 计算字段
-  created_time?: string; // 格式：HH:mm:ss (由 time 计算得出)
+  created_time?: string; // 格式：HH:mm:ss (由 hour 计算得出)
   sspFillRate?: number; // 填充率 (由 full_count/count 计算得出)
   // 数据库没有的字段
   dspRequest?: number;
@@ -437,14 +665,34 @@ interface RequestDetailRow {
   shareRatioDsp?: number;
   cost?: number;
   revenue?: number;
+  // 子表格数据
+  children?: RequestDetailRow[]; // 子表格数据（按 imp_id 聚合）
+  loading?: boolean; // 子表格加载状态
+  rowKey?: string; // 用于表格展开的唯一标识
 }
 
 const tableData = ref<RequestDetailRow[]>([]);
 
+// 小时选项（0-24）
+const hourOptions = Array.from({ length: 25 }, (_, i) => ({
+  label: String(i).padStart(2, '0'),
+  value: String(i).padStart(2, '0'),
+}));
+
+// 获取当天日期，格式为 YYYYMMDD
+function getTodayDate(): string {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}${month}${day}`;
+}
+
 // 筛选表单数据，使用数据库字段名
 const filterForm = ref({
-  date: null as string | null, // YYYYMMDD 格式字符串，请求时转换为数字
-  time: null as [string, string] | null, // 时间区间 [起始时间, 结束时间]，格式为 HH:mm:ss
+  date: getTodayDate(), // YYYYMMDD 格式字符串，默认选择当天
+  timeStart: null as string | null, // 起始时间，格式为 HH（仅小时，0-24）
+  timeEnd: null as string | null, // 结束时间，格式为 HH（仅小时，0-24）
   mid: null as string | null, // 媒体ID，请求时转换为数字
   imp_id: null as string | null, // 广告位ID，请求时转换为数字
   cid: null as string | null, // 广告主ID，请求时转换为数字（数据库没有此字段）
@@ -455,6 +703,9 @@ const filterForm = ref({
 const loading = ref(false);
 const currentPage = ref(1);
 const pageSize = ref(10);
+const timeError = ref<string>(''); // 时间选择错误提示
+const tableRef = ref(); // 表格实例引用（在模板中使用 ref="tableRef"）
+const expandRowKeys = ref<string[]>([]); // 展开的行 rowKey 数组
 
 const mediaOptions = ref<Array<{ label: string; value: string }>>([]);
 const mediaSlotOptions = ref<Array<{ label: string; value: string }>>([]);
@@ -643,6 +894,11 @@ watch(() => filterForm.value.cid, async (newCid) => {
   }
 });
 
+// 监听日期变化，验证时间选择
+watch(() => filterForm.value.date, () => {
+  validateTimeSelection();
+});
+
 // 初始化列设置
 initVisibleColumns();
 
@@ -688,38 +944,50 @@ function toNumber(value: string | null | undefined): number | undefined {
   return isNaN(num) ? undefined : num;
 }
 
-// 处理时间范围变化，确保分钟和秒数始终为00:00
-function handleTimeRangeChange(value: [string, string] | null) {
-  if (!value || !Array.isArray(value) || value.length !== 2) {
-    return;
-  }
+// 验证时间选择（检查是否选择了时间但没有选择日期）
+function validateTimeSelection() {
+  const hasTime = filterForm.value.timeStart || filterForm.value.timeEnd;
+  const hasDate = !!filterForm.value.date;
   
-  // 确保分钟和秒数始终为00:00
-  const normalizedValue: [string, string] = [
-    normalizeTimeToHourOnly(value[0]),
-    normalizeTimeToHourOnly(value[1])
-  ];
-  
-  // 只有当值发生变化时才更新，避免无限循环
-  if (normalizedValue[0] !== value[0] || normalizedValue[1] !== value[1]) {
-    filterForm.value.time = normalizedValue;
+  if (hasTime && !hasDate) {
+    timeError.value = '请先选择日期';
+    return false;
   }
+  timeError.value = '';
+  return true;
 }
 
-// 将时间字符串标准化为仅小时格式（分钟和秒数固定为00:00）
-function normalizeTimeToHourOnly(timeStr: string | null | undefined): string {
-  if (!timeStr) return '00:00:00';
-  
-  // 提取小时部分
-  const parts = timeStr.split(':');
-  const hour = parts[0] || '00';
-  // 确保小时是两位数
-  const hourPadded = hour.padStart(2, '0');
-  
-  return `${hourPadded}:00:00`;
+// 处理起始时间变化
+function handleTimeStartChange(value: string | null) {
+  // 如果选择了结束时间，验证起始时间不能大于结束时间
+  if (value && filterForm.value.timeEnd) {
+    const startHour = parseInt(value, 10);
+    const endHour = parseInt(filterForm.value.timeEnd, 10);
+    if (startHour > endHour) {
+      // 如果起始时间大于结束时间，自动调整结束时间
+      filterForm.value.timeEnd = value;
+    }
+  }
+  // 验证时间选择
+  validateTimeSelection();
 }
 
-// 将 HH:mm:ss 转换为时间戳（秒级）
+// 处理结束时间变化
+function handleTimeEndChange(value: string | null) {
+  // 如果选择了起始时间，验证结束时间不能小于起始时间
+  if (value && filterForm.value.timeStart) {
+    const startHour = parseInt(filterForm.value.timeStart, 10);
+    const endHour = parseInt(value, 10);
+    if (endHour < startHour) {
+      // 如果结束时间小于起始时间，自动调整起始时间
+      filterForm.value.timeStart = value;
+    }
+  }
+  // 验证时间选择
+  validateTimeSelection();
+}
+
+// 将 HH 格式的时间转换为时间戳（秒级，支持 00-24）
 function timeToTimestamp(timeStr: string, dateStr: string | null): number | undefined {
   if (!timeStr || !dateStr) return undefined;
   try {
@@ -727,21 +995,44 @@ function timeToTimestamp(timeStr: string, dateStr: string | null): number | unde
     const year = dateStr.substring(0, 4);
     const month = dateStr.substring(4, 6);
     const day = dateStr.substring(6, 8);
-    const dateTimeStr = `${year}-${month}-${day} ${timeStr}`;
-    const date = new Date(dateTimeStr);
-    return Math.floor(date.getTime() / 1000); // 转换为秒级时间戳
+    
+    // 处理 24 小时的情况：24:00:00 表示当天的结束时间（即第二天的 00:00:00）
+    let timeFormatted: string;
+    if (timeStr === '24') {
+      // 24:00:00 实际上是第二天的 00:00:00，但我们需要返回当天的最后一秒
+      // 即 23:59:59，或者使用第二天的 00:00:00 的时间戳
+      const nextDay = new Date(`${year}-${month}-${day}`);
+      nextDay.setDate(nextDay.getDate() + 1);
+      nextDay.setHours(0, 0, 0, 0);
+      return Math.floor(nextDay.getTime() / 1000);
+    } else {
+      // 时间格式为 HH，需要补充为 HH:00:00
+      timeFormatted = timeStr.length === 2 ? `${timeStr}:00:00` : timeStr;
+      const dateTimeStr = `${year}-${month}-${day} ${timeFormatted}`;
+      const date = new Date(dateTimeStr);
+      return Math.floor(date.getTime() / 1000); // 转换为秒级时间戳
+    }
   } catch (error) {
     console.error('时间转换失败:', error);
     return undefined;
   }
 }
 
-// 获取数据的通用函数
+// 获取数据的通用函数（使用聚合接口）
 async function fetchData() {
+  // 在开始加载前清空所有展开的行（通过清空 expandRowKeys 数组）
+  expandRowKeys.value = [];
+  
+  // 清空所有已加载的子表格数据
+  tableData.value.forEach((row) => {
+    row.children = [];
+    row.loading = false;
+  });
+  
   loading.value = true;
   
   try {
-    // 构建请求参数，直接使用数据库字段名
+    // 构建请求参数
     const params: Record<string, any> = {
       page: currentPage.value,
       page_size: pageSize.value,
@@ -750,60 +1041,59 @@ async function fetchData() {
     // 处理时间区间：如果选择了时间范围，传递起始和结束时间戳
     let timeStart: number | undefined;
     let timeEnd: number | undefined;
-    if (filterForm.value.time && Array.isArray(filterForm.value.time) && filterForm.value.time.length === 2 && filterForm.value.date) {
-      const [startTime, endTime] = filterForm.value.time;
-      timeStart = timeToTimestamp(startTime, filterForm.value.date);
-      timeEnd = timeToTimestamp(endTime, filterForm.value.date);
+    if (filterForm.value.timeStart && filterForm.value.timeEnd && filterForm.value.date) {
+      timeStart = timeToTimestamp(filterForm.value.timeStart, filterForm.value.date);
+      timeEnd = timeToTimestamp(filterForm.value.timeEnd, filterForm.value.date);
     }
 
-    // 数据库字段映射：字段名 -> 转换函数
-    const fieldMappings: Array<{
-      key: string;
-      value: any;
-      transform?: (val: any) => any;
-    }> = [
-      { key: 'date', value: filterForm.value.date, transform: toNumber },
-      { key: 'time', value: timeStart }, // 使用起始时间作为主要查询条件
-      { key: 'time_start', value: timeStart }, // 时间区间起始时间
-      { key: 'time_end', value: timeEnd }, // 时间区间结束时间
-      { key: 'mid', value: filterForm.value.mid, transform: toNumber },
-      { key: 'imp_id', value: filterForm.value.imp_id, transform: toNumber },
-      { key: 'cid', value: filterForm.value.cid, transform: toNumber },
-      { key: 'adid', value: filterForm.value.adid, transform: toNumber },
-    ];
+    // 字段映射
+    if (filterForm.value.date) {
+      params.date = toNumber(filterForm.value.date);
+    }
+    if (timeStart) {
+      params.time_start = timeStart;
+    }
+    if (timeEnd) {
+      params.time_end = timeEnd;
+    }
+    if (filterForm.value.mid) {
+      params.mid = toNumber(filterForm.value.mid);
+    }
+    if (filterForm.value.imp_id) {
+      params.imp_id = toNumber(filterForm.value.imp_id);
+    }
 
-    // 统一处理字段转换和赋值
-    fieldMappings.forEach(({ key, value, transform }) => {
-      const transformedValue = transform ? transform(value) : value;
-      if (transformedValue !== null && transformedValue !== undefined) {
-        params[key] = transformedValue;
-      }
-    });
-
-    // 调用 API
-    const response = await getAdTitleDataList(params);
+    // 调用聚合 API
+    const response = await getAdTitleDataAggregatedByMidHour(params);
     
     if (response) {
-      // 直接使用数据库字段，避免字段映射转换
+      // 转换聚合数据为表格行数据
       tableData.value = response.list.map((item) => {
-        // 将时间戳转换为 HH:mm:ss 格式（用于显示）
-        const dateTime = new Date(item.time * 1000);
-        const hours = String(dateTime.getHours()).padStart(2, '0');
-        const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-        const seconds = String(dateTime.getSeconds()).padStart(2, '0');
-        const createdTimeStr = `${hours}:${minutes}:${seconds}`;
+        // 将小时转换为 HH:00:00 格式（用于显示）
+        const hourStr = String(item.hour).padStart(2, '0');
+        const createdTimeStr = `${hourStr}:00:00`;
 
         // 计算填充率：full_count / count
         const sspFillRate = item.count > 0 ? item.full_count / item.count : 0;
+
+        // 生成唯一 rowKey
+        const rowKey = `${item.date}_${item.mid}_${item.hour}`;
 
         return {
           ...item,
           created_time: createdTimeStr,
           sspFillRate: sspFillRate,
+          rowKey: rowKey,
+          children: [] as RequestDetailRow[],
+          loading: false,
         };
       });
       
       total.value = response.total;
+    } else {
+      // 如果没有数据，也要清除展开状态
+      tableData.value = [];
+      total.value = 0;
     }
   } catch (error) {
     console.error('获取请求详情列表失败:', error);
@@ -814,21 +1104,92 @@ async function fetchData() {
   }
 }
 
+// 加载子表格数据
+async function loadChildTableData(row: RequestDetailRow) {
+  if (row.loading || (row.children && row.children.length > 0)) {
+    return; // 正在加载或已加载，不重复加载
+  }
+
+  row.loading = true;
+  
+  try {
+    const params: AdTitleDataAggregatedByMidHourImpIdParams = {
+      date: row.date,
+      mid: row.mid,
+      hour: row.hour,
+    };
+
+    if (filterForm.value.imp_id) {
+      params.imp_id = toNumber(filterForm.value.imp_id);
+    }
+
+    const response = await getAdTitleDataAggregatedByMidHourImpId(params);
+
+    if (response && response.list) {
+      // 转换子表格数据
+      row.children = response.list.map((item) => {
+        // 将小时转换为 HH:00:00 格式
+        const hourStr = String(item.hour).padStart(2, '0');
+        const createdTimeStr = `${hourStr}:00:00`;
+
+        // 计算填充率
+        const sspFillRate = item.count > 0 ? item.full_count / item.count : 0;
+
+        return {
+          ...item,
+          created_time: createdTimeStr,
+          sspFillRate: sspFillRate,
+        } as RequestDetailRow;
+      });
+    }
+  } catch (error) {
+    console.error('加载子表格数据失败:', error);
+    row.children = [];
+  } finally {
+    row.loading = false;
+  }
+}
+
+// 处理表格展开/收起
+function handleExpandChange(row: RequestDetailRow, expandedRows: RequestDetailRow[]) {
+  // 更新 expandRowKeys 数组，保持与表格展开状态同步
+  if (Array.isArray(expandedRows)) {
+    expandRowKeys.value = expandedRows.map((expandedRow) => expandedRow.rowKey || '').filter(Boolean);
+  } else {
+    expandRowKeys.value = [];
+  }
+  
+  // 如果当前行在展开数组中，说明是展开操作，加载子表格数据
+  const isExpanded = Array.isArray(expandedRows) && expandedRows.some((expandedRow) => {
+    return expandedRow.rowKey === row.rowKey || expandedRow === row;
+  });
+  if (isExpanded) {
+    // 展开：加载子表格数据
+    loadChildTableData(row);
+  }
+}
+
 async function handleSearch() {
+  // 验证时间选择
+  if (!validateTimeSelection()) {
+    return; // 如果验证失败，不执行搜索
+  }
   currentPage.value = 1;
   await fetchData();
 }
 
 async function handleReset() {
   filterForm.value = {
-    date: null,
-    time: null, // 时间区间重置为null
+    date: getTodayDate(), // 重置为当天
+    timeStart: null, // 起始时间重置为null
+    timeEnd: null, // 结束时间重置为null
     mid: null,
     imp_id: null,
     cid: null,
     adid: null,
     os: 'all',
   };
+  timeError.value = ''; // 清除错误提示
   currentPage.value = 1;
   // 重置后重新拉取数据
   await fetchData();
@@ -928,6 +1289,11 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
       :deep(.el-date-editor) {
         flex: 1;
       }
+      
+      // 时间选择器需要更宽的宽度
+      &.filter-item-time {
+        width: 360px;
+      }
     }
   }
 }
@@ -990,29 +1356,64 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
   background: $bg-white;
 }
 
-// 仅小时时间选择器样式：隐藏分秒选择面板
-.hour-only-time-picker {
-  // 隐藏分钟和秒数的选择列
-  :deep(.el-time-panel) {
-    .el-time-spinner {
-      // 只显示小时列，隐藏分钟和秒数列
-      .el-time-spinner__wrapper {
-        &:nth-child(2),
-        &:nth-child(3) {
-          display: none !important;
-        }
-      }
-    }
+// 小时范围选择器样式
+.hour-range-selector-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hour-range-selector {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  
+  .hour-select {
+    flex: 1;
+    min-width: 0;
   }
   
-  // 针对区间选择器的两个面板都应用样式
-  :deep(.el-time-range-picker__content) {
-    .el-time-panel {
-      .el-time-spinner {
-        .el-time-spinner__wrapper {
-          &:nth-child(2),
-          &:nth-child(3) {
-            display: none !important;
+  .time-separator {
+    white-space: nowrap;
+    color: #606266;
+    font-size: 14px;
+    padding: 0 4px;
+  }
+}
+
+.time-error-text {
+  color: var(--el-color-danger);
+  font-size: 12px;
+  line-height: 1;
+  padding-left: 2px;
+}
+
+// 子表格样式
+.child-table-wrapper {
+  padding: 16px;
+  background: #f5f7fa;
+  
+  .child-table {
+    background: $bg-white;
+    font-size: 14px;
+    
+    :deep(.el-table__cell) {
+      text-align: center;
+      .cell {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: center;
+      }
+    }
+    
+    :deep(.el-table__header-wrapper) {
+      .el-table__header {
+        th {
+          text-align: center;
+          .cell {
+            text-align: center;
           }
         }
       }

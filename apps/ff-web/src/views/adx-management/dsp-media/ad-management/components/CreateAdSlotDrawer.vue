@@ -31,9 +31,9 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="DSP名称" prop="dsp_id" required>
+        <el-form-item label="DSP名称" prop="cid" required>
           <el-select
-            v-model="formData.dsp_id"
+            v-model="formData.cid"
             placeholder="请选择DSP"
             style="width: 100%"
             filterable
@@ -42,9 +42,9 @@
           >
             <el-option
               v-for="dsp in dspList"
-              :key="dsp.id"
+              :key="dsp.cid"
               :label="dsp.dsp_name"
-              :value="dsp.id"
+              :value="dsp.cid"
             />
           </el-select>
         </el-form-item>
@@ -55,6 +55,7 @@
             placeholder="请选择OS"
             style="width: 100%"
             :disabled="isEditMode"
+            @change="handleOsChange"
           >
             <el-option label="android" value="android" />
             <el-option label="iOS" value="iOS" />
@@ -84,13 +85,14 @@
         </el-form-item>
 
         <!-- 广告位ID和名称 -->
-        <el-form-item label="广告位ID" prop="ad_slot_id" required>
+        <el-form-item label="广告位ID" prop="ad_id" required>
           <el-input
-            v-model="formData.ad_slot_id"
+            v-model="formData.ad_id"
             placeholder="请输入DSP给到的广告位ID"
             :maxlength="10"
             show-word-limit
             clearable
+            @blur="handleAdIdBlur"
           />
         </el-form-item>
 
@@ -117,7 +119,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted, computed } from 'vue';
+import { ref, reactive, watch, onMounted, computed, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { getDspList, type DspListItem } from '@/api/dsp';
@@ -126,6 +128,7 @@ import {
   updateDspAdslot,
   getDspAdslotById,
   checkAdSlotNameExists,
+  checkAdSlotIdExists,
   type MaterialConfig,
 } from '@/api/dsp-adslot';
 import MaterialConfigForm from './MaterialConfigForm.vue';
@@ -157,18 +160,18 @@ const materialConfigFormRef = ref<InstanceType<typeof MaterialConfigForm>>();
 const dspList = ref<DspListItem[]>([]);
 
 const formData = reactive<{
-  dsp_id: number | null;
+  cid: string | null;
   ad_slot_type: string;
   ad_slot_name: string;
-  ad_slot_id: string;
+  ad_id: string;
   os: string;
   material_config: MaterialConfig | null;
   interaction_types: string[];
 }>({
-  dsp_id: null,
+  cid: null,
   ad_slot_type: '',
   ad_slot_name: '',
-  ad_slot_id: '',
+  ad_id: '',
   os: '',
   material_config: null,
   interaction_types: [],
@@ -311,7 +314,8 @@ const convertFlatToMaterialConfig = (data: any, adSlotType?: string): MaterialCo
 };
 
 // 缓存最近一次验证结果，避免重复请求
-let lastAdSlotNameCheck: { name: string; excludeId?: number; result: boolean } | null = null;
+let lastAdSlotNameCheck: { name: string; adSlotType: string; os: string; excludeId?: number; result: boolean } | null = null;
+let lastAdSlotIdCheck: { cid: string; adSlotType: string; os: string; adId: string; excludeId?: number; result: boolean } | null = null;
 
 // 校验广告位名称是否已存在
 const validateAdSlotName = async (_rule: any, value: any, callback: any) => {
@@ -319,11 +323,20 @@ const validateAdSlotName = async (_rule: any, value: any, callback: any) => {
     callback();
     return;
   }
+  // 如果 ad_slot_type 或 os 未选择，不进行校验
+  if (!formData.ad_slot_type || !formData.os) {
+    callback();
+    return;
+  }
   try {
     const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
     
     // 检查缓存，避免重复请求
-    if (lastAdSlotNameCheck && lastAdSlotNameCheck.name === value && lastAdSlotNameCheck.excludeId === excludeId) {
+    if (lastAdSlotNameCheck && 
+        lastAdSlotNameCheck.name === value && 
+        lastAdSlotNameCheck.adSlotType === formData.ad_slot_type &&
+        lastAdSlotNameCheck.os === formData.os &&
+        lastAdSlotNameCheck.excludeId === excludeId) {
       if (lastAdSlotNameCheck.result) {
         callback(new Error('该广告位名称已存在，请重新填写'));
       } else {
@@ -332,9 +345,15 @@ const validateAdSlotName = async (_rule: any, value: any, callback: any) => {
       return;
     }
     
-    const response = await checkAdSlotNameExists(value, excludeId);
+    const response = await checkAdSlotNameExists(value, formData.ad_slot_type, formData.os, excludeId);
     // 更新缓存
-    lastAdSlotNameCheck = { name: value, excludeId, result: response.exists };
+    lastAdSlotNameCheck = { 
+      name: value, 
+      adSlotType: formData.ad_slot_type,
+      os: formData.os,
+      excludeId, 
+      result: response.exists 
+    };
     
     if (response.exists) {
       callback(new Error('该广告位名称已存在，请重新填写'));
@@ -353,12 +372,20 @@ const handleAdSlotNameBlur = async () => {
   if (!formData.ad_slot_name) {
     return;
   }
+  // 如果 ad_slot_type 或 os 未选择，不进行校验
+  if (!formData.ad_slot_type || !formData.os) {
+    return;
+  }
   
   try {
     const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
     
     // 检查缓存，避免重复请求
-    if (lastAdSlotNameCheck && lastAdSlotNameCheck.name === formData.ad_slot_name && lastAdSlotNameCheck.excludeId === excludeId) {
+    if (lastAdSlotNameCheck && 
+        lastAdSlotNameCheck.name === formData.ad_slot_name && 
+        lastAdSlotNameCheck.adSlotType === formData.ad_slot_type &&
+        lastAdSlotNameCheck.os === formData.os &&
+        lastAdSlotNameCheck.excludeId === excludeId) {
       if (lastAdSlotNameCheck.result) {
         // 同时触发表单验证，显示错误信息
         formRef.value?.validateField('ad_slot_name');
@@ -366,9 +393,15 @@ const handleAdSlotNameBlur = async () => {
       return;
     }
     
-    const response = await checkAdSlotNameExists(formData.ad_slot_name, excludeId);
+    const response = await checkAdSlotNameExists(formData.ad_slot_name, formData.ad_slot_type, formData.os, excludeId);
     // 更新缓存
-    lastAdSlotNameCheck = { name: formData.ad_slot_name, excludeId, result: response.exists };
+    lastAdSlotNameCheck = { 
+      name: formData.ad_slot_name, 
+      adSlotType: formData.ad_slot_type,
+      os: formData.os,
+      excludeId, 
+      result: response.exists 
+    };
     
     if (response.exists) {
       // 同时触发表单验证，显示错误信息
@@ -380,13 +413,114 @@ const handleAdSlotNameBlur = async () => {
   }
 };
 
+// 校验广告位ID是否已存在
+const validateAdId = async (_rule: any, value: any, callback: any) => {
+  if (!value) {
+    callback();
+    return;
+  }
+  // 如果 cid、ad_slot_type 或 os 未选择，不进行校验
+  if (!formData.cid || !formData.ad_slot_type || !formData.os) {
+    callback();
+    return;
+  }
+  try {
+    const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastAdSlotIdCheck && 
+        lastAdSlotIdCheck.cid === formData.cid && 
+        lastAdSlotIdCheck.adSlotType === formData.ad_slot_type &&
+        lastAdSlotIdCheck.os === formData.os &&
+        lastAdSlotIdCheck.adId === value &&
+        lastAdSlotIdCheck.excludeId === excludeId) {
+      if (lastAdSlotIdCheck.result) {
+        callback(new Error('该广告位ID已存在，请重新填写'));
+      } else {
+        callback();
+      }
+      return;
+    }
+    
+    const response = await checkAdSlotIdExists(formData.cid, formData.ad_slot_type, formData.os, value, excludeId);
+    // 更新缓存
+    lastAdSlotIdCheck = { 
+      cid: formData.cid, 
+      adSlotType: formData.ad_slot_type,
+      os: formData.os,
+      adId: value,
+      excludeId, 
+      result: response.exists 
+    };
+    
+    if (response.exists) {
+      callback(new Error('该广告位ID已存在，请重新填写'));
+    } else {
+      callback();
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，不阻止提交，只记录错误
+    console.error('检查广告位ID失败:', error);
+    callback();
+  }
+};
+
+// 处理广告位ID输入框失去焦点
+const handleAdIdBlur = async () => {
+  if (!formData.ad_id) {
+    return;
+  }
+  // 如果 cid、ad_slot_type 或 os 未选择，不进行校验
+  if (!formData.cid || !formData.ad_slot_type || !formData.os) {
+    return;
+  }
+  
+  try {
+    const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
+    
+    // 检查缓存，避免重复请求
+    if (lastAdSlotIdCheck && 
+        lastAdSlotIdCheck.cid === formData.cid && 
+        lastAdSlotIdCheck.adSlotType === formData.ad_slot_type &&
+        lastAdSlotIdCheck.os === formData.os &&
+        lastAdSlotIdCheck.adId === formData.ad_id &&
+        lastAdSlotIdCheck.excludeId === excludeId) {
+      if (lastAdSlotIdCheck.result) {
+        // 同时触发表单验证，显示错误信息
+        formRef.value?.validateField('ad_id');
+      }
+      return;
+    }
+    
+    const response = await checkAdSlotIdExists(formData.cid, formData.ad_slot_type, formData.os, formData.ad_id, excludeId);
+    // 更新缓存
+    lastAdSlotIdCheck = { 
+      cid: formData.cid, 
+      adSlotType: formData.ad_slot_type,
+      os: formData.os,
+      adId: formData.ad_id,
+      excludeId, 
+      result: response.exists 
+    };
+    
+    if (response.exists) {
+      // 同时触发表单验证，显示错误信息
+      formRef.value?.validateField('ad_id');
+    }
+  } catch (error: any) {
+    // 如果接口调用失败，只记录错误，不显示提示
+    console.error('检查广告位ID失败:', error);
+  }
+};
+
 const rules: FormRules = {
   ad_slot_type: [{ required: true, message: '请选择广告位类型', trigger: 'change' }],
-  dsp_id: [{ required: true, message: '请选择DSP', trigger: 'change' }],
+  cid: [{ required: true, message: '请选择DSP', trigger: 'change' }],
   os: [{ required: true, message: '请选择OS', trigger: 'change' }],
-  ad_slot_id: [
+  ad_id: [
     { required: true, message: '请输入广告位ID', trigger: 'blur' },
     { max: 10, message: '广告位ID最多10个字符', trigger: 'blur' },
+    { validator: validateAdId as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
   ],
   ad_slot_name: [
     { required: true, message: '请输入广告位名称', trigger: 'blur' },
@@ -520,11 +654,16 @@ const fetchDspList = async () => {
 const loadEditData = async () => {
   if (!props.editData?.id) return;
   try {
+    // 确保DSP列表已加载
+    if (dspList.value.length === 0) {
+      await fetchDspList();
+    }
     const data = await getDspAdslotById(props.editData.id);
-    formData.dsp_id = data.dsp_id;
+    // 直接使用返回的 cid
+    formData.cid = data.cid || null;
     formData.ad_slot_type = data.ad_slot_type;
     formData.ad_slot_name = data.ad_slot_name;
-    formData.ad_slot_id = data.ad_slot_id;
+    formData.ad_id = data.ad_id;
     formData.os = data.os;
     // 传入 ad_slot_type 以便正确处理自定义尺寸的回显
     formData.material_config = convertFlatToMaterialConfig(data, data.ad_slot_type);
@@ -551,10 +690,10 @@ watch(
 
 // 重置表单
 const resetForm = () => {
-  formData.dsp_id = null;
+  formData.cid = null;
   formData.ad_slot_type = '';
   formData.ad_slot_name = '';
-  formData.ad_slot_id = '';
+  formData.ad_id = '';
   formData.os = '';
   formData.material_config = null;
   formData.interaction_types = [];
@@ -567,19 +706,61 @@ const handleAdSlotTypeChange = () => {
   formData.material_config = null;
   // 清空表单验证状态
   formRef.value?.clearValidate(['material_config.material_types', 'material_config.image_types', 'material_config.video_types', 'material_config.material_sizes', 'material_config.video_duration']);
+  // 清除广告位名称和ID校验缓存，因为 ad_slot_type 变化了
+  lastAdSlotNameCheck = null;
+  lastAdSlotIdCheck = null;
+  // 如果广告位名称已填写，重新校验
+  if (formData.ad_slot_name && formData.os) {
+    nextTick(() => {
+      formRef.value?.validateField('ad_slot_name');
+    });
+  }
+  // 如果广告位ID已填写，重新校验
+  if (formData.ad_id && formData.cid && formData.os) {
+    nextTick(() => {
+      formRef.value?.validateField('ad_id');
+    });
+  }
 };
 
 // DSP变化
 const handleDspChange = () => {
-  // DSP变化时的处理逻辑
+  // 清除广告位ID校验缓存，因为 cid 变化了
+  lastAdSlotIdCheck = null;
+  // 如果广告位ID已填写，重新校验
+  if (formData.ad_id && formData.ad_slot_type && formData.os) {
+    nextTick(() => {
+      formRef.value?.validateField('ad_id');
+    });
+  }
+};
+
+// OS变化
+const handleOsChange = () => {
+  // 清除广告位名称和ID校验缓存，因为 os 变化了
+  lastAdSlotNameCheck = null;
+  lastAdSlotIdCheck = null;
+  // 如果广告位名称已填写，重新校验
+  if (formData.ad_slot_name && formData.ad_slot_type) {
+    nextTick(() => {
+      formRef.value?.validateField('ad_slot_name');
+    });
+  }
+  // 如果广告位ID已填写，重新校验
+  if (formData.ad_id && formData.cid && formData.ad_slot_type) {
+    nextTick(() => {
+      formRef.value?.validateField('ad_id');
+    });
+  }
 };
 
 // 提交
 const handleSubmit = async () => {
   if (!formRef.value) return;
   try {
-    // 先手动触发广告位名称的校验（因为使用了 manual trigger）
+    // 先手动触发广告位名称和ID的校验（因为使用了 manual trigger）
     await formRef.value.validateField('ad_slot_name');
+    await formRef.value.validateField('ad_id');
     await formRef.value.validate();
     
     if (!formData.material_config) {
@@ -614,7 +795,6 @@ const handleSubmit = async () => {
         image_types: flatConfig.image_types,
         video_types: flatConfig.video_types,
         material_sizes: flatConfig.material_sizes,
-        custom_sizes: flatConfig.custom_sizes,
         video_duration_min: flatConfig.video_duration_min,
         video_duration_max: flatConfig.video_duration_max,
         interaction_types: formData.interaction_types,
@@ -622,16 +802,15 @@ const handleSubmit = async () => {
       ElMessage.success('更新成功');
     } else {
       await createDspAdslot({
-        dsp_id: formData.dsp_id!,
+        cid: formData.cid!,
         ad_slot_type: formData.ad_slot_type,
         ad_slot_name: formData.ad_slot_name,
-        ad_slot_id: formData.ad_slot_id,
+        ad_id: formData.ad_id,
         os: formData.os,
         material_types: flatConfig.material_types,
         image_types: flatConfig.image_types,
         video_types: flatConfig.video_types,
         material_sizes: flatConfig.material_sizes,
-        custom_sizes: flatConfig.custom_sizes,
         video_duration_min: flatConfig.video_duration_min,
         video_duration_max: flatConfig.video_duration_max,
         interaction_types: formData.interaction_types,

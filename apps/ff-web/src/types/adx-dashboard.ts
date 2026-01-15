@@ -81,9 +81,101 @@ export interface AdTitleDataListParams {
   page?: number;
   page_size?: number;
   date?: number; // YYYYMMDD 格式的数字
-  time?: number; // 时间戳
+  time?: number; // 时间戳（精确查询）
+  time_start?: number; // 时间戳区间起始（区间查询）
+  time_end?: number; // 时间戳区间结束（区间查询）
   mid?: number; // 媒体ID
   imp_id?: number; // 媒体广告位ID
   cid?: number; // 广告主ID（如果后端支持）
   adid?: number; // 广告主广告位ID（如果后端支持）
+}
+
+// 监控聚合数据点（按秒级时间戳聚合）
+export interface AggregatedDataPoint {
+  timestamp: number; // 时间戳（秒级）
+  count: number; // 请求数
+  fill_count: number; // 填充数
+  rate: number; // 填充率（百分比）
+}
+
+// 监控聚合数据点（按分钟级时间戳聚合）
+export interface MinuteAggregatedDataPoint {
+  timestamp: number; // 时间戳（秒级，分钟级别）
+  qps: number; // QPS（每秒请求数，整数）
+  latency: number; // 平均耗时（毫秒）
+  price: number; // 平均出价（元）
+}
+
+// 监控聚合数据请求参数
+export interface MonitorAggregatedDataParams {
+  date?: number; // 日期搜索，格式：YYYYMMDD
+  mid?: number; // 媒体号搜索
+  imp_id?: number; // 广告位ID搜索
+}
+
+// 监控聚合数据响应
+export interface MonitorAggregatedDataResponse {
+  request_data: AggregatedDataPoint[]; // 请求数数据（按秒聚合）
+  fill_data: AggregatedDataPoint[]; // 填充数数据（按秒聚合）
+  rate_data: AggregatedDataPoint[]; // 填充率数据（按秒聚合）
+  qps_data: MinuteAggregatedDataPoint[]; // QPS数据（按分钟聚合）
+  latency_data: MinuteAggregatedDataPoint[]; // 耗时数据（按分钟聚合）
+  price_data: MinuteAggregatedDataPoint[]; // 出价数据（按分钟聚合）
+}
+
+// 按 mid + 小时维度聚合的请求参数
+export interface AdTitleDataAggregatedByMidHourParams {
+  page?: number;
+  page_size?: number;
+  date?: number; // YYYYMMDD 格式的数字
+  time_start?: number; // 时间戳区间起始（区间查询）
+  time_end?: number; // 时间戳区间结束（区间查询）
+  mid?: number; // 媒体ID
+  imp_id?: number; // 媒体广告位ID
+}
+
+// 按 mid + 小时维度聚合的数据项
+export interface AggregatedByMidHourItem {
+  date: number; // 日期，格式：YYYYMMDD
+  hour: number; // 小时 (0-23)
+  hour_timestamp: number; // 小时对应的时间戳（该小时的第一秒）
+  mid: number; // 媒体ID
+  count: number; // 请求量-SSP（聚合）
+  full_count: number; // 填充量-SSP（聚合）
+  latency: number; // 平均延迟（加权平均）
+  price: number; // 平均出价（加权平均）
+}
+
+// 按 mid + 小时维度聚合的响应
+export interface AdTitleDataAggregatedByMidHourResponse {
+  list: AggregatedByMidHourItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+// 按 mid + 小时 + imp_id 维度聚合的请求参数
+export interface AdTitleDataAggregatedByMidHourImpIdParams {
+  date: number; // 日期搜索，格式：YYYYMMDD
+  mid: number; // 媒体号
+  hour: number; // 小时 (0-23)
+  imp_id?: number; // 媒体广告位ID（可选，用于过滤）
+}
+
+// 按 mid + 小时 + imp_id 维度聚合的数据项
+export interface AggregatedByMidHourImpIdItem {
+  date: number; // 日期，格式：YYYYMMDD
+  hour: number; // 小时 (0-23)
+  hour_timestamp: number; // 小时对应的时间戳
+  mid: number; // 媒体ID
+  imp_id: number; // 媒体广告位ID
+  count: number; // 请求量-SSP（聚合）
+  full_count: number; // 填充量-SSP（聚合）
+  latency: number; // 平均延迟（加权平均）
+  price: number; // 平均出价（加权平均）
+}
+
+// 按 mid + 小时 + imp_id 维度聚合的响应
+export interface AdTitleDataAggregatedByMidHourImpIdResponse {
+  list: AggregatedByMidHourImpIdItem[];
 }

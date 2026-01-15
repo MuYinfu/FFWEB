@@ -50,8 +50,8 @@ const AD_SLOT_CONFIGS: Record<string, AdSlotTypeConfig> = {
       { value: 'single_image', name: '单图' },
       { value: 'video', name: '视频' },
     ],
-    imageSizes: ['1.52:1', '16:9', '其他'],
-    videoSizes: ['1.52:1', '16:9'],
+    imageSizes: ['1:1.52', '9:16', '其他'],
+    videoSizes: ['1:1.52', '9:16'],
     allowCustomSize: true,
   },
   // 插屏

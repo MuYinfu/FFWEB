@@ -54,31 +54,38 @@
     <div class="content-area">
       <!-- 广告请求接收层监控 -->
       <div class="chart-section" v-loading="loading">
-        <h3 class="chart-title">广告请求接收层监控</h3>
+        <h3 class="chart-title">SSP请求监控-请求数</h3>
         <v-chart class="response-chart" :option="requestChartOption" autoresize />
       </div>
       
       <!-- 广告接收层QPS -->
       <div class="chart-section" v-loading="loading">
-        <h3 class="chart-title">广告接收层QPS</h3>
+        <h3 class="chart-title">SSP请求监控-请求QPS</h3>
         <v-chart class="response-chart" :option="qpsChartOption" autoresize />
+      </div>
+
+      <!-- 填充数 -->
+      <div class="chart-section" v-loading="loading">
+        <h3 class="chart-title">SSP请求监控-填充数</h3>
+        <!-- 图表 -->
+        <v-chart class="response-chart" :option="fillCountChartOption" autoresize />
       </div>
       
       <!-- 广告结果返回层监控 -->
       <div class="chart-section" v-loading="loading">
-        <h3 class="chart-title">广告结果返回层监控</h3>
+        <h3 class="chart-title">SSP请求监控-填充率</h3>
         <v-chart class="response-chart" :option="responseChartOption" autoresize />
       </div>
       
       <!-- 耗时监控 -->
       <div class="chart-section" v-loading="loading">
-        <h3 class="chart-title">耗时监控</h3>
+        <h3 class="chart-title">SSP请求监控-耗时</h3>
         <v-chart class="response-chart" :option="latencyChartOption" autoresize />
       </div>
       
       <!-- 出价监控 -->
       <div class="chart-section" v-loading="loading">
-        <h3 class="chart-title">出价监控</h3>
+        <h3 class="chart-title">SSP请求监控-出价</h3>
         <v-chart class="response-chart" :option="priceChartOption" autoresize />
       </div>
     </div>
@@ -101,9 +108,12 @@ import {
 import {
   getMidList,
   getImpList,
-  getAdTitleDataList,
+  getMonitorAggregatedData,
 } from '@/api/adx-dashboard';
-import type { AdTitleDataItem } from '@/types/adx-dashboard';
+import type {
+  AggregatedDataPoint,
+  MinuteAggregatedDataPoint,
+} from '@/types/adx-dashboard';
 
 use([
   LineChart,
@@ -141,39 +151,29 @@ const loading = ref(false);
 const mediaOptions = ref<Array<{ label: string; value: string }>>([]);
 const mediaSlotOptions = ref<Array<{ label: string; value: string }>>([]);
 
-// 数据存储
-const todayData = ref<AdTitleDataItem[]>([]);
+// 聚合数据存储
+const aggregatedData = ref<{
+  requestData: AggregatedDataPoint[];
+  fillData: AggregatedDataPoint[];
+  rateData: AggregatedDataPoint[];
+  qpsData: MinuteAggregatedDataPoint[];
+  latencyData: MinuteAggregatedDataPoint[];
+  priceData: MinuteAggregatedDataPoint[];
+}>({
+  requestData: [],
+  fillData: [],
+  rateData: [],
+  qpsData: [],
+  latencyData: [],
+  priceData: [],
+});
 
-// 获取数据（查询全量）
-async function fetchDataForDate(
-  dateStr: string,
-  params: Record<string, any>
-): Promise<AdTitleDataItem[]> {
-  const requestParams = {
-    ...params,
-    date: parseInt(dateStr, 10),
-    page: 1,
-    page_size: 0, // page_size 为 0 时，后端返回全量数据
-  };
-
-  try {
-    const response = await getAdTitleDataList(requestParams);
-    if (response && response.list) {
-      return response.list;
-    }
-    return [];
-  } catch (error) {
-    console.error(`获取 ${dateStr} 数据失败:`, error);
-    return [];
-  }
-}
-
-// 获取所有数据
+// 获取聚合数据
 async function fetchAllData() {
   loading.value = true;
 
   try {
-    // 构建请求参数（去除了 cid、adid）
+    // 构建请求参数
     const params: Record<string, any> = {};
     const fieldMappings: Array<{
       key: string;
@@ -193,201 +193,59 @@ async function fetchAllData() {
 
     // 使用表单中的日期（默认已经是当天）
     const queryDateStr = filterForm.value.date || getDateString(new Date());
+    params.date = parseInt(queryDateStr, 10);
 
-    // 获取当日数据
-    const todayResult = await fetchDataForDate(queryDateStr, params);
-    todayData.value = todayResult;
+    // 获取聚合数据
+    const response = await getMonitorAggregatedData(params);
+    if (response) {
+      aggregatedData.value = {
+        requestData: response.request_data || [],
+        fillData: response.fill_data || [],
+        rateData: response.rate_data || [],
+        qpsData: response.qps_data || [],
+        latencyData: response.latency_data || [],
+        priceData: response.price_data || [],
+      };
+    } else {
+      aggregatedData.value = {
+        requestData: [],
+        fillData: [],
+        rateData: [],
+        qpsData: [],
+        latencyData: [],
+        priceData: [],
+      };
+    }
   } catch (error) {
-    console.error('获取数据失败:', error);
-    todayData.value = [];
+    console.error('获取聚合数据失败:', error);
+    aggregatedData.value = {
+      requestData: [],
+      fillData: [],
+      rateData: [],
+      qpsData: [],
+      latencyData: [],
+      priceData: [],
+    };
   } finally {
     loading.value = false;
   }
 }
 
-// 处理数据：合并相同 time 的数据，计算 count 总和（广告请求接收层监控）
-function processCountData(data: AdTitleDataItem[]): Array<{ time: string; count: number; timestamp: number }> {
-  // 先按 time 分组，合并相同 time 的 count
-  const timeMap = new Map<number, number>();
-  
-  data.forEach((item) => {
-    const existing = timeMap.get(item.time) || 0;
-    timeMap.set(item.time, existing + item.count);
-  });
-
-  // 转换为数组，包含时间字符串和 count
-  const result: Array<{ time: string; count: number; timestamp: number }> = [];
-  
-  timeMap.forEach((count, timestamp) => {
-    const dateTime = new Date(timestamp * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const seconds = String(dateTime.getSeconds()).padStart(2, '0');
-    const timeStr = `${hours}:${minutes}:${seconds}`;
-    
-    result.push({
-      time: timeStr,
-      count: count,
-      timestamp: timestamp,
-    });
-  });
-
-  // 按时间戳排序
-  return result.sort((a, b) => a.timestamp - b.timestamp);
+// 将时间戳转换为时间字符串（HH:mm:ss）
+function formatTimestamp(timestamp: number): string {
+  const dateTime = new Date(timestamp * 1000);
+  const hours = String(dateTime.getHours()).padStart(2, '0');
+  const minutes = String(dateTime.getMinutes()).padStart(2, '0');
+  const seconds = String(dateTime.getSeconds()).padStart(2, '0');
+  return `${hours}:${minutes}:${seconds}`;
 }
 
-// 处理数据：合并相同 time 的数据，计算响应率百分比（广告结果返回层监控）
-// time 相同的数据：count 汇总，full_count 汇总，然后计算 (full_count / count) * 100
-function processRateData(data: AdTitleDataItem[]): Array<{ time: string; rate: number; timestamp: number }> {
-  // 先按 time 分组，合并相同 time 的 count 和 full_count
-  const timeMap = new Map<number, { count: number; fullCount: number }>();
-  
-  data.forEach((item) => {
-    const existing = timeMap.get(item.time) || { count: 0, fullCount: 0 };
-    timeMap.set(item.time, {
-      count: existing.count + item.count,
-      fullCount: existing.fullCount + item.full_count,
-    });
-  });
-
-  // 转换为数组，包含时间字符串和响应率百分比
-  const result: Array<{ time: string; rate: number; timestamp: number }> = [];
-  
-  timeMap.forEach(({ count, fullCount }, timestamp) => {
-    const dateTime = new Date(timestamp * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const seconds = String(dateTime.getSeconds()).padStart(2, '0');
-    const timeStr = `${hours}:${minutes}:${seconds}`;
-    
-    // 计算响应率百分比：(full_count / count) * 100
-    const rate = count > 0 ? (fullCount / count) * 100 : 0;
-    
-    result.push({
-      time: timeStr,
-      rate: Number(rate.toFixed(2)), // 保留两位小数
-      timestamp: timestamp,
-    });
-  });
-
-  // 按时间戳排序
-  return result.sort((a, b) => a.timestamp - b.timestamp);
-}
-
-// 处理数据：按分钟聚合，计算平均耗时（耗时监控）
-// 计算规则：一分钟内所有单条的 count*latency 汇总计算总耗时，最后除以一分钟的总 count
-function processLatencyData(data: AdTitleDataItem[]): Array<{ time: string; latency: number; timestamp: number }> {
-  // 将时间戳转换为分钟级别（去掉秒和毫秒）
-  const minuteMap = new Map<number, { totalLatency: number; totalCount: number }>();
-  
-  data.forEach((item) => {
-    // 将时间戳转换为分钟级别（Unix 时间戳，秒级）
-    const minuteTimestamp = Math.floor(item.time / 60) * 60;
-    const existing = minuteMap.get(minuteTimestamp) || { totalLatency: 0, totalCount: 0 };
-    minuteMap.set(minuteTimestamp, {
-      totalLatency: existing.totalLatency + item.count * item.latency,
-      totalCount: existing.totalCount + item.count,
-    });
-  });
-
-  // 转换为数组，包含时间字符串和平均耗时
-  const result: Array<{ time: string; latency: number; timestamp: number }> = [];
-  
-  minuteMap.forEach(({ totalLatency, totalCount }, timestamp) => {
-    const dateTime = new Date(timestamp * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const timeStr = `${hours}:${minutes}`;
-    
-    // 计算平均耗时：总耗时 / 总 count
-    const avgLatency = totalCount > 0 ? totalLatency / totalCount : 0;
-    
-    result.push({
-      time: timeStr,
-      latency: Number(avgLatency.toFixed(2)), // 保留两位小数
-      timestamp: timestamp,
-    });
-  });
-
-  // 按时间戳排序
-  return result.sort((a, b) => a.timestamp - b.timestamp);
-}
-
-// 处理数据：按分钟聚合，计算QPS（广告接收层QPS）
-// 计算规则：一分钟内所有单条的 count 汇总，然后除以60得到QPS（次/秒）
-function processQpsData(data: AdTitleDataItem[]): Array<{ time: string; qps: number; timestamp: number }> {
-  // 将时间戳转换为分钟级别（去掉秒和毫秒）
-  const minuteMap = new Map<number, number>();
-  
-  data.forEach((item) => {
-    // 将时间戳转换为分钟级别（Unix 时间戳，秒级）
-    const minuteTimestamp = Math.floor(item.time / 60) * 60;
-    const existing = minuteMap.get(minuteTimestamp) || 0;
-    minuteMap.set(minuteTimestamp, existing + item.count);
-  });
-
-  // 转换为数组，包含时间字符串和QPS
-  const result: Array<{ time: string; qps: number; timestamp: number }> = [];
-  
-  minuteMap.forEach((totalCount, timestamp) => {
-    const dateTime = new Date(timestamp * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const timeStr = `${hours}:${minutes}`;
-    
-    // 计算QPS：一分钟总数据 / 60，四舍五入保留整数
-    const qps = totalCount / 60;
-    
-    result.push({
-      time: timeStr,
-      qps: Math.round(qps), // 四舍五入保留整数
-      timestamp: timestamp,
-    });
-  });
-
-  // 按时间戳排序
-  return result.sort((a, b) => a.timestamp - b.timestamp);
-}
-
-// 处理数据：按分钟聚合，计算平均出价（出价监控）
-// 计算规则：一分钟内所有单条的 price * full_count 计算总出价，最后除以一分钟内的总 full_count
-function processPriceData(data: AdTitleDataItem[]): Array<{ time: string; price: number; timestamp: number }> {
-  // 将时间戳转换为分钟级别（去掉秒和毫秒）
-  const minuteMap = new Map<number, { totalPrice: number; totalFullCount: number }>();
-  
-  data.forEach((item) => {
-    // 将时间戳转换为分钟级别（Unix 时间戳，秒级）
-    const minuteTimestamp = Math.floor(item.time / 60) * 60;
-    const existing = minuteMap.get(minuteTimestamp) || { totalPrice: 0, totalFullCount: 0 };
-    minuteMap.set(minuteTimestamp, {
-      totalPrice: existing.totalPrice + item.price * item.full_count,
-      totalFullCount: existing.totalFullCount + item.full_count,
-    });
-  });
-
-  // 转换为数组，包含时间字符串和平均出价
-  const result: Array<{ time: string; price: number; timestamp: number }> = [];
-  
-  minuteMap.forEach(({ totalPrice, totalFullCount }, timestamp) => {
-    const dateTime = new Date(timestamp * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const timeStr = `${hours}:${minutes}`;
-    
-    // 计算平均出价：总出价 / 总 full_count（单位是分）
-    const avgPriceInFen = totalFullCount > 0 ? totalPrice / totalFullCount : 0;
-    // 将分转换为元（除以100），保留两位小数
-    const avgPriceInYuan = avgPriceInFen / 100;
-    
-    result.push({
-      time: timeStr,
-      price: Number(avgPriceInYuan.toFixed(2)), // 保留两位小数
-      timestamp: timestamp,
-    });
-  });
-
-  // 按时间戳排序
-  return result.sort((a, b) => a.timestamp - b.timestamp);
+// 将时间戳转换为时间字符串（HH:mm，用于分钟级数据）
+function formatMinuteTimestamp(timestamp: number): string {
+  const dateTime = new Date(timestamp * 1000);
+  const hours = String(dateTime.getHours()).padStart(2, '0');
+  const minutes = String(dateTime.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
 }
 
 // 图表配置 - 广告请求接收层监控（count 数据）
@@ -396,26 +254,14 @@ const requestChartOption = computed<EChartsOption>(() => {
   const currentTimestamp = Math.floor(Date.now() / 1000);
   const oneMinuteAgo = currentTimestamp - 60;
   
-  // 处理数据：合并相同 time 的数据，计算 count 总和
-  const todayProcessed = processCountData(todayData.value)
-    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
+  // 使用后端返回的聚合数据，过滤掉当前分钟的数据
+  const filteredData = aggregatedData.value.requestData
+    .filter(item => item.timestamp <= oneMinuteAgo)
+    .sort((a, b) => a.timestamp - b.timestamp);
 
-  // 获取所有唯一的时间戳，用于生成横坐标
-  const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
-
-  // 获取对应的 count 值
-  const todayCounts = todayProcessed
-    .sort((a, b) => a.timestamp - b.timestamp)
-    .map(item => item.count);
-
-  // 生成横坐标标签（时间字符串）
-  const timeLabels = sortedTimestamps.map(ts => {
-    const dateTime = new Date(ts * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const seconds = String(dateTime.getSeconds()).padStart(2, '0');
-    return `${hours}:${minutes}:${seconds}`;
-  });
+  // 生成横坐标标签和时间序列
+  const timeLabels = filteredData.map(item => formatTimestamp(item.timestamp));
+  const todayCounts = filteredData.map(item => item.count);
 
   return {
     tooltip: {
@@ -434,11 +280,6 @@ const requestChartOption = computed<EChartsOption>(() => {
         return '';
       },
     },
-    legend: {
-      data: ['请求数'],
-      top: 8,
-      right: 'center',
-    },
     grid: {
       left: 48,
       right: 48,
@@ -446,12 +287,6 @@ const requestChartOption = computed<EChartsOption>(() => {
       bottom: 80, // 为底部 dataZoom 留出空间
     },
     dataZoom: [
-      {
-        type: 'inside', // 内置型数据区域缩放组件
-        start: 0,
-        end: 100,
-        minValueSpan: 10, // 最小显示10个数据点
-      },
       {
         type: 'slider', // 滑动条型数据区域缩放组件
         show: true,
@@ -529,31 +364,20 @@ const requestChartOption = computed<EChartsOption>(() => {
   } as EChartsOption;
 });
 
-// 图表配置 - 广告接收层QPS
-const qpsChartOption = computed<EChartsOption>(() => {
+// 图表配置 - 填充数监控（full_count 数据）
+const fillCountChartOption = computed<EChartsOption>(() => {
   // 计算当前时间的前一分钟的时间戳（秒级）
   const currentTimestamp = Math.floor(Date.now() / 1000);
   const oneMinuteAgo = currentTimestamp - 60;
   
-  // 处理数据：按分钟聚合，计算QPS
-  const todayProcessed = processQpsData(todayData.value)
-    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
+  // 使用后端返回的聚合数据，过滤掉当前分钟的数据
+  const filteredData = aggregatedData.value.fillData
+    .filter(item => item.timestamp <= oneMinuteAgo)
+    .sort((a, b) => a.timestamp - b.timestamp);
 
-  // 获取所有唯一的时间戳，用于生成横坐标
-  const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
-
-  // 获取对应的QPS值
-  const todayQps = todayProcessed
-    .sort((a, b) => a.timestamp - b.timestamp)
-    .map(item => item.qps);
-
-  // 生成横坐标标签（时间字符串）
-  const timeLabels = sortedTimestamps.map(ts => {
-    const dateTime = new Date(ts * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    return `${hours}:${minutes}`;
-  });
+  // 生成横坐标标签和时间序列
+  const timeLabels = filteredData.map(item => formatTimestamp(item.timestamp));
+  const todayFillCounts = filteredData.map(item => item.fill_count);
 
   return {
     tooltip: {
@@ -564,18 +388,13 @@ const qpsChartOption = computed<EChartsOption>(() => {
           let result = `${timeValue}<br/>`;
           params.forEach((param: any) => {
             if (param.value !== null && param.value !== undefined) {
-              result += `${param.marker}${param.seriesName}: ${Math.round(param.value)} 次/秒<br/>`;
+              result += `${param.marker}${param.seriesName}: ${param.value.toLocaleString()} 次/分<br/>`;
             }
           });
           return result;
         }
         return '';
       },
-    },
-    legend: {
-      data: ['QPS'],
-      top: 8,
-      right: 'center',
     },
     grid: {
       left: 48,
@@ -585,11 +404,121 @@ const qpsChartOption = computed<EChartsOption>(() => {
     },
     dataZoom: [
       {
-        type: 'inside', // 内置型数据区域缩放组件
+        type: 'slider', // 滑动条型数据区域缩放组件
+        show: true,
+        bottom: 10,
         start: 0,
         end: 100,
+        height: 24,
         minValueSpan: 10, // 最小显示10个数据点
+        handleStyle: {
+          color: '#FFFFFF',
+        },
+        dataBackground: {
+          lineStyle: {
+            color: '#D9D9D9',
+          },
+        },
+        selectedDataBackground: {
+          lineStyle: {
+            color: '#9C27B0',
+            opacity: 0.5,
+          },
+        },
+        fillerColor: 'rgba(156,39,176,0.1)',
       },
+    ],
+    xAxis: {
+      type: 'category',
+      data: timeLabels,
+      boundaryGap: false,
+      axisLabel: {
+        formatter: (value: string) => {
+          // 格式化时间显示，放大时会自动显示更多标签
+          if (value.includes(':')) {
+            const parts = value.split(':');
+            if (parts.length === 3) {
+              // HH:mm:ss 格式，显示 HH:mm
+              return `${parts[0]}:${parts[1]}`;
+            }
+            return value;
+          }
+          return value;
+        },
+        interval: 'auto', // 自动调整间隔，放大时显示更多标签
+        rotate: 45, // 旋转标签以便显示更多
+      },
+    },
+    yAxis: {
+      type: 'value',
+      name: '填充数 次/分',
+      axisLabel: {
+        formatter: (value: number) => {
+          if (value >= 10000) {
+            return `${(value / 10000).toFixed(1)}万 次/分`;
+          }
+          return value.toString() + ' 次/分';
+        },
+      },
+    },
+    series: [
+      {
+        name: '填充数',
+        type: 'line',
+        data: todayFillCounts,
+        smooth: false, // 折线图，不使用平滑曲线
+        connectNulls: false, // 不连接空值
+        showSymbol: false, // 隐藏数据点的圆圈
+        itemStyle: {
+          color: '#9C27B0', // 紫色
+        },
+        lineStyle: {
+          color: '#9C27B0',
+        },
+      },
+    ],
+  } as EChartsOption;
+});
+
+// 图表配置 - 广告接收层QPS
+const qpsChartOption = computed<EChartsOption>(() => {
+  // 计算当前时间的前一分钟的时间戳（秒级）
+  const currentTimestamp = Math.floor(Date.now() / 1000);
+  const oneMinuteAgo = currentTimestamp - 60;
+  
+  // 使用后端返回的聚合数据，过滤掉当前分钟的数据
+  const filteredData = aggregatedData.value.qpsData
+    .filter(item => item.timestamp <= oneMinuteAgo)
+    .sort((a, b) => a.timestamp - b.timestamp);
+
+  // 生成横坐标标签和时间序列
+  const timeLabels = filteredData.map(item => formatMinuteTimestamp(item.timestamp));
+  const todayQps = filteredData.map(item => item.qps);
+
+  return {
+    tooltip: {
+      trigger: 'axis',
+      formatter: (params: any) => {
+        if (Array.isArray(params)) {
+          const timeValue = params[0].axisValue;
+          let result = `${timeValue}<br/>`;
+          params.forEach((param: any) => {
+            if (param.value !== null && param.value !== undefined) {
+              result += `${param.marker}${param.seriesName}: ${Math.round(param.value)} /秒<br/>`;
+            }
+          });
+          return result;
+        }
+        return '';
+      },
+    },
+    grid: {
+      left: 48,
+      right: 48,
+      top: 72,
+      bottom: 80, // 为底部 dataZoom 留出空间
+    },
+    dataZoom: [
       {
         type: 'slider', // 滑动条型数据区域缩放组件
         show: true,
@@ -638,14 +567,14 @@ const qpsChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: 'value',
-      name: 'QPS 次/秒',
+      name: 'QPS /秒',
       axisLabel: {
         formatter: (value: number) => {
           const roundedValue = Math.round(value);
           if (roundedValue >= 10000) {
-            return `${Math.round(roundedValue / 10000)}万 次/秒`;
+            return `${Math.round(roundedValue / 10000)}万 /秒`;
           }
-          return roundedValue + ' 次/秒';
+          return roundedValue + ' /秒';
         },
       },
     },
@@ -668,32 +597,20 @@ const qpsChartOption = computed<EChartsOption>(() => {
   } as EChartsOption;
 });
 
-// 图表配置 - 广告结果返回层监控（count/full_count 数据）
+// 图表配置 - 广告结果返回层监控（填充率数据）
 const responseChartOption = computed<EChartsOption>(() => {
   // 计算当前时间的前一分钟的时间戳（秒级）
   const currentTimestamp = Math.floor(Date.now() / 1000);
   const oneMinuteAgo = currentTimestamp - 60;
   
-  // 处理数据：合并相同 time 的数据，计算响应率百分比
-  const todayProcessed = processRateData(todayData.value)
-    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
+  // 使用后端返回的聚合数据，过滤掉当前分钟的数据
+  const filteredData = aggregatedData.value.rateData
+    .filter(item => item.timestamp <= oneMinuteAgo)
+    .sort((a, b) => a.timestamp - b.timestamp);
 
-  // 获取所有唯一的时间戳，用于生成横坐标
-  const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
-
-  // 获取对应的响应率百分比值
-  const todayRates = todayProcessed
-    .sort((a, b) => a.timestamp - b.timestamp)
-    .map(item => item.rate);
-
-  // 生成横坐标标签（时间字符串）
-  const timeLabels = sortedTimestamps.map(ts => {
-    const dateTime = new Date(ts * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const seconds = String(dateTime.getSeconds()).padStart(2, '0');
-    return `${hours}:${minutes}:${seconds}`;
-  });
+  // 生成横坐标标签和时间序列
+  const timeLabels = filteredData.map(item => formatTimestamp(item.timestamp));
+  const todayRates = filteredData.map(item => item.rate);
 
   return {
     tooltip: {
@@ -712,11 +629,6 @@ const responseChartOption = computed<EChartsOption>(() => {
         return '';
       },
     },
-    legend: {
-      data: ['响应率'],
-      top: 8,
-      right: 'center',
-    },
     grid: {
       left: 48,
       right: 48,
@@ -724,12 +636,6 @@ const responseChartOption = computed<EChartsOption>(() => {
       bottom: 80, // 为底部 dataZoom 留出空间
     },
     dataZoom: [
-      {
-        type: 'inside', // 内置型数据区域缩放组件
-        start: 0,
-        end: 100,
-        minValueSpan: 10, // 最小显示10个数据点
-      },
       {
         type: 'slider', // 滑动条型数据区域缩放组件
         show: true,
@@ -812,25 +718,14 @@ const latencyChartOption = computed<EChartsOption>(() => {
   const currentTimestamp = Math.floor(Date.now() / 1000);
   const oneMinuteAgo = currentTimestamp - 60;
   
-  // 处理数据：按分钟聚合，计算平均耗时
-  const todayProcessed = processLatencyData(todayData.value)
-    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
+  // 使用后端返回的聚合数据，过滤掉当前分钟的数据
+  const filteredData = aggregatedData.value.latencyData
+    .filter(item => item.timestamp <= oneMinuteAgo)
+    .sort((a, b) => a.timestamp - b.timestamp);
 
-  // 获取所有唯一的时间戳，用于生成横坐标
-  const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
-
-  // 获取对应的平均耗时值
-  const todayLatencies = todayProcessed
-    .sort((a, b) => a.timestamp - b.timestamp)
-    .map(item => item.latency);
-
-  // 生成横坐标标签（时间字符串）
-  const timeLabels = sortedTimestamps.map(ts => {
-    const dateTime = new Date(ts * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    return `${hours}:${minutes}`;
-  });
+  // 生成横坐标标签和时间序列
+  const timeLabels = filteredData.map(item => formatMinuteTimestamp(item.timestamp));
+  const todayLatencies = filteredData.map(item => item.latency);
 
   return {
     tooltip: {
@@ -849,11 +744,6 @@ const latencyChartOption = computed<EChartsOption>(() => {
         return '';
       },
     },
-    legend: {
-      data: ['平均耗时'],
-      top: 8,
-      right: 'center',
-    },
     grid: {
       left: 48,
       right: 48,
@@ -861,12 +751,6 @@ const latencyChartOption = computed<EChartsOption>(() => {
       bottom: 80, // 为底部 dataZoom 留出空间
     },
     dataZoom: [
-      {
-        type: 'inside', // 内置型数据区域缩放组件
-        start: 0,
-        end: 100,
-        minValueSpan: 10, // 最小显示10个数据点
-      },
       {
         type: 'slider', // 滑动条型数据区域缩放组件
         show: true,
@@ -947,25 +831,14 @@ const priceChartOption = computed<EChartsOption>(() => {
   const currentTimestamp = Math.floor(Date.now() / 1000);
   const oneMinuteAgo = currentTimestamp - 60;
   
-  // 处理数据：按分钟聚合，计算平均出价
-  const todayProcessed = processPriceData(todayData.value)
-    .filter(item => item.timestamp <= oneMinuteAgo); // 只显示到当前时间的前一分钟
+  // 使用后端返回的聚合数据，过滤掉当前分钟的数据
+  const filteredData = aggregatedData.value.priceData
+    .filter(item => item.timestamp <= oneMinuteAgo)
+    .sort((a, b) => a.timestamp - b.timestamp);
 
-  // 获取所有唯一的时间戳，用于生成横坐标
-  const sortedTimestamps = todayProcessed.map(item => item.timestamp).sort((a, b) => a - b);
-
-  // 获取对应的平均出价值
-  const todayPrices = todayProcessed
-    .sort((a, b) => a.timestamp - b.timestamp)
-    .map(item => item.price);
-
-  // 生成横坐标标签（时间字符串）
-  const timeLabels = sortedTimestamps.map(ts => {
-    const dateTime = new Date(ts * 1000);
-    const hours = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    return `${hours}:${minutes}`;
-  });
+  // 生成横坐标标签和时间序列
+  const timeLabels = filteredData.map(item => formatMinuteTimestamp(item.timestamp));
+  const todayPrices = filteredData.map(item => item.price);
 
   return {
     tooltip: {
@@ -984,11 +857,6 @@ const priceChartOption = computed<EChartsOption>(() => {
         return '';
       },
     },
-    legend: {
-      data: ['平均出价'],
-      top: 8,
-      right: 'center',
-    },
     grid: {
       left: 48,
       right: 48,
@@ -996,12 +864,6 @@ const priceChartOption = computed<EChartsOption>(() => {
       bottom: 80, // 为底部 dataZoom 留出空间
     },
     dataZoom: [
-      {
-        type: 'inside', // 内置型数据区域缩放组件
-        start: 0,
-        end: 100,
-        minValueSpan: 10, // 最小显示10个数据点
-      },
       {
         type: 'slider', // 滑动条型数据区域缩放组件
         show: true,
