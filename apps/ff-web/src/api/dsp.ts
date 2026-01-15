@@ -10,7 +10,8 @@ export interface DspListItem {
   access_status: number; // 0-接入中 1-测试中 2-已上线 3-已下线
   updated_time: string;
   request_url?: string;
-  media_id?: string;
+  cid?: string; // 系统自动生成的媒体ID
+  m_cid?: string; // DSP给到的媒体ID
   auth_params?: string;
   qps_limit?: number;
   timeout_threshold?: number;
@@ -46,7 +47,7 @@ export interface CreateDspRequest {
   dsp_name: string;
   company_name: string;
   request_url: string;
-  media_id?: string | null; // 媒体ID（非必填）
+  m_cid?: string | null; // 媒体ID（非必填）
   auth_params?: string | null; // 鉴权参数（非必填）
   qps_limit?: number | null; // QPS限额，非必填
   timeout_threshold?: number | null; // 超时阈值（ms），非必填
@@ -67,7 +68,7 @@ export interface UpdateDspRequest {
   dsp_name?: string;
   company_name?: string;
   request_url?: string;
-  media_id?: string | null;
+  m_cid?: string | null;
   auth_params?: string | null;
   qps_limit?: number | null;
   timeout_threshold?: number | null;

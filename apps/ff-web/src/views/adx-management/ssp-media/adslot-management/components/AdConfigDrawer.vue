@@ -16,7 +16,7 @@
         <!-- 广告位ID（只读） -->
         <el-form-item label="广告位ID">
           <el-input
-            :value="adSlotData?.ad_slot_id"
+            :value="adSlotData?.imp_id"
             disabled
           />
         </el-form-item>
@@ -279,34 +279,39 @@ const qpsLimitError = ref('');
 // 剩余QPS数量
 const remainingQps = ref<number | null>(null);
 
-// 处理后的DSP列表和DSP广告位列表（过滤条件：ad_config_status为1且ad_slot_type与当前SSP广告位类型一致）
+// 处理后的DSP列表和DSP广告位列表（过滤条件：ad_config_status为1且ad_slot_type与当前SSP广告位类型一致且os匹配）
 const filteredDspAdslotList = computed(() => {
+  console.log('props.dspAdslotList',props.dspAdslotList);
+  console.log('props.adSlotData?.ad_slot_type',props.adSlotData?.ad_slot_type);
   if (!props.adSlotData?.ad_slot_type) return [];
   
   return props.dspAdslotList.filter(
     slot => slot.ad_config_status === 1 && 
-            slot.ad_slot_type === props.adSlotData?.ad_slot_type
+            slot.ad_slot_type === props.adSlotData?.ad_slot_type &&
+            slot.os === props.adSlotData?.os
   );
 });
 
 // 处理后的DSP列表（只包含有符合条件的广告位的DSP）
 const filteredDspList = computed(() => {
-  const dspIds = new Set(filteredDspAdslotList.value.map(slot => slot.dsp_id));
-  return props.dspList.filter(dsp => dspIds.has(dsp.id));
+  const dspCids = new Set(filteredDspAdslotList.value.map(slot => slot.cid));
+  return props.dspList.filter(dsp => dsp.cid && dspCids.has(dsp.cid));
 });
 
 // 级联选择器的数据格式（基础版本，不包含禁用逻辑）
 const baseCascaderOptions = computed(() => {
+  console.log(filteredDspList.value);
+  console.log(filteredDspAdslotList.value);
   return filteredDspList.value.map(dsp => {
     const children = filteredDspAdslotList.value
-      .filter(slot => slot.dsp_id === dsp.id)
+      .filter(slot => slot.cid === dsp.cid)
       .map(slot => ({
-        value: slot.id,
+        value: slot.ad_id,
         label: slot.ad_slot_name,
       }));
     
     return {
-      value: dsp.id,
+      value: dsp.cid || '',
       label: dsp.dsp_name,
       children: children.length > 0 ? children : undefined,
     };
@@ -315,18 +320,18 @@ const baseCascaderOptions = computed(() => {
 
 // 获取指定索引位置的级联选择器选项（排除已选中的广告位）
 const getCascaderOptionsForIndex = (currentIndex: number) => {
-  // 获取除当前项外，其他已选中的广告位组合（dsp_id + ad_slot_id）
+  // 获取除当前项外，其他已选中的广告位组合（cid + ad_id）
   const selectedAdSlotPairs = new Set<string>();
   formData.dsp_target_configs.forEach((config, index) => {
     if (index !== currentIndex && config.cascader_value && config.cascader_value.length === 2) {
-      const dspId = config.cascader_value[0];
-      const adSlotId = config.cascader_value[1];
-      if (dspId && adSlotId) {
-        selectedAdSlotPairs.add(`${dspId}-${adSlotId}`);
+      const cid = config.cascader_value[0];
+      const adId = config.cascader_value[1];
+      if (cid && adId) {
+        selectedAdSlotPairs.add(`${cid}-${adId}`);
       }
     }
   });
-
+  console.log('baseCascaderOptions',baseCascaderOptions);
   // 构建选项列表
   return baseCascaderOptions.value.map(option => {
     // 获取该DSP下的所有广告位
@@ -351,12 +356,18 @@ const getCascaderOptionsForIndex = (currentIndex: number) => {
         disabled: isAdSlotDisabled,
       };
     });
-
-    return {
+    const data = {
       ...option,
       disabled: isDspDisabled,
       children: children,
-    };
+    }
+    console.log(data);
+    return data;
+    // return {
+    //   ...option,
+    //   disabled: isDspDisabled,
+    //   children: children,
+    // };
   });
 };
 
@@ -384,14 +395,14 @@ const pickerOptions = {
 
 // 扩展 DspTargetConfig 类型，添加级联选择器的值
 interface ExtendedDspTargetConfig extends DspTargetConfig {
-  cascader_value?: [number, number]; // [dsp_id, ad_slot_id]
+  cascader_value?: [string, string]; // [cid, ad_id]
 }
 
-// 获取已选择的DSP广告位组合（用于去重，基于 dsp_id + ad_slot_id）
+// 获取已选择的DSP广告位组合（用于去重，基于 cid + ad_id）
 const getSelectedDspAdSlotPairs = () => {
   return formData.dsp_target_configs
-    .filter(config => config.dsp_id && config.ad_slot_id)
-    .map(config => `${config.dsp_id}-${config.ad_slot_id}`);
+    .filter(config => config.cid && config.ad_id)
+    .map(config => `${config.cid}-${config.ad_id}`);
 };
 
 // 级联选择器变化时的处理
@@ -399,14 +410,14 @@ const handleCascaderChange = (index: number, value: any) => {
   const config = formData.dsp_target_configs[index] as ExtendedDspTargetConfig;
   
   if (value && Array.isArray(value) && value.length === 2) {
-    const dspId = Number(value[0]);
-    const adSlotId = Number(value[1]);
-    config.dsp_id = dspId;
-    config.ad_slot_id = adSlotId;
-    config.cascader_value = [dspId, adSlotId];
+    const cid = String(value[0]);
+    const adId = String(value[1]);
+    config.cid = cid;
+    config.ad_id = adId;
+    config.cascader_value = [cid, adId];
   } else {
-    config.dsp_id = undefined;
-    config.ad_slot_id = undefined;
+    config.cid = undefined;
+    config.ad_id = undefined;
     config.cascader_value = undefined;
   }
   
@@ -507,7 +518,7 @@ const handleStartTimeChange = () => {
   });
 };
 
-// 验证DSP配置（检查重复选择，基于 dsp_id + ad_slot_id 组合）
+// 验证DSP配置（检查重复选择，基于 cid + ad_id 组合）
 const validateDspConfigs = () => {
   const selected = getSelectedDspAdSlotPairs();
   const duplicates = selected.filter((item, index) => selected.indexOf(item) !== index);
@@ -523,8 +534,8 @@ const addDspConfig = () => {
     return;
   }
   formData.dsp_target_configs.push({
-    dsp_id: undefined,
-    ad_slot_id: undefined,
+    cid: undefined,
+    ad_id: undefined,
     traffic_ratio: undefined,
     package_names: '',
     exclude_package_names: '',
@@ -606,12 +617,32 @@ const loadAdSlotDetail = async () => {
     const detail = await getAdSlotById(props.adSlotData.id);
     
     // 处理 dsp_target_configs，为每个配置项构建级联选择器的值
+    // 需要根据 cid 和 ad_id 在 dspAdslotList 中查找对应的级联选择器值
     const processedConfigs: ExtendedDspTargetConfig[] = (detail.dsp_target_configs || []).map(config => {
+      // 确保保留原始的 cid 和 ad_id
+      const cid = config.cid || '';
+      const adId = config.ad_id || '';
+      
+      // 根据 cid 和 ad_id 查找对应的广告位，构建级联选择器的值
+      let cascaderValue: [string, string] | undefined = undefined;
+      if (cid && adId) {
+        // 在 dspAdslotList 中查找匹配的广告位
+        const matchedSlot = props.dspAdslotList.find(
+          slot => slot.cid === cid && slot.ad_id === adId
+        );
+        if (matchedSlot) {
+          cascaderValue = [cid, adId];
+        } else {
+          // 即使没有匹配到，也设置级联选择器的值，以便回显
+          cascaderValue = [cid, adId];
+        }
+      }
+      
       const extendedConfig: ExtendedDspTargetConfig = {
         ...config,
-        cascader_value: config.dsp_id && config.ad_slot_id 
-          ? [config.dsp_id, config.ad_slot_id] 
-          : undefined,
+        cid: cid,
+        ad_id: adId,
+        cascader_value: cascaderValue,
       };
       return extendedConfig;
     });
@@ -629,8 +660,8 @@ const loadAdSlotDetail = async () => {
     // 如果定向请求但没有配置，添加一个默认配置
     if (formData.request_dsp_type === 1 && formData.dsp_target_configs.length === 0) {
       formData.dsp_target_configs.push({
-        dsp_id: undefined,
-        ad_slot_id: undefined,
+        cid: undefined,
+        ad_id: undefined,
         traffic_ratio: undefined,
         package_names: '',
         exclude_package_names: '',
@@ -691,7 +722,7 @@ const handleSubmit = async () => {
       ElMessage.error('最多支持配置5个定向DSP广告位');
       return;
     }
-    // 检查重复选择（基于 dsp_id + ad_slot_id 组合）
+    // 检查重复选择（基于 cid + ad_id 组合）
     const selected = getSelectedDspAdSlotPairs();
     const unique = new Set(selected);
     if (selected.length !== unique.size) {
@@ -758,8 +789,8 @@ const handleSubmit = async () => {
 
       if (formData.request_dsp_type === 1) {
         submitData.dsp_target_configs = formData.dsp_target_configs.map(config => ({
-          dsp_id: config.dsp_id,
-          ad_slot_id: config.ad_slot_id,
+          cid: config.cid,
+          ad_id: config.ad_id,
           traffic_ratio: config.traffic_ratio,
           package_names: config.package_names || '',
           exclude_package_names: config.exclude_package_names || '',
@@ -789,8 +820,8 @@ watch(() => formData.request_dsp_type, (newValue) => {
     // 如果切换到定向请求且没有配置项，添加一个默认配置项
     if (formData.dsp_target_configs.length === 0) {
       formData.dsp_target_configs.push({
-        dsp_id: undefined,
-        ad_slot_id: undefined,
+        cid: undefined,
+        ad_id: undefined,
         traffic_ratio: undefined,
         package_names: '',
         exclude_package_names: '',

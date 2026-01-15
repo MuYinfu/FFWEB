@@ -41,9 +41,9 @@
         />
       </el-form-item>
 
-      <el-form-item label="媒体ID" prop="media_id" :required="!isEditMode">
+      <el-form-item label="媒体ID" prop="m_cid" :required="!isEditMode">
         <el-input
-          v-model="formData.media_id"
+          v-model="formData.m_cid"
           placeholder="请输入DSP给到的媒体ID"
           :maxlength="10"
           clearable
@@ -196,7 +196,7 @@ interface FormDataType {
   dsp_name: string;
   company_name: string;
   request_url: string;
-  media_id?: string | null;
+  m_cid?: string | null;
   auth_params?: string | null;
   qps_limit?: string | number | null;
   timeout_threshold?: string | number | null;
@@ -210,7 +210,7 @@ const formData = reactive<FormDataType>({
   dsp_name: '',
   company_name: '',
   request_url: '',
-  media_id: null,
+  m_cid: null,
   auth_params: null,
   qps_limit: null,
   timeout_threshold: null,
@@ -328,7 +328,7 @@ const validateRequestURL = (_rule: any, value: any, callback: any) => {
 };
 
 // 自定义验证器：媒体ID（新建时必填）
-const validateMediaId = (_rule: any, value: any, callback: any) => {
+const validateCid = (_rule: any, value: any, callback: any) => {
   // 新建时必填，编辑时可选
   if (!isEditMode.value) {
     if (!value || (typeof value === 'string' && value.trim() === '')) {
@@ -459,8 +459,8 @@ const rules: FormRules = {
     { validator: validateRequestURL, trigger: 'blur' },
     { validator: validateRequestURLExists as any, trigger: 'blur' },
   ],
-  media_id: [
-    { validator: validateMediaId, trigger: 'blur' },
+  m_cid: [
+    { validator: validateCid, trigger: 'blur' },
     { max: 10, message: '最多10个字符', trigger: 'blur' },
   ],
   auth_params: [
@@ -502,7 +502,7 @@ const resetForm = () => {
       dsp_name: props.editData.dsp_name || '',
       company_name: props.editData.company_name || '',
       request_url: props.editData.request_url || '',
-      media_id: props.editData.media_id ?? null,
+      m_cid: props.editData.m_cid ?? null,
       auth_params: props.editData.auth_params ?? null,
       qps_limit: props.editData.qps_limit ?? null,
       timeout_threshold: props.editData.timeout_threshold ?? null,
@@ -527,7 +527,7 @@ const clearForm = () => {
     dsp_name: '',
     company_name: '',
     request_url: '',
-    media_id: null,
+    m_cid: null,
     auth_params: null,
     qps_limit: null,
     timeout_threshold: null,
@@ -744,11 +744,11 @@ const handleSubmit = async () => {
         };
 
         // 可选字段：如果为空则显式传递 null
-        // media_id
-        if (formData.media_id !== undefined && formData.media_id !== '' && formData.media_id !== null) {
-          submitData.media_id = formData.media_id;
+        // m_cid
+        if (formData.m_cid !== undefined && formData.m_cid !== '' && formData.m_cid !== null) {
+          submitData.m_cid = formData.m_cid;
         } else {
-          submitData.media_id = null;
+          submitData.m_cid = null;
         }
         // auth_params
         if (formData.auth_params !== undefined && formData.auth_params !== '' && formData.auth_params !== null) {

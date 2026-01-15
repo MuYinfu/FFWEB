@@ -29,7 +29,7 @@
         </el-form-item>
         <el-form-item label="广告位ID：" class="filter-form-item">
           <el-input
-            v-model="searchForm.ad_slot_id"
+            v-model="searchForm.imp_id"
             placeholder="请输入广告位ID"
             class="filter-input"
             clearable
@@ -96,7 +96,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="ssp_name" label="SSP" min-width="120" align="center" />
-        <el-table-column prop="ad_slot_id" label="广告位ID" min-width="150" align="center" />
+        <el-table-column prop="imp_id" label="广告位ID" min-width="150" align="center" />
         <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
         <el-table-column prop="os" label="OS" min-width="100" align="center" />
         <el-table-column label="状态" min-width="120" align="center">
@@ -197,7 +197,7 @@ const searchForm = reactive<GetAdSlotListRequest>({
   ad_slot_type: undefined,
   ad_slot_name: undefined,
   ssp_name: undefined,
-  ad_slot_id: undefined,
+  imp_id: undefined,
   os: undefined,
   status: undefined,
 });
@@ -246,8 +246,8 @@ const fetchAdSlotList = async () => {
     if (searchForm.ssp_name) {
       params.ssp_name = searchForm.ssp_name;
     }
-    if (searchForm.ad_slot_id) {
-      params.ad_slot_id = searchForm.ad_slot_id;
+    if (searchForm.imp_id) {
+      params.imp_id = searchForm.imp_id;
     }
     if (searchForm.os) {
       params.os = searchForm.os;
@@ -279,7 +279,7 @@ const handleReset = () => {
     ad_slot_type: undefined,
     ad_slot_name: undefined,
     ssp_name: undefined,
-    ad_slot_id: undefined,
+    imp_id: undefined,
     os: undefined,
     status: undefined,
   });

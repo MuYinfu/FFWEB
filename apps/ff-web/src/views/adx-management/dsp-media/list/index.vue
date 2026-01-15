@@ -50,7 +50,8 @@
       >
         <el-table-column prop="dsp_name" label="DSP名称" min-width="120" align="center" />
         <el-table-column prop="company_name" label="公司名称" min-width="150" align="center" />
-        <el-table-column prop="dsp_id" label="DSP_ID" min-width="150" align="center" />
+        <el-table-column prop="m_cid" label="媒体ID" min-width="120" align="center" />
+        <el-table-column prop="cid" label="DSP_ID" min-width="150" align="center" />
         <el-table-column prop="dsp_key" label="DSP_KEY" min-width="150" align="center" />
         <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
         <el-table-column label="接入状态" min-width="320" align="center">

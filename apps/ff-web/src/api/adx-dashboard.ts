@@ -10,6 +10,12 @@ import type {
   AdidListResponse,
   AdTitleDataListParams,
   AdTitleDataListResponse,
+  MonitorAggregatedDataParams,
+  MonitorAggregatedDataResponse,
+  AdTitleDataAggregatedByMidHourParams,
+  AdTitleDataAggregatedByMidHourResponse,
+  AdTitleDataAggregatedByMidHourImpIdParams,
+  AdTitleDataAggregatedByMidHourImpIdResponse,
 } from '@/types/adx-dashboard';
 
 // 广告看板：小时级别数据（与mock结构一致）
@@ -45,4 +51,19 @@ export function getAdidList(cid: string) {
 // 获取请求详情列表
 export function getAdTitleDataList(params: AdTitleDataListParams) {
   return http.get<AdTitleDataListResponse>('/ad/v1/ad_title_data/list', { params });
+}
+
+// 获取监控聚合数据
+export function getMonitorAggregatedData(params: MonitorAggregatedDataParams) {
+  return http.get<MonitorAggregatedDataResponse>('/ad/v1/monitor/aggregated', { params });
+}
+
+// 获取按 mid + 小时维度聚合的数据（主表格）
+export function getAdTitleDataAggregatedByMidHour(params: AdTitleDataAggregatedByMidHourParams) {
+  return http.get<AdTitleDataAggregatedByMidHourResponse>('/ad/v1/ad_title_data/aggregated_by_mid_hour', { params });
+}
+
+// 获取按 mid + 小时 + imp_id 维度聚合的数据（子表格）
+export function getAdTitleDataAggregatedByMidHourImpId(params: AdTitleDataAggregatedByMidHourImpIdParams) {
+  return http.get<AdTitleDataAggregatedByMidHourImpIdResponse>('/ad/v1/ad_title_data/aggregated_by_mid_hour_imp_id', { params });
 }

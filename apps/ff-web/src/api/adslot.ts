@@ -39,7 +39,7 @@ export interface AdSlotListItem {
   ad_slot_name: string; // 广告位名称
   ssp_name: string; // SSP名称
   ssp_id?: number; // SSP ID
-  ad_slot_id: string; // 广告位ID
+  imp_id: string; // 广告位ID
   os: string; // OS：android、iOS
   status: number; // 状态：0-关闭，1-启用
   updated_time: string; // 修改时间
@@ -71,7 +71,7 @@ export interface GetAdSlotListRequest {
   ad_slot_type?: string; // 广告位类型
   ad_slot_name?: string; // 广告位名称
   ssp_name?: string; // SSP名称
-  ad_slot_id?: string; // 广告位ID
+  imp_id?: string; // 广告位ID
   os?: string; // OS类型
   status?: number; // 状态：0-关闭，1-启用
 }
@@ -86,8 +86,8 @@ export interface GetAdSlotListResponse {
 
 // DSP定向配置项
 export interface DspTargetConfig {
-  dsp_id?: number; // DSP ID
-  ad_slot_id?: number; // DSP广告位ID
+  cid?: string; // DSP CID（系统自动生成的媒体ID）
+  ad_id?: string; // DSP广告位ID（运营输入的ad_id，不是数据库的id）
   traffic_ratio?: number; // 流量占比（1-100）
   package_names?: string; // 媒体包名定向，英文逗号分隔
   exclude_package_names?: string; // 媒体包名排除，英文逗号分隔
@@ -134,7 +134,7 @@ export interface CreateAdSlotRequest {
 // 创建广告位响应
 export interface CreateAdSlotResponse {
   id: number;
-  ad_slot_id: string; // 系统自动生成的广告位ID
+  imp_id: string; // 系统自动生成的广告位ID
 }
 
 // 更新广告位请求参数
@@ -227,6 +227,7 @@ export function getAdSlotById(id: number): Promise<AdSlotListItem> {
 export interface DspListItem {
   id: number;
   dsp_name: string;
+  cid?: string; // DSP CID（系统自动生成的媒体ID）
   ad_slots?: DspAdSlotItem[]; // DSP对应的广告位列表
 }
 
@@ -285,10 +286,17 @@ export function checkQpsLimit(
  */
 export function checkAdSlotNameExists(
   adSlotName: string,
+  adSlotType: string,
+  os: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
   return http.get<{ exists: boolean }>('/ad/v1/ssp/adslot/check-name', {
-    params: { ad_slot_name: adSlotName, exclude_id: excludeId },
+    params: { 
+      ad_slot_name: adSlotName, 
+      ad_slot_type: adSlotType,
+      os: os,
+      exclude_id: excludeId 
+    },
   });
 }
 

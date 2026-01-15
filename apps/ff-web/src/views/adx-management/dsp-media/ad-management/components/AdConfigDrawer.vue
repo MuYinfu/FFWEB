@@ -16,7 +16,7 @@
         <!-- 广告位ID（只读） -->
         <el-form-item label="广告位ID">
           <el-input
-            :value="adSlotData?.ad_slot_id"
+            :value="adSlotData?.ad_id"
             disabled
           />
         </el-form-item>
@@ -350,7 +350,7 @@ const handleQpsLimitBlur = async () => {
 
   try {
     const result = await checkQpsLimit({
-      dsp_id: adSlotData.value.dsp_id,
+      cid: adSlotData.value.cid,
       qps_limit: qpsLimitInt,
       exclude_adslot_id: props.adslotId,
     });
