@@ -777,22 +777,28 @@ const loadManageData = async () => {
   try {
     const detail = await getAdSlotById(props.adSlotData.id);
     
-    // 填充表单数据
+    // 先设置基础字段（但不设置 material_config）
     formData.ad_slot_type = detail.ad_slot_type;
     formData.ssp_id = detail.ssp_id;
     formData.os = detail.os;
     formData.ad_slot_name = detail.ad_slot_name;
-    // 传入 ad_slot_type 以便正确处理自定义尺寸的回显
-    formData.material_config = convertFlatToMaterialConfig(detail, detail.ad_slot_type);
     
     // 填充扣费相关字段
     formData.deduction_ratio = detail.deduction_ratio;
     formData.deduction_time = detail.deduction_time || '';
     formData.interaction_types = detail.interaction_types || [];
     
-    nextTick(() => {
-      formRef.value?.clearValidate();
-    });
+    // 等待 SspMaterialConfigForm 组件创建完成后再设置 material_config
+    // 这样可以确保组件已经初始化，能够正确接收和处理 material_config 数据
+    await nextTick();
+    
+    // 传入 ad_slot_type 以便正确处理自定义尺寸的回显
+    formData.material_config = convertFlatToMaterialConfig(detail, detail.ad_slot_type);
+    
+    // 再次等待，确保 material_config 已经更新到组件内部
+    await nextTick();
+    
+    formRef.value?.clearValidate();
   } catch (error: any) {
     console.error('加载广告位详情失败:', error);
     ElMessage.error(error?.message || '加载广告位详情失败');

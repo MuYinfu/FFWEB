@@ -1068,7 +1068,7 @@ async function fetchData() {
     
     if (response) {
       // 转换聚合数据为表格行数据
-      tableData.value = response.list.map((item) => {
+      let mappedData = response.list.map((item) => {
         // 将小时转换为 HH:00:00 格式（用于显示）
         const hourStr = String(item.hour).padStart(2, '0');
         const createdTimeStr = `${hourStr}:00:00`;
@@ -1089,7 +1089,21 @@ async function fetchData() {
         };
       });
       
-      total.value = response.total;
+      // 如果选择了时间范围，根据小时进行过滤（左闭右开区间）
+      if (filterForm.value.timeStart && filterForm.value.timeEnd) {
+        const startHour = parseInt(filterForm.value.timeStart, 10);
+        const endHour = parseInt(filterForm.value.timeEnd, 10);
+        
+        // 过滤数据：只保留 hour >= startHour 且 hour < endHour 的数据
+        mappedData = mappedData.filter((item) => {
+          return item.hour >= startHour && item.hour < endHour;
+        });
+      }
+      
+      tableData.value = mappedData;
+      
+      // 更新总数（使用过滤后的数据长度）
+      total.value = mappedData.length;
     } else {
       // 如果没有数据，也要清除展开状态
       tableData.value = [];
