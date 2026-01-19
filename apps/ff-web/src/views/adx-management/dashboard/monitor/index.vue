@@ -688,14 +688,14 @@ const responseChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: 'value',
-      name: '响应率(%)',
+      name: '填充率(%)',
       axisLabel: {
         formatter: '{value}%',
       },
     },
     series: [
       {
-        name: '响应率',
+        name: '填充率',
         type: 'line',
         data: todayRates,
         smooth: false, // 折线图，不使用平滑曲线

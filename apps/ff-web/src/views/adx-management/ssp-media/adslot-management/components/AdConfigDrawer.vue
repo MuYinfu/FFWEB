@@ -331,7 +331,6 @@ const getCascaderOptionsForIndex = (currentIndex: number) => {
       }
     }
   });
-  console.log('baseCascaderOptions',baseCascaderOptions);
   // 构建选项列表
   return baseCascaderOptions.value.map(option => {
     // 获取该DSP下的所有广告位
@@ -350,24 +349,18 @@ const getCascaderOptionsForIndex = (currentIndex: number) => {
     const children = allAdSlots.map(child => {
       const pairKey = `${option.value}-${child.value}`;
       const isAdSlotDisabled = selectedAdSlotPairs.has(pairKey);
-      
+      // 展示的子label 为label 和 value 的拼接
       return {
         ...child,
+        label: `${child.label} (${child.value})`,
         disabled: isAdSlotDisabled,
       };
     });
-    const data = {
+    return {
       ...option,
       disabled: isDspDisabled,
       children: children,
-    }
-    console.log(data);
-    return data;
-    // return {
-    //   ...option,
-    //   disabled: isDspDisabled,
-    //   children: children,
-    // };
+    };
   });
 };
 

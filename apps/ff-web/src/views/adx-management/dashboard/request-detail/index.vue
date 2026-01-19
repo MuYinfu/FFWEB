@@ -169,6 +169,7 @@
                     prop="created_time"
                     label="时间"
                     min-width="100"
+                    :formatter="fmtTime"
                   />
                   <el-table-column
                     prop="imp_id"
@@ -372,6 +373,7 @@
             prop="created_time"
             label="时间"
             min-width="100"
+            :formatter="fmtTime"
           />
           <el-table-column
             prop="mid"
@@ -1068,7 +1070,7 @@ async function fetchData() {
     
     if (response) {
       // 转换聚合数据为表格行数据
-      tableData.value = response.list.map((item) => {
+      let mappedData = response.list.map((item) => {
         // 将小时转换为 HH:00:00 格式（用于显示）
         const hourStr = String(item.hour).padStart(2, '0');
         const createdTimeStr = `${hourStr}:00:00`;
@@ -1089,7 +1091,21 @@ async function fetchData() {
         };
       });
       
-      total.value = response.total;
+      // 如果选择了时间范围，根据小时进行过滤（左闭右开区间）
+      if (filterForm.value.timeStart && filterForm.value.timeEnd) {
+        const startHour = parseInt(filterForm.value.timeStart, 10);
+        const endHour = parseInt(filterForm.value.timeEnd, 10);
+        
+        // 过滤数据：只保留 hour >= startHour 且 hour < endHour 的数据
+        mappedData = mappedData.filter((item) => {
+          return item.hour >= startHour && item.hour < endHour;
+        });
+      }
+      
+      tableData.value = mappedData;
+      
+      // 更新总数（使用过滤后的数据长度）
+      total.value = mappedData.length;
     } else {
       // 如果没有数据，也要清除展开状态
       tableData.value = [];
@@ -1253,6 +1269,19 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
   // 平均出价单位是分，需要除以100转换为元
   const yuan = Number(cellValue) / 100;
   return `¥ ${yuan.toFixed(2)}`;
+}
+// 格式化时间字段：将 HH:mm:ss 格式转换为 X时 格式（去掉前导零）
+function fmtTime(_row: unknown, _col: unknown, cellValue: string | undefined) {
+  if (cellValue == null || cellValue === '') {
+    return '/';
+  }
+  // 从 "HH:mm:ss" 格式中提取小时数
+  const match = String(cellValue).match(/^(\d{2}):\d{2}:\d{2}$/);
+  if (match) {
+    const hour = parseInt(match[1], 10);
+    return `${hour}时`;
+  }
+  return cellValue;
 }
 </script>
 

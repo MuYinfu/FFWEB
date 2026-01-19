@@ -446,7 +446,7 @@ onMounted(() => {
 
 .pagination-section {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   padding: 0 $spacing-xl $spacing-xl $spacing-xl;
 }
 </style>

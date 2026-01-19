@@ -89,7 +89,7 @@
           <el-input
             v-model="formData.ad_id"
             placeholder="请输入DSP给到的广告位ID"
-            :maxlength="10"
+            :maxlength="20"
             show-word-limit
             clearable
             @blur="handleAdIdBlur"
@@ -519,7 +519,7 @@ const rules: FormRules = {
   os: [{ required: true, message: '请选择OS', trigger: 'change' }],
   ad_id: [
     { required: true, message: '请输入广告位ID', trigger: 'blur' },
-    { max: 10, message: '广告位ID最多10个字符', trigger: 'blur' },
+    { max: 20, message: '广告位ID最多20个字符', trigger: 'blur' },
     { validator: validateAdId as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
   ],
   ad_slot_name: [
