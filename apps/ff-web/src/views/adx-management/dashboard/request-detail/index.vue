@@ -704,7 +704,7 @@ const filterForm = ref({
 
 const loading = ref(false);
 const currentPage = ref(1);
-const pageSize = ref(10);
+const pageSize = ref(50);
 const timeError = ref<string>(''); // 时间选择错误提示
 const tableRef = ref(); // 表格实例引用（在模板中使用 ref="tableRef"）
 const expandRowKeys = ref<string[]>([]); // 展开的行 rowKey 数组
@@ -1104,8 +1104,8 @@ async function fetchData() {
       
       tableData.value = mappedData;
       
-      // 更新总数（使用过滤后的数据长度）
-      total.value = mappedData.length;
+      // 更新总数（使用 API 返回的总数）
+      total.value = response.total || 0;
     } else {
       // 如果没有数据，也要清除展开状态
       tableData.value = [];

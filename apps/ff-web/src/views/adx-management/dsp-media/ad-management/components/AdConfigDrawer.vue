@@ -180,6 +180,10 @@ const remainingQps = ref<number | null>(null);
 // 广告位详情数据
 const adSlotData = ref<DspAdslotDetail | null>(null);
 
+// 保存原始时间值（用于编辑时判断是否变化）
+const originalRequestStartTime = ref<string | undefined>(undefined);
+const originalRequestEndTime = ref<string | undefined>(undefined);
+
 // 表单数据
 const formData = reactive<{
   floor_price?: number;
@@ -210,6 +214,11 @@ const rules: FormRules = {
           callback();
           return;
         }
+        // 如果是编辑状态且时间值没有变化，不做拦截校验
+        if (originalRequestStartTime.value && value === originalRequestStartTime.value) {
+          callback();
+          return;
+        }
         const startTime = new Date(value);
         const now = new Date();
         if (startTime < now) {
@@ -226,6 +235,20 @@ const rules: FormRules = {
       validator: (_rule, value, callback) => {
         // 结束时间为可选，如果未填写则直接通过
         if (!value) {
+          callback();
+          return;
+        }
+        // 如果是编辑状态且时间值没有变化，不做拦截校验
+        if (originalRequestEndTime.value && value === originalRequestEndTime.value) {
+          // 仍然需要检查结束时间是否小于开始时间
+          if (formData.request_start_time) {
+            const startTime = new Date(formData.request_start_time);
+            const endTime = new Date(value);
+            if (endTime < startTime) {
+              callback(new Error('请求结束时间不能小于请求开始时间'));
+              return;
+            }
+          }
           callback();
           return;
         }
@@ -381,6 +404,9 @@ const loadAdSlotDetail = async () => {
   try {
     const detail = await getDspAdslotById(props.adslotId);
     adSlotData.value = detail;
+    // 保存原始时间值
+    originalRequestStartTime.value = detail.request_start_time;
+    originalRequestEndTime.value = detail.request_end_time || undefined;
     // 更新表单数据
     Object.assign(formData, {
       floor_price: detail.floor_price,
@@ -419,6 +445,8 @@ const clearForm = () => {
     qps_limit: undefined,
   });
   adSlotData.value = null;
+  originalRequestStartTime.value = undefined;
+  originalRequestEndTime.value = undefined;
   qpsLimitError.value = '';
   remainingQps.value = null;
   formRef.value?.resetFields();
@@ -441,7 +469,7 @@ const handleSubmit = async () => {
 
     // 如果有QPS限额错误，不允许提交
     if (qpsLimitError.value) {
-      ElMessage.error(qpsLimitError.value);
+      // ElMessage.error(qpsLimitError.value);
       return;
     }
 
