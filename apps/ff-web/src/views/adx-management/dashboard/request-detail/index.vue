@@ -169,6 +169,7 @@
                     prop="created_time"
                     label="时间"
                     min-width="100"
+                    :formatter="fmtTime"
                   />
                   <el-table-column
                     prop="imp_id"
@@ -372,6 +373,7 @@
             prop="created_time"
             label="时间"
             min-width="100"
+            :formatter="fmtTime"
           />
           <el-table-column
             prop="mid"
@@ -1267,6 +1269,19 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
   // 平均出价单位是分，需要除以100转换为元
   const yuan = Number(cellValue) / 100;
   return `¥ ${yuan.toFixed(2)}`;
+}
+// 格式化时间字段：将 HH:mm:ss 格式转换为 X时 格式（去掉前导零）
+function fmtTime(_row: unknown, _col: unknown, cellValue: string | undefined) {
+  if (cellValue == null || cellValue === '') {
+    return '/';
+  }
+  // 从 "HH:mm:ss" 格式中提取小时数
+  const match = String(cellValue).match(/^(\d{2}):\d{2}:\d{2}$/);
+  if (match) {
+    const hour = parseInt(match[1], 10);
+    return `${hour}时`;
+  }
+  return cellValue;
 }
 </script>
 
