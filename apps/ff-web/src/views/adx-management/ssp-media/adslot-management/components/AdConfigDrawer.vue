@@ -279,6 +279,10 @@ const qpsLimitError = ref('');
 // 剩余QPS数量
 const remainingQps = ref<number | null>(null);
 
+// 保存原始时间值（用于编辑时判断是否变化）
+const originalRequestStartTime = ref<string | undefined>(undefined);
+const originalRequestEndTime = ref<string | undefined>(undefined);
+
 // 处理后的DSP列表和DSP广告位列表（过滤条件：ad_config_status为1且ad_slot_type与当前SSP广告位类型一致且os匹配）
 const filteredDspAdslotList = computed(() => {
   console.log('props.dspAdslotList',props.dspAdslotList);
@@ -437,6 +441,11 @@ const rules: FormRules = {
           callback();
           return;
         }
+        // 如果是编辑状态且时间值没有变化，不做拦截校验
+        if (originalRequestStartTime.value && value === originalRequestStartTime.value) {
+          callback();
+          return;
+        }
         const startTime = new Date(value);
         const now = new Date();
         if (startTime < now) {
@@ -453,6 +462,20 @@ const rules: FormRules = {
       validator: (_rule, value, callback) => {
         // 结束时间为可选，如果未填写则直接通过
         if (!value) {
+          callback();
+          return;
+        }
+        // 如果是编辑状态且时间值没有变化，不做拦截校验
+        if (originalRequestEndTime.value && value === originalRequestEndTime.value) {
+          // 仍然需要检查结束时间是否小于开始时间
+          if (formData.request_start_time) {
+            const startTime = new Date(formData.request_start_time);
+            const endTime = new Date(value);
+            if (endTime < startTime) {
+              callback(new Error('接收请求结束时间不能小于接收请求开始时间'));
+              return;
+            }
+          }
           callback();
           return;
         }
@@ -609,6 +632,10 @@ const loadAdSlotDetail = async () => {
   try {
     const detail = await getAdSlotById(props.adSlotData.id);
     
+    // 保存原始时间值
+    originalRequestStartTime.value = detail.request_start_time;
+    originalRequestEndTime.value = detail.request_end_time;
+    
     // 处理 dsp_target_configs，为每个配置项构建级联选择器的值
     // 需要根据 cid 和 ad_id 在 dspAdslotList 中查找对应的级联选择器值
     const processedConfigs: ExtendedDspTargetConfig[] = (detail.dsp_target_configs || []).map(config => {
@@ -690,6 +717,8 @@ const clearForm = () => {
     request_end_time: undefined,
     qps_limit: undefined,
   });
+  originalRequestStartTime.value = undefined;
+  originalRequestEndTime.value = undefined;
   qpsLimitError.value = '';
   remainingQps.value = null;
   formRef.value?.resetFields();

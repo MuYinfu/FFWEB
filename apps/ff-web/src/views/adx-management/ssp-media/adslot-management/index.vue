@@ -208,7 +208,7 @@ const adSlotList = ref<AdSlotListItem[]>([]);
 // 分页信息
 const pagination = reactive({
   page: 1,
-  page_size: 10,
+  page_size: 50,
   total: 0,
 });
 
