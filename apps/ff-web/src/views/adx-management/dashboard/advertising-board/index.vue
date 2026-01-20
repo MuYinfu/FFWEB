@@ -28,7 +28,7 @@
         <div class="filter-item">
           <label class="filter-label">媒体:</label>
           <el-select
-            v-model="hourMid"
+            v-model="mid"
             placeholder="请选择媒体ID"
             class="filter-select"
             clearable
@@ -44,7 +44,7 @@
         <div class="filter-item">
           <label class="filter-label">媒体广告位:</label>
           <el-select
-            v-model="hourImpId"
+            v-model="imp_id"
             placeholder="请选择媒体广告位ID"
             class="filter-select"
             clearable
@@ -60,7 +60,7 @@
         <div class="filter-item">
           <label class="filter-label">广告主ID:</label>
           <el-select
-            v-model="hourCid"
+            v-model="cid"
             placeholder="请选择广告主ID"
             class="filter-select"
             clearable
@@ -76,7 +76,7 @@
         <div class="filter-item">
           <label class="filter-label">广告主广告位ID:</label>
           <el-select
-            v-model="hourAdId"
+            v-model="ad_id"
             placeholder="请选择广告主广告位ID"
             class="filter-select"
             clearable
@@ -227,7 +227,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import VChart from 'vue-echarts';
 import type { EChartsOption } from 'echarts';
 import { use } from 'echarts/core';
@@ -245,6 +245,7 @@ import {
   getImpList,
   getCidList,
   getMidList,
+  getAdidList,
 } from '@/api/adx-dashboard';
 use([
   LineChart,
@@ -257,10 +258,10 @@ use([
 
 const hourB = ref<'imp' | 'click'>('imp');
 const hourTimeRange = ref<[string, string] | null>(null);
-const hourCid = ref<string | null>(null);
-const hourAdId = ref<string | null>(null);
-const hourMid = ref<string | null>(null);
-const hourImpId = ref<string | null>(null);
+const cid = ref<string | null>(null);
+const ad_id = ref<string | null>(null);
+const mid = ref<string | null>(null);
+const imp_id = ref<string | null>(null);
 
 const dayB = ref<'imp' | 'click'>('imp');
 const dayTimeRange = ref<[string, string] | null>(null);
@@ -292,17 +293,9 @@ async function fetchMidOptions() {
     ElMessage.error(`获取广告主列表失败：${(e as Error).message}`);
   }
 }
-// imp 下拉选项：默认使用 mid=101 获取一次，不与 mid 联动
+// 媒体广告位选项：根据 mid 动态获取
 const impIdOptions = ref<Array<{ label: string; value: string }>>([]);
-async function fetchDefaultImpOptions() {
-  try {
-    const res = await getImpList('101');
-    const ids = res?.data ?? [];
-    impIdOptions.value = ids.map((id: string) => ({ label: id, value: id }));
-  } catch (e) {
-    ElMessage.error(`获取广告主广告位失败：${(e as Error).message}`);
-  }
-}
+// 广告主广告位选项：根据 cid 动态获取
 
 // 默认日期范围：昨天-今天（YYYY-MM-DD）
 function formatDate(date: Date) {
@@ -459,10 +452,10 @@ async function fetchHourData() {
     const json = await getAdxHour({
       start: startKey,
       end: endKey,
-      mid: hourMid.value ? String(hourMid.value) : '0',
-      imp_id: hourImpId.value ? String(hourImpId.value) : '0',
-      cid: hourCid.value ? String(hourCid.value) : '0',
-      ad_id: hourAdId.value ? String(hourAdId.value) : '',
+      mid: mid.value ? String(mid.value) : '0',
+      imp_id: imp_id.value ? String(imp_id.value) : '0',
+      cid: cid.value ? String(cid.value) : '0',
+      ad_id: ad_id.value ? String(ad_id.value) : '',
       b: hourB.value,
     });
     const days: ApiDay[] = json?.data ?? [];
@@ -608,10 +601,10 @@ function handleHourSearch() {
 function handleHourReset() {
   hourB.value = 'imp';
   hourTimeRange.value = null;
-  hourCid.value = null;
-  hourAdId.value = null;
-  hourMid.value = null;
-  hourImpId.value = null;
+  cid.value = null;
+  ad_id.value = null;
+  mid.value = null;
+  imp_id.value = null;
   seriesFromApi.value = [];
 }
 function handleDaySearch() {
@@ -628,12 +621,48 @@ function handleDayReset() {
   dayValues.value = [];
 }
 
+// 监听 mid 变化，获取对应的媒体广告位列表
+watch(() => mid.value, async (newMid) => {
+  imp_id.value = null;
+  impIdOptions.value = [];
+  if (newMid) {
+    try {
+      const response = await getImpList(newMid);
+      if (response?.data) {
+        impIdOptions.value = response.data.map((item) => ({
+          label: item,
+          value: item,
+        }));
+      }
+    } catch (error) {
+      console.error('获取媒体广告位列表失败:', error);
+    }
+  }
+});
+
+// 监听 cid 变化，获取对应的广告主广告位列表
+watch(() => cid.value, async (newCid) => {
+  ad_id.value = null;
+  adIdOptions.value = [];
+  if (newCid) {
+    try {
+      const response = await getAdidList(newCid);
+      if (response?.data) {
+        adIdOptions.value = response.data.map((item) => ({
+          label: item,
+          value: item,
+        }));
+      }
+    } catch (error) {
+      console.error('获取广告主广告位列表失败:', error);
+    }
+  }
+});
+
 // 进入页面自动发起首次请求（使用默认昨天-今天）
 onMounted(() => {
-  // 先加载 imp 下拉的默认选项（mid=101），再拉取图表数据
   fetchCidOptions();
   fetchMidOptions();
-  fetchDefaultImpOptions();
   fetchHourData();
   fetchDayData();
 });
