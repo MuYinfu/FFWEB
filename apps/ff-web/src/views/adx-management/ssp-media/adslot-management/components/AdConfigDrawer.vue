@@ -2,7 +2,7 @@
   <el-drawer
     v-model="visible"
     title="广告配置"
-    :size="700"
+    :size="840"
     @close="handleClose"
   >
     <el-scrollbar height="calc(100vh - 120px)">
@@ -67,6 +67,9 @@
                       placeholder="请选择DSP广告位"
                       style="width: 100%"
                       filterable
+                      placement="bottom-start"
+                      :fallback-placements="['top-start']"
+                      popper-class="ad-config-cascader-dropdown"
                       :props="{ expandTrigger: 'hover' }"
                       @change="(value: any) => handleCascaderChange(index, value)"
                     />
@@ -991,5 +994,18 @@ watch(() => formData.dsp_target_configs, () => {
   word-break: break-all;
   font-size: 12px;
   padding-top: 0px;
+}
+</style>
+
+<!-- 级联下拉为 teleported 到 body，需单独样式块固定左侧对齐 -->
+<style lang="scss">
+/* 固定级联选择器下拉左侧与触发框左对齐，避免二级选项长度变化时左右跳动 */
+.ad-config-cascader-dropdown {
+  .el-cascader-panel {
+    min-width: 180px;
+  }
+  .el-cascader-menu {
+    min-width: 180px;
+  }
 }
 </style>
