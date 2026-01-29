@@ -179,3 +179,37 @@ export interface AggregatedByMidHourImpIdItem {
 export interface AdTitleDataAggregatedByMidHourImpIdResponse {
   list: AggregatedByMidHourImpIdItem[];
 }
+
+// DSP 请求明细：按 cid + ad_id + 小时聚合的请求参数
+export interface DspRequestDataAggregatedByCidHourParams {
+  page?: number;
+  page_size?: number;
+  date?: number;
+  time_start?: number;
+  time_end?: number;
+  cid?: string | null;
+  adid?: string | null;
+}
+
+// DSP 请求明细：聚合项
+export interface DspRequestDataAggregatedByCidHourItem {
+  date: string;
+  date_int: number;
+  hour: number;
+  hour_timestamp: number;
+  cid: string;
+  ad_id: string;
+  dsp_request: number;
+  dsp_fill: number;
+  dsp_fill_rate: number;
+  avg_latency: number;
+  avg_price: number;
+}
+
+// DSP 请求明细：响应
+export interface DspRequestDataAggregatedByCidHourResponse {
+  list: DspRequestDataAggregatedByCidHourItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}

@@ -1,5 +1,12 @@
 <template>
   <div class="request-detail">
+    <div class="tab-header">
+      <el-tabs v-model="activeTab" @tab-change="handleTabChange">
+        <el-tab-pane label="SSP请求明细" name="ssp" />
+        <el-tab-pane label="DSP请求明细" name="dsp" />
+      </el-tabs>
+    </div>
+
     <div class="filter-area">
       <div class="filter-controls">
         <div class="filter-item">
@@ -49,70 +56,76 @@
             <div v-if="timeError" class="time-error-text">{{ timeError }}</div>
           </div>
         </div>
-        <div class="filter-item">
-          <label class="filter-label">媒体ID:</label>
-          <el-select
-            v-model="filterForm.mid"
-            placeholder="请选择媒体ID"
-            class="filter-select"
-            clearable
-          >
-            <el-option
-              v-for="m in mediaOptions"
-              :key="m.value"
-              :label="m.label"
-              :value="m.value"
-            />
-          </el-select>
-        </div>
-        <div class="filter-item">
-          <label class="filter-label">媒体广告位ID:</label>
-          <el-select
-            v-model="filterForm.imp_id"
-            placeholder="请选择媒体广告位ID"
-            class="filter-select"
-            clearable
-          >
-            <el-option
-              v-for="s in mediaSlotOptions"
-              :key="s.value"
-              :label="s.label"
-              :value="s.value"
-            />
-          </el-select>
-        </div>
-        <div class="filter-item">
-          <label class="filter-label">广告主ID:</label>
-          <el-select
-            v-model="filterForm.cid"
-            placeholder="请选择广告主ID"
-            class="filter-select"
-            clearable
-          >
-            <el-option
-              v-for="a in advertiserOptions"
-              :key="a.value"
-              :label="a.label"
-              :value="a.value"
-            />
-          </el-select>
-        </div>
-        <div class="filter-item">
-          <label class="filter-label">广告主广告位ID:</label>
-          <el-select
-            v-model="filterForm.adid"
-            placeholder="请选择广告主广告位ID"
-            class="filter-select"
-            clearable
-          >
-            <el-option
-              v-for="sa in advertiserSlotOptions"
-              :key="sa.value"
-              :label="sa.label"
-              :value="sa.value"
-            />
-          </el-select>
-        </div>
+        <!-- SSP 筛选：媒体ID、媒体广告位ID -->
+        <template v-if="activeTab === 'ssp'">
+          <div class="filter-item">
+            <label class="filter-label">媒体ID:</label>
+            <el-select
+              v-model="filterForm.mid"
+              placeholder="请选择媒体ID"
+              class="filter-select"
+              clearable
+            >
+              <el-option
+                v-for="m in mediaOptions"
+                :key="m.value"
+                :label="m.label"
+                :value="m.value"
+              />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <label class="filter-label">媒体广告位ID:</label>
+            <el-select
+              v-model="filterForm.imp_id"
+              placeholder="请选择媒体广告位ID"
+              class="filter-select"
+              clearable
+            >
+              <el-option
+                v-for="s in mediaSlotOptions"
+                :key="s.value"
+                :label="s.label"
+                :value="s.value"
+              />
+            </el-select>
+          </div>
+        </template>
+        <!-- DSP 筛选：广告主ID、广告主广告位ID -->
+        <template v-else>
+          <div class="filter-item">
+            <label class="filter-label">广告主ID:</label>
+            <el-select
+              v-model="filterForm.cid"
+              placeholder="请选择广告主ID"
+              class="filter-select"
+              clearable
+            >
+              <el-option
+                v-for="a in advertiserOptions"
+                :key="a.value"
+                :label="a.label"
+                :value="a.value"
+              />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <label class="filter-label">广告主广告位ID:</label>
+            <el-select
+              v-model="filterForm.adid"
+              placeholder="请选择广告主广告位ID"
+              class="filter-select"
+              clearable
+            >
+              <el-option
+                v-for="sa in advertiserSlotOptions"
+                :key="sa.value"
+                :label="sa.label"
+                :value="sa.value"
+              />
+            </el-select>
+          </div>
+        </template>
         <div class="filter-item">
           <label class="filter-label">OS:</label>
           <el-select
@@ -135,7 +148,7 @@
 
     <div class="content-area">
       <div class="table-section">
-        <div class="table-header">
+        <div v-if="activeTab === 'ssp'" class="table-header">
           <el-button
             type="primary"
             :icon="Setting"
@@ -145,7 +158,9 @@
             列设置
           </el-button>
         </div>
+        <!-- SSP 请求明细表格 -->
         <el-table
+          v-if="activeTab === 'ssp'"
           ref="tableRef"
           :data="displayData"
           class="request-table"
@@ -382,18 +397,6 @@
             :formatter="fmtId"
           />
           <el-table-column
-            prop="cid"
-            label="广告主ID"
-            min-width="100"
-            :formatter="fmtId"
-          />
-          <el-table-column
-            prop="adid"
-            label="广告主广告位ID"
-            min-width="120"
-            :formatter="fmtId"
-          />
-          <el-table-column
             v-if="visibleColumns.count"
             prop="count"
             label="请求量-SSP"
@@ -576,9 +579,74 @@
             :formatter="fmtCurrency"
           />
         </el-table>
+
+        <!-- DSP 请求明细表格 -->
+        <el-table
+          v-if="activeTab === 'dsp'"
+          :data="dspDisplayData"
+          class="request-table"
+          style="width: 100%"
+          v-loading="loading"
+          border
+        >
+          <el-table-column
+            prop="date_int"
+            label="日期"
+            min-width="120"
+            :formatter="fmtDate"
+          />
+          <el-table-column
+            prop="created_time"
+            label="时间"
+            min-width="100"
+            :formatter="fmtTime"
+          />
+          <el-table-column
+            prop="cid"
+            label="广告主ID"
+            min-width="100"
+            :formatter="fmtId"
+          />
+          <el-table-column
+            prop="ad_id"
+            label="广告主广告位ID"
+            min-width="120"
+            :formatter="fmtId"
+          />
+          <el-table-column
+            prop="dsp_request"
+            label="请求量DSP"
+            min-width="120"
+            :formatter="fmtInt"
+          />
+          <el-table-column
+            prop="dsp_fill"
+            label="填充量DSP"
+            min-width="120"
+            :formatter="fmtInt"
+          />
+          <el-table-column
+            prop="dsp_fill_rate"
+            label="填充率DSP"
+            min-width="120"
+            :formatter="fmtPct"
+          />
+          <el-table-column
+            prop="avg_latency"
+            label="平均延迟"
+            min-width="120"
+            :formatter="fmtLatency"
+          />
+          <el-table-column
+            prop="avg_price"
+            label="平均出价"
+            min-width="120"
+            :formatter="fmtPrice"
+          />
+        </el-table>
       </div>
       
-      <!-- 列设置对话框 -->
+      <!-- 列设置对话框（仅 SSP） -->
       <el-dialog
         v-model="showColumnDialog"
         title="列设置"
@@ -608,7 +676,7 @@
         <el-pagination
           v-model:current-page="currentPage"
           :page-size="pageSize"
-          :total="total"
+          :total="activeTab === 'ssp' ? total : dspTotal"
           layout="prev, pager, next, sizes"
           @size-change="handleSizeChange"
           @current-change="handleCurrentChange"
@@ -629,8 +697,12 @@ import {
   getAdidList,
   getAdTitleDataAggregatedByMidHour,
   getAdTitleDataAggregatedByMidHourImpId,
+  getDspRequestDataAggregatedByCidHour,
 } from '@/api/adx-dashboard';
-import type { AdTitleDataAggregatedByMidHourImpIdParams } from '@/types/adx-dashboard';
+import type {
+  AdTitleDataAggregatedByMidHourImpIdParams,
+  DspRequestDataAggregatedByCidHourItem,
+} from '@/types/adx-dashboard';
 
 interface RequestDetailRow {
   // 聚合数据字段（主表格：按 mid + 小时聚合）
@@ -674,6 +746,13 @@ interface RequestDetailRow {
 }
 
 const tableData = ref<RequestDetailRow[]>([]);
+const activeTab = ref<'ssp' | 'dsp'>('ssp');
+
+// DSP 请求明细数据
+interface DspRequestDetailRow extends DspRequestDataAggregatedByCidHourItem {
+  created_time?: string;
+}
+const dspTableData = ref<DspRequestDetailRow[]>([]);
 
 // 小时选项（0-24）
 const hourOptions = Array.from({ length: 25 }, (_, i) => ({
@@ -715,17 +794,15 @@ const mediaSlotOptions = ref<Array<{ label: string; value: string }>>([]);
 const advertiserOptions = ref<Array<{ label: string; value: string }>>([]);
 const advertiserSlotOptions = ref<Array<{ label: string; value: string }>>([]);
 
-// 必须显示的列（不可取消显示）
-const requiredColumns = ['date', 'time', 'mid', 'imp_id', 'cid', 'adid'];
+// 必须显示的列（不可取消显示）；SSP 已移除 cid、adid
+const requiredColumns = ['date', 'time', 'mid', 'imp_id'];
 
-// 列配置选项
+// 列配置选项（SSP）
 const columnOptions = [
   { key: 'date', label: '日期' },
   { key: 'time', label: '时间' },
   { key: 'mid', label: '媒体ID' },
   { key: 'imp_id', label: '媒体广告位ID' },
-  { key: 'cid', label: '广告主ID' },
-  { key: 'adid', label: '广告主广告位ID' },
   { key: 'count', label: '请求量-SSP' },
   { key: 'full_count', label: '填充量-SSP' },
   { key: 'sspFillRate', label: '填充率-SSP' },
@@ -939,6 +1016,14 @@ onMounted(async () => {
 const total = ref(0);
 const displayData = computed(() => tableData.value);
 
+const dspTotal = ref(0);
+const dspDisplayData = computed(() =>
+  dspTableData.value.map((row) => {
+    const hourStr = String(row.hour).padStart(2, '0');
+    return { ...row, created_time: `${hourStr}:00:00` };
+  })
+);
+
 // 将字符串转换为数字（安全的转换函数）
 function toNumber(value: string | null | undefined): number | undefined {
   if (!value) return undefined;
@@ -1120,6 +1205,55 @@ async function fetchData() {
   }
 }
 
+// 获取 DSP 请求明细数据
+async function fetchDspData() {
+  loading.value = true;
+  try {
+    const params: Record<string, any> = {
+      page: currentPage.value,
+      page_size: pageSize.value,
+    };
+    if (filterForm.value.date) {
+      params.date = toNumber(filterForm.value.date);
+    }
+    let timeStart: number | undefined;
+    let timeEnd: number | undefined;
+    if (filterForm.value.timeStart && filterForm.value.timeEnd && filterForm.value.date) {
+      timeStart = timeToTimestamp(filterForm.value.timeStart, filterForm.value.date);
+      timeEnd = timeToTimestamp(filterForm.value.timeEnd, filterForm.value.date);
+    }
+    if (timeStart) params.time_start = timeStart;
+    if (timeEnd) params.time_end = timeEnd;
+    if (filterForm.value.cid) params.cid = filterForm.value.cid;
+    if (filterForm.value.adid) params.adid = filterForm.value.adid;
+
+    const response = await getDspRequestDataAggregatedByCidHour(params);
+    if (response) {
+      dspTableData.value = response.list;
+      dspTotal.value = response.total ?? 0;
+    } else {
+      dspTableData.value = [];
+      dspTotal.value = 0;
+    }
+  } catch (error) {
+    console.error('获取 DSP 请求明细失败:', error);
+    dspTableData.value = [];
+    dspTotal.value = 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+function handleTabChange() {
+  if (activeTab.value === 'dsp') showColumnDialog.value = false;
+  currentPage.value = 1;
+  if (activeTab.value === 'ssp') {
+    fetchData();
+  } else {
+    fetchDspData();
+  }
+}
+
 // 加载子表格数据
 async function loadChildTableData(row: RequestDetailRow) {
   if (row.loading || (row.children && row.children.length > 0)) {
@@ -1186,41 +1320,45 @@ function handleExpandChange(row: RequestDetailRow, expandedRows: RequestDetailRo
 }
 
 async function handleSearch() {
-  // 验证时间选择
-  if (!validateTimeSelection()) {
-    return; // 如果验证失败，不执行搜索
-  }
+  if (!validateTimeSelection()) return;
   currentPage.value = 1;
-  await fetchData();
+  if (activeTab.value === 'ssp') {
+    await fetchData();
+  } else {
+    await fetchDspData();
+  }
 }
 
 async function handleReset() {
   filterForm.value = {
-    date: getTodayDate(), // 重置为当天
-    timeStart: null, // 起始时间重置为null
-    timeEnd: null, // 结束时间重置为null
+    date: getTodayDate(),
+    timeStart: null,
+    timeEnd: null,
     mid: null,
     imp_id: null,
     cid: null,
     adid: null,
     os: 'all',
   };
-  timeError.value = ''; // 清除错误提示
+  timeError.value = '';
   currentPage.value = 1;
-  // 重置后重新拉取数据
-  await fetchData();
+  if (activeTab.value === 'ssp') {
+    await fetchData();
+  } else {
+    await fetchDspData();
+  }
 }
 
 async function handleSizeChange(size: number) {
   pageSize.value = size;
   currentPage.value = 1;
-  // 重新搜索以获取新分页数据
-  await fetchData();
+  if (activeTab.value === 'ssp') await fetchData();
+  else await fetchDspData();
 }
 async function handleCurrentChange(page: number) {
   currentPage.value = page;
-  // 重新搜索以获取新分页数据
-  await fetchData();
+  if (activeTab.value === 'ssp') await fetchData();
+  else await fetchDspData();
 }
 
 function fmtDate(_row: unknown, _col: unknown, cellValue: number | undefined) {
@@ -1270,6 +1408,12 @@ function fmtPrice(_row: unknown, _col: unknown, cellValue: number | undefined) {
   const yuan = Number(cellValue) / 100;
   return `¥ ${yuan.toFixed(2)}`;
 }
+
+// 平均延迟（毫秒），DSP 明细使用
+function fmtLatency(_row: unknown, _col: unknown, cellValue: number | undefined) {
+  if (cellValue == null) return '/';
+  return `${Number(cellValue).toFixed(2)}`;
+}
 // 格式化时间字段：将 HH:mm:ss 格式转换为 X时 格式（去掉前导零）
 function fmtTime(_row: unknown, _col: unknown, cellValue: string | undefined) {
   if (cellValue == null || cellValue === '') {
@@ -1290,6 +1434,13 @@ function fmtTime(_row: unknown, _col: unknown, cellValue: string | undefined) {
 @use '@/styles/mixins' as *;
 .request-detail {
   background: $bg-white;
+}
+.tab-header {
+  @include area-padding;
+  @include border-bottom;
+  :deep(.el-tabs__header) { margin-bottom: 0; }
+  :deep(.el-tabs__item) { font-size: 15px; font-weight: 600; }
+  :deep(.el-tabs__nav-wrap::after) { height: 1px; }
 }
 .filter-area {
   @include area-padding;
