@@ -179,3 +179,78 @@ export interface AggregatedByMidHourImpIdItem {
 export interface AdTitleDataAggregatedByMidHourImpIdResponse {
   list: AggregatedByMidHourImpIdItem[];
 }
+
+// DSP 请求明细：按 cid + ad_id + 小时聚合的请求参数
+export interface DspRequestDataAggregatedByCidHourParams {
+  page?: number;
+  page_size?: number;
+  date?: number;
+  time_start?: number;
+  time_end?: number;
+  cid?: string | null;
+  adid?: string | null;
+}
+
+// DSP 请求明细：聚合项
+export interface DspRequestDataAggregatedByCidHourItem {
+  date: string;
+  date_int: number;
+  hour: number;
+  hour_timestamp: number;
+  cid: string;
+  ad_id: string;
+  dsp_request: number;
+  dsp_fill: number;
+  dsp_fill_rate: number;
+  avg_latency: number;
+  avg_price: number;
+}
+
+// DSP 请求明细：响应
+export interface DspRequestDataAggregatedByCidHourResponse {
+  list: DspRequestDataAggregatedByCidHourItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+// DSP 请求明细主表：按 cid + 小时聚合（不含 ad_id）请求参数
+// 日期、时间、广告主ID、广告主广告位ID 仅用于检索筛选
+export interface DspRequestDataAggregatedByCidHourOnlyParams {
+  page?: number;
+  page_size?: number;
+  date?: number;
+  time_start?: number;
+  time_end?: number;
+  cid?: string | null;
+  ad_id?: string | null;
+}
+
+// DSP 请求明细主表：聚合项（无 ad_id）
+export interface DspRequestDataAggregatedByCidHourOnlyItem {
+  date: string;
+  date_int: number;
+  hour: number;
+  hour_timestamp: number;
+  cid: string;
+  dsp_request: number;
+  dsp_fill: number;
+  dsp_fill_rate: number;
+  avg_latency: number;
+  avg_price: number;
+}
+
+// DSP 请求明细主表：响应
+export interface DspRequestDataAggregatedByCidHourOnlyResponse {
+  list: DspRequestDataAggregatedByCidHourOnlyItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+// DSP 请求明细子表：按 ad_id 聚合的请求参数（指定 date, cid, hour）
+export interface DspRequestDataAggregatedByCidHourAdIdParams {
+  date: number;
+  cid: string;
+  hour: number;
+}
