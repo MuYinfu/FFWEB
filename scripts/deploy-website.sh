@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# website 部署脚本（纯静态）：支持参数与环境控制、免密认证优先、上传策略（安全/清空）、
-# 发布清单与标签保留清理（覆盖 assets/static 全量资源）。
+# website 部署脚本：对齐标准架构
+# 纯静态项目（无构建步骤），支持参数与环境控制、免密认证优先、上传策略控制
+# 注意：本脚本不需要主备容灾逻辑
 
 # 默认测试/生产环境（可通过环境变量或 CLI 参数覆盖）
 TEST_HOST="${TEST_HOST:-101.200.230.25}"
@@ -15,24 +16,38 @@ PROD_USER="${PROD_USER:-root}"
 PROD_PASS="${PROD_PASS:-9U8K1pBD}"
 PROD_DIR="${PROD_DIR:-/www/wwwroot/www.flowfusion.cn/website}"
 
+# 兜底：在严格模式下预先给环境名设置默认值
 ENV_NAME="${ENV_NAME:-test}"
+
+# 行为开关
 USE_PROD=${USE_PROD:-0}
-UPLOAD_ONLY=${UPLOAD_ONLY:-1}
+UPLOAD_ONLY=${UPLOAD_ONLY:-1}  # 默认安全上传（仅覆盖，不删除）
 KEEP_COUNT="${KEEP_COUNT:-${KEEP_RELEASES:-5}}"
 
-# 参数解析：--prod/--test, --upload-only, --clear, --keep=N
+# 参数解析
 for arg in "$@"; do
   case "$arg" in
-    --prod) USE_PROD=1 ;;
-    --test) USE_PROD=0 ;;
-    --upload-only) UPLOAD_ONLY=1 ;;
-    --clear) UPLOAD_ONLY=0 ;;
-    --keep=*) KEEP_COUNT="${arg#*=}" ;;
-    *) ;;
+    --prod)
+      USE_PROD=1
+      ;;
+    --test|--dev)
+      USE_PROD=0
+      ;;
+    --upload-only)
+      UPLOAD_ONLY=1
+      ;;
+    --clear)
+      UPLOAD_ONLY=0
+      ;;
+    --keep=*)
+      KEEP_COUNT="${arg#*=}"
+      ;;
+    *)
+      ;;
   esac
 done
 
-# 目标服务器（可被 SERVER_* / REMOTE_DIR 覆盖）
+# 根据环境选择服务器配置
 if [[ "$USE_PROD" == "1" ]]; then
   SERVER_HOST="${SERVER_HOST:-$PROD_HOST}"
   SERVER_USER="${SERVER_USER:-$PROD_USER}"
@@ -41,7 +56,7 @@ if [[ "$USE_PROD" == "1" ]]; then
   ENV_NAME="prod"
 
   # 仅允许 master 分支进行生产环境部署
-  get_current_branch_prod() {
+  get_current_branch() {
     local branch="${GITHUB_REF_NAME:-}"
     if [[ -z "$branch" ]]; then branch="${CI_COMMIT_REF_NAME:-}"; fi
     if [[ -z "$branch" ]]; then branch="${CI_COMMIT_BRANCH:-}"; fi
@@ -52,11 +67,11 @@ if [[ "$USE_PROD" == "1" ]]; then
     echo "$branch"
   }
 
-  CURRENT_BRANCH_PROD="$(get_current_branch_prod)"
-  BRANCH_TO_PRINT_PROD="${CURRENT_BRANCH_PROD:-unknown}"
-  if [[ "${CURRENT_BRANCH_PROD:-}" != "master" ]]; then
-    echo "错误：仅允许在 master 分支进行生产环境部署（当前分支：${BRANCH_TO_PRINT_PROD})." >&2
-    echo "请切换到 master 分支，或使用测试环境：bash scripts/deploy-website.sh --test" >&2
+  CURRENT_BRANCH="$(get_current_branch)"
+  BRANCH_TO_PRINT="${CURRENT_BRANCH:-unknown}"
+  if [[ "${CURRENT_BRANCH:-}" != "master" ]]; then
+    echo "错误：仅允许在 master 分支进行生产环境部署（当前分支：${BRANCH_TO_PRINT})." >&2
+    echo "请切换到 master 分支或使用测试环境：bash scripts/deploy-website.sh --test" >&2
     exit 1
   fi
 else
@@ -81,230 +96,188 @@ else
   CURRENT_BRANCH="$(get_current_branch)"
   BRANCH_TO_PRINT="${CURRENT_BRANCH:-unknown}"
   if [[ "${CURRENT_BRANCH:-}" != "test" ]]; then
-    echo "错误：仅允许在 test 分支进行测试环境部署（当前分支：${BRANCH_TO_PRINT})." >&2
+    echo "错误：仅允许在 test 分支进行测试部署（当前分支：${BRANCH_TO_PRINT})." >&2
     echo "请切换到 test 分支，或使用生产环境：bash scripts/deploy-website.sh --prod" >&2
     exit 1
   fi
 fi
 
+# 路径
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-LOCAL_DIR="$PROJECT_ROOT/apps/website"
+# 静态项目直接上传源码目录
+DIST_DIR="$PROJECT_ROOT/apps/website"
 
-echo "[1/3] 校验本地 website 目录: $LOCAL_DIR"
-if [[ ! -d "$LOCAL_DIR" ]]; then
-  echo "本地目录不存在: $LOCAL_DIR" >&2
+echo "=================================================="
+echo "   Website Deployment (Refactored)"
+echo "=================================================="
+echo "   Environment : ${ENV_NAME} (Static)"
+echo "   Branch      : ${CURRENT_BRANCH:-unknown}"
+echo "   Deploy Time : $(date '+%Y-%m-%d %H:%M:%S')"
+echo "=================================================="
+echo ""
+
+echo "[1/3] 校验本地 website 目录: $DIST_DIR"
+if [[ ! -d "$DIST_DIR" ]]; then
+  echo "本地目录不存在: $DIST_DIR" >&2
   exit 1
 fi
 
+# 使用部署时刻作为时间戳
 BUILD_TS="$(date "+%Y%m%d%H%M%S")"
 DEPLOY_TAG="${DEPLOY_TAG:-$BUILD_TS}"
 
-if [[ "$UPLOAD_ONLY" == "1" ]]; then
-  echo "[2/3] 上传（安全模式：仅覆盖、不删除）到: ${SERVER_USER}@${SERVER_HOST}:${REMOTE_DIR} (env: ${ENV_NAME})"
-else
-  echo "[2/3] 上传（不安全：清空远端后上传）到: ${SERVER_USER}@${SERVER_HOST}:${REMOTE_DIR} (env: ${ENV_NAME})"
-fi
+# 函数：执行部署逻辑
+deploy_to_server() {
+  local HOST="$1"
+  local USER="$2"
+  local PASS="$3"
+  local DIR="$4"
+  local DESC="$5"
 
-REMOTE_DIR="${REMOTE_DIR%/}"
+  echo "--------------------------------------------------"
+  echo "正在部署到 ${DESC}: ${USER}@${HOST}:${DIR}"
+  echo "--------------------------------------------------"
 
-# 认证优先级：SSH 密钥 > sshpass > expect > 交互式
-SSH_KEY="${SSH_KEY:-}"
-SSH_COMMON_OPTS="-o StrictHostKeyChecking=no"
-USE_SSH_KEY=0
-if [[ -n "$SSH_KEY" && -f "$SSH_KEY" ]]; then USE_SSH_KEY=1; fi
-if [[ "$USE_SSH_KEY" == "0" ]]; then
-  for candidate in "$HOME/.ssh/id_ed25519" "$HOME/.ssh/id_rsa"; do
-    if [[ -f "$candidate" ]]; then SSH_KEY="$candidate"; USE_SSH_KEY=1; break; fi
-  done
-fi
-if [[ "$USE_SSH_KEY" == "1" ]]; then
-  if ! ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "true" >/dev/null 2>&1; then
-    echo "检测到 SSH 密钥认证失败，回退到密码方式"; USE_SSH_KEY=0
+  # 规范远程目录
+  DIR="${DIR%/}"
+
+  # 认证方式检测逻辑
+  local KEY="${SSH_KEY:-}"
+  local USE_KEY=0
+  local OPTS="-o StrictHostKeyChecking=no"
+  
+  if [[ -n "$KEY" && -f "$KEY" ]]; then
+    USE_KEY=1
   fi
-fi
+  
+  if [[ "$USE_KEY" == "0" ]]; then
+    for candidate in "$HOME/.ssh/id_ed25519" "$HOME/.ssh/id_rsa"; do
+      if [[ -f "$candidate" ]]; then
+        KEY="$candidate"
+        USE_KEY=1
+        break
+      fi
+    done
+  fi
 
-if [[ "$USE_SSH_KEY" == "1" ]]; then
-  echo "使用 SSH 密钥非交互式部署: key=$SSH_KEY"
-  ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "mkdir -p '$REMOTE_DIR'"
-  if [[ "$UPLOAD_ONLY" == "1" ]]; then
-    if command -v rsync >/dev/null 2>&1; then
-      echo "上传模式：rsync（无删除）"
-      rsync -avz --progress \
-        -e "ssh $SSH_COMMON_OPTS -i $SSH_KEY -o PreferredAuthentications=publickey" \
-        "$LOCAL_DIR"/ "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
+  # 预探测 SSH Key
+  if [[ "$USE_KEY" == "1" ]]; then
+    if ! ssh $OPTS -i "$KEY" -o PreferredAuthentications=publickey "$USER@$HOST" "true" >/dev/null 2>&1; then
+      echo "[$DESC] SSH 密钥认证失败，回退到密码方式"
+      USE_KEY=0
+    fi
+  fi
+
+  if [[ "$USE_KEY" == "1" ]]; then
+    echo "[$DESC] 使用 SSH 密钥部署"
+    ssh $OPTS -i "$KEY" -o PreferredAuthentications=publickey "$USER@$HOST" "mkdir -p '$DIR'"
+    
+    if [[ "$UPLOAD_ONLY" == "1" ]]; then
+      if command -v rsync >/dev/null 2>&1; then
+        echo "[$DESC] 上传模式：rsync（无删除）"
+        rsync -avzh \
+          -e "ssh $OPTS -i $KEY -o PreferredAuthentications=publickey" \
+          "$DIST_DIR"/ "$USER@$HOST:$DIR/"
+      else
+        echo "[$DESC] 上传模式：scp（无删除）"
+        scp $OPTS -v -i "$KEY" -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
+      fi
     else
-      echo "上传模式：scp（无删除）"
-      scp $SSH_COMMON_OPTS -i "$SSH_KEY" -r "$LOCAL_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
+      ssh $OPTS -i "$KEY" -o PreferredAuthentications=publickey "$USER@$HOST" "rm -rf '$DIR'/*"
+      scp $OPTS -v -i "$KEY" -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
     fi
-  else
-    ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "rm -rf '$REMOTE_DIR'/*"
-    scp $SSH_COMMON_OPTS -i "$SSH_KEY" -r "$LOCAL_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
-  fi
-  # 清单与标签
-  TMP_MANIFEST="$(mktemp -t deploy_manifest.XXXXXX)"; trap 'rm -f "$TMP_MANIFEST"' EXIT
-  > "$TMP_MANIFEST"
-  for dir in assets static; do
-    if [[ -d "$LOCAL_DIR/$dir" ]]; then
-      (cd "$LOCAL_DIR/$dir" && find . -type f | sed "s#^\\./#${dir}/#") >> "$TMP_MANIFEST"
-    fi
-  done
-  ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "mkdir -p '$REMOTE_DIR/.manifests' && touch '$REMOTE_DIR/.deploy_tags' && grep -Fxq '$DEPLOY_TAG' '$REMOTE_DIR/.deploy_tags' || echo '$DEPLOY_TAG' >> '$REMOTE_DIR/.deploy_tags'"
-  scp $SSH_COMMON_OPTS -i "$SSH_KEY" "$TMP_MANIFEST" "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/.manifests/$DEPLOY_TAG.list"
-elif command -v sshpass >/dev/null 2>&1; then
-  echo "使用 sshpass 执行非交互式部署"
-  sshpass -p "$SERVER_PASS" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$SERVER_USER@$SERVER_HOST" "mkdir -p '$REMOTE_DIR'"
-  if [[ "$UPLOAD_ONLY" == "1" ]]; then
-    if command -v rsync >/dev/null 2>&1; then
-      echo "上传模式：rsync（无删除）"
-      sshpass -p "$SERVER_PASS" rsync -avz --progress \
-        -e "ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password" \
-        "$LOCAL_DIR"/ "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
-    else
-      echo "上传模式：scp（无删除）"
-      sshpass -p "$SERVER_PASS" scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password -r "$LOCAL_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
-    fi
-  else
-    sshpass -p "$SERVER_PASS" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$SERVER_USER@$SERVER_HOST" "rm -rf '$REMOTE_DIR'/*"
-    sshpass -p "$SERVER_PASS" scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password -r "$LOCAL_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
-  fi
-  TMP_MANIFEST="$(mktemp -t deploy_manifest.XXXXXX)"; trap 'rm -f "$TMP_MANIFEST"' EXIT
-  > "$TMP_MANIFEST"
-  for dir in assets static; do
-    if [[ -d "$LOCAL_DIR/$dir" ]]; then
-      (cd "$LOCAL_DIR/$dir" && find . -type f | sed "s#^\\./#${dir}/#") >> "$TMP_MANIFEST"
-    fi
-  done
-  sshpass -p "$SERVER_PASS" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$SERVER_USER@$SERVER_HOST" "mkdir -p '$REMOTE_DIR/.manifests' && touch '$REMOTE_DIR/.deploy_tags' && grep -Fxq '$DEPLOY_TAG' '$REMOTE_DIR/.deploy_tags' || echo '$DEPLOY_TAG' >> '$REMOTE_DIR/.deploy_tags'"
-  sshpass -p "$SERVER_PASS" scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$TMP_MANIFEST" "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/.manifests/$DEPLOY_TAG.list"
-elif command -v expect >/dev/null 2>&1; then
-  echo "未检测到 sshpass，使用 expect 进行非交互式部署"
-  TMP_EXP="$(mktemp -t deploy_website.exp.XXXXXX)"; trap 'rm -f "$TMP_EXP"' EXIT
-  cat > "$TMP_EXP" <<'EOF'
-#!/usr/bin/expect -f
-set timeout 60
-set host [lindex $argv 0]
-set user [lindex $argv 1]
-set pass [lindex $argv 2]
-set remote_dir [lindex $argv 3]
-set local_dir [lindex $argv 4]
-set upload_only [lindex $argv 5]
 
-proc login_ssh {user host pass cmd} {
-  spawn ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password $user@$host $cmd
-  expect {
-    "yes/no" { send "yes\r"; exp_continue }
-    -re "(?i)password:" { send -- "$pass\r" }
-  }
-  expect eof
-}
+    # 上传部署清单
+    TMP_MF="$(mktemp -t deploy_manifest.XXXXXX)"; trap 'rm -f "$TMP_MF"' EXIT
+    > "$TMP_MF"
+    for d in assets static; do
+      if [[ -d "$DIST_DIR/$d" ]]; then
+        (cd "$DIST_DIR/$d" && find . -type f | sed "s#^\\./#${d}/#") >> "$TMP_MF"
+      fi
+    done
+    ssh $OPTS -i "$KEY" -o PreferredAuthentications=publickey "$USER@$HOST" "mkdir -p '$DIR/.manifests' && touch '$DIR/.deploy_tags' && grep -Fxq '$DEPLOY_TAG' '$DIR/.deploy_tags' || echo '$DEPLOY_TAG' >> '$DIR/.deploy_tags'"
+    scp $OPTS -i "$KEY" "$TMP_MF" "$USER@$HOST:$DIR/.manifests/$DEPLOY_TAG.list"
+    rm -f "$TMP_MF"
 
-login_ssh $user $host $pass "mkdir -p '$remote_dir'"
-if {$upload_only == 1} {
-  spawn sh -c "scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password -r '$local_dir'/* $user@$host:'$remote_dir/'"
-  expect {
-    "yes/no" { send "yes\r"; exp_continue }
-    -re "(?i)password:" { send -- "$pass\r" }
-  }
-  expect eof
-} else {
-  login_ssh $user $host $pass "rm -rf '$remote_dir'/*"
-  spawn sh -c "scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password -r '$local_dir'/* $user@$host:'$remote_dir/'"
-  expect {
-    "yes/no" { send "yes\r"; exp_continue }
-    -re "(?i)password:" { send -- "$pass\r" }
-  }
-  expect eof
-}
-EOF
-  chmod +x "$TMP_EXP"
-  expect "$TMP_EXP" "$SERVER_HOST" "$SERVER_USER" "$SERVER_PASS" "$REMOTE_DIR" "$LOCAL_DIR" "$UPLOAD_ONLY"
-  TMP_MANIFEST="$(mktemp -t deploy_manifest.XXXXXX)"; trap 'rm -f "$TMP_MANIFEST"' EXIT
-  > "$TMP_MANIFEST"
-  for dir in assets static; do
-    if [[ -d "$LOCAL_DIR/$dir" ]]; then
-      (cd "$LOCAL_DIR/$dir" && find . -type f | sed "s#^\\./#${dir}/#") >> "$TMP_MANIFEST"
-    fi
-  done
-  TMP_EXP2="$(mktemp -t deploy_manifest.exp.XXXXXX)"; trap 'rm -f "$TMP_EXP2"' EXIT
-  cat > "$TMP_EXP2" <<'EOF'
-#!/usr/bin/expect -f
-set timeout 60
-set host [lindex $argv 0]
-set user [lindex $argv 1]
-set pass [lindex $argv 2]
-set remote_dir [lindex $argv 3]
-set manifest_path [lindex $argv 4]
-set deploy_tag [lindex $argv 5]
-
-spawn ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password $user@$host "mkdir -p '$remote_dir/.manifests' && touch '$remote_dir/.deploy_tags' && grep -Fxq '$deploy_tag' '$remote_dir/.deploy_tags' || echo '$deploy_tag' >> '$remote_dir/.deploy_tags'"
-expect {
-  "yes/no" { send "yes\r"; exp_continue }
-  -re "(?i)password:" { send -- "$pass\r" }
-}
-expect eof
-
-spawn sh -c "scp -o StrictHostKeyChecking=no -o PreferredAuthentications=password '$manifest_path' $user@$host:'$remote_dir/.manifests/'$deploy_tag'.list'"
-expect {
-  "yes/no" { send "yes\r"; exp_continue }
-  -re "(?i)password:" { send -- "$pass\r" }
-}
-expect eof
-EOF
-  chmod +x "$TMP_EXP2"
-  expect "$TMP_EXP2" "$SERVER_HOST" "$SERVER_USER" "$SERVER_PASS" "$REMOTE_DIR" "$TMP_MANIFEST" "$DEPLOY_TAG"
-else
-  echo "未检测到 sshpass/expect，将使用交互式 ssh/scp（需要手动输入密码）"
-  ssh -o StrictHostKeyChecking=no "$SERVER_USER@$SERVER_HOST" "mkdir -p '$REMOTE_DIR'"
-  if [[ "$UPLOAD_ONLY" == "1" ]]; then
-    scp -o StrictHostKeyChecking=no -r "$LOCAL_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
-  else
-    ssh -o StrictHostKeyChecking=no "$SERVER_USER@$SERVER_HOST" "rm -rf '$REMOTE_DIR'/*"
-    scp -o StrictHostKeyChecking=no -r "$LOCAL_DIR"/* "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/"
-  fi
-  TMP_MANIFEST="$(mktemp -t deploy_manifest.XXXXXX)"; trap 'rm -f "$TMP_MANIFEST"' EXIT
-  > "$TMP_MANIFEST"
-  for dir in assets static; do
-    if [[ -d "$LOCAL_DIR/$dir" ]]; then
-      (cd "$LOCAL_DIR/$dir" && find . -type f | sed "s#^\\./#${dir}/#") >> "$TMP_MANIFEST"
-    fi
-  done
-  ssh -o StrictHostKeyChecking=no "$SERVER_USER@$SERVER_HOST" "mkdir -p '$REMOTE_DIR/.manifests' && touch '$REMOTE_DIR/.deploy_tags' && grep -Fxq '$DEPLOY_TAG' '$REMOTE_DIR/.deploy_tags' || echo '$DEPLOY_TAG' >> '$REMOTE_DIR/.deploy_tags'"
-  scp -o StrictHostKeyChecking=no "$TMP_MANIFEST" "$SERVER_USER@$SERVER_HOST:$REMOTE_DIR/.manifests/$DEPLOY_TAG.list"
-fi
-
-# 远端清理：仅在安全上传且 KEEP_COUNT>0 时进行
-if [[ "$UPLOAD_ONLY" == "1" && "${KEEP_COUNT}" -gt 0 ]]; then
-  echo "[3/3] 远端资产清理，保留最近 ${KEEP_COUNT} 次（按标签清单）"
-  CLEAN_CMD='set -e; REMOTE_DIR="'"$REMOTE_DIR"'"; assets="$REMOTE_DIR/assets"; static="$REMOTE_DIR/static"; tags_file="$REMOTE_DIR/.deploy_tags"; manifests="$REMOTE_DIR/.manifests"; if [ -d "$REMOTE_DIR" ]; then mkdir -p "$assets" "$static"; fi; if [ -f "$tags_file" ] && [ -d "$manifests" ]; then allow=$(tail -n '"$KEEP_COUNT"' "$tags_file"); if [ -n "$allow" ]; then keep_tmp=$(mktemp -t keep_manifest.XXXXXX); : > "$keep_tmp"; for t in $allow; do mf="$manifests/$t.list"; [ -f "$mf" ] && cat "$mf" >> "$keep_tmp"; done; sort -u "$keep_tmp" -o "$keep_tmp"; for t in $(cat "$tags_file"); do echo "$allow" | grep -Fqx "$t" && continue; mf="$manifests/$t.list"; if [ -f "$mf" ]; then while IFS= read -r f; do [ -n "$f" ] || continue; if ! grep -Fqx "$f" "$keep_tmp"; then echo "[CLEAN] 删除: $REMOTE_DIR/$f"; rm -f "$REMOTE_DIR/$f"; fi; done < "$mf"; rm -f "$mf"; fi; done; printf "%s\n" "$allow" > "$tags_file"; rm -f "$keep_tmp"; fi; fi; find "$assets" -type d -empty -delete; find "$static" -type d -empty -delete'
-  if [[ "$USE_SSH_KEY" == "1" ]]; then
-    ssh $SSH_COMMON_OPTS -i "$SSH_KEY" -o PreferredAuthentications=publickey "$SERVER_USER@$SERVER_HOST" "$CLEAN_CMD"
   elif command -v sshpass >/dev/null 2>&1; then
-    sshpass -p "$SERVER_PASS" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$SERVER_USER@$SERVER_HOST" "$CLEAN_CMD"
-  elif command -v expect >/dev/null 2>&1; then
-    TMP_EXP_CLEAN="$(mktemp -t deploy_website_clean.exp.XXXXXX)"; trap 'rm -f "$TMP_EXP_CLEAN"' EXIT
-    cat > "$TMP_EXP_CLEAN" <<'EOF'
-#!/usr/bin/expect -f
-set timeout 60
-set host [lindex $argv 0]
-set user [lindex $argv 1]
-set pass [lindex $argv 2]
-set cmd  [lindex $argv 3]
+    echo "[$DESC] 使用 sshpass 部署"
+    sshpass -p "$PASS" ssh $OPTS -o PreferredAuthentications=password "$USER@$HOST" "mkdir -p '$DIR'"
+    
+    if [[ "$UPLOAD_ONLY" == "1" ]]; then
+      if command -v rsync >/dev/null 2>&1; then
+        echo "[$DESC] 上传模式：rsync（无删除）"
+        sshpass -p "$PASS" rsync -avzh --progress \
+          -e "ssh $OPTS -o PreferredAuthentications=password" \
+          "$DIST_DIR"/ "$USER@$HOST:$DIR/"
+      else
+        echo "[$DESC] 上传模式：scp（无删除）"
+        sshpass -p "$PASS" scp $OPTS -v -o PreferredAuthentications=password -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
+      fi
+    else
+      sshpass -p "$PASS" ssh $OPTS -o PreferredAuthentications=password "$USER@$HOST" "rm -rf '$DIR'/*"
+      sshpass -p "$PASS" scp $OPTS -v -o PreferredAuthentications=password -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
+    fi
+    
+    # 上传部署清单
+    TMP_MF="$(mktemp -t deploy_manifest.XXXXXX)"; trap 'rm -f "$TMP_MF"' EXIT
+    > "$TMP_MF"
+    for d in assets static; do
+      if [[ -d "$DIST_DIR/$d" ]]; then
+        (cd "$DIST_DIR/$d" && find . -type f | sed "s#^\\./#${d}/#") >> "$TMP_MF"
+      fi
+    done
+    sshpass -p "$PASS" ssh $OPTS -o PreferredAuthentications=password "$USER@$HOST" "mkdir -p '$DIR/.manifests' && touch '$DIR/.deploy_tags' && grep -Fxq '$DEPLOY_TAG' '$DIR/.deploy_tags' || echo '$DEPLOY_TAG' >> '$DIR/.deploy_tags'"
+    sshpass -p "$PASS" scp $OPTS -o PreferredAuthentications=password "$TMP_MF" "$USER@$HOST:$DIR/.manifests/$DEPLOY_TAG.list"
+    rm -f "$TMP_MF"
 
-spawn ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password $user@$host $cmd
-expect {
-  "yes/no" { send "yes\r"; exp_continue }
-  -re "(?i)password:" { send -- "$pass\r" }
-}
-expect eof
-EOF
-    chmod +x "$TMP_EXP_CLEAN"
-    expect "$TMP_EXP_CLEAN" "$SERVER_HOST" "$SERVER_USER" "$SERVER_PASS" "$CLEAN_CMD"
   else
-    ssh $SSH_COMMON_OPTS "$SERVER_USER@$SERVER_HOST" "$CLEAN_CMD"
+    echo "[$DESC] 使用交互式部署（需手动输入密码）"
+    ssh $OPTS "$USER@$HOST" "mkdir -p '$DIR'"
+    if [[ "$UPLOAD_ONLY" == "1" ]]; then
+      scp $OPTS -v -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
+    else
+      ssh $OPTS "$USER@$HOST" "rm -rf '$DIR'/*"
+      scp $OPTS -v -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
+    fi
+
+    # 上传部署清单
+    TMP_MF="$(mktemp -t deploy_manifest.XXXXXX)"; trap 'rm -f "$TMP_MF"' EXIT
+    > "$TMP_MF"
+    for d in assets static; do
+      if [[ -d "$DIST_DIR/$d" ]]; then
+        (cd "$DIST_DIR/$d" && find . -type f | sed "s#^\\./#${d}/#") >> "$TMP_MF"
+      fi
+    done
+    ssh $OPTS "$USER@$HOST" "mkdir -p '$DIR/.manifests' && touch '$DIR/.deploy_tags' && grep -Fxq '$DEPLOY_TAG' '$DIR/.deploy_tags' || echo '$DEPLOY_TAG' >> '$DIR/.deploy_tags'"
+    scp $OPTS "$TMP_MF" "$USER@$HOST:$DIR/.manifests/$DEPLOY_TAG.list"
+    rm -f "$TMP_MF"
   fi
+
+  # 远端清理
+  if [[ "$UPLOAD_ONLY" == "1" && "$KEEP_COUNT" -gt 0 ]]; then
+    echo "[$DESC] 执行远端资产清理，保留最近 ${KEEP_COUNT} 次"
+    local CLEAN_CMD='set -e; REMOTE_DIR="'"$DIR"'"; assets="$REMOTE_DIR/assets"; static="$REMOTE_DIR/static"; tags_file="$REMOTE_DIR/.deploy_tags"; manifests="$REMOTE_DIR/.manifests"; if [ -d "$REMOTE_DIR" ]; then mkdir -p "$assets" "$static"; fi; if [ -f "$tags_file" ] && [ -d "$manifests" ]; then allow=$(tail -n '"$KEEP_COUNT"' "$tags_file"); if [ -n "$allow" ]; then keep_tmp=$(mktemp -t keep_manifest.XXXXXX); : > "$keep_tmp"; for t in $allow; do mf="$manifests/$t.list"; [ -f "$mf" ] && cat "$mf" >> "$keep_tmp"; done; sort -u "$keep_tmp" -o "$keep_tmp"; for t in $(cat "$tags_file"); do echo "$allow" | grep -Fqx "$t" && continue; mf="$manifests/$t.list"; if [ -f "$mf" ]; then while IFS= read -r f; do [ -n "$f" ] || continue; if ! grep -Fqx "$f" "$keep_tmp"; then echo "[CLEAN] 删除: $REMOTE_DIR/$f"; rm -f "$REMOTE_DIR/$f"; fi; done < "$mf"; rm -f "$mf"; fi; done; printf "%s\n" "$allow" > "$tags_file"; rm -f "$keep_tmp"; fi; fi; find "$assets" -type d -empty -delete; find "$static" -type d -empty -delete'
+    
+    if [[ "$USE_KEY" == "1" ]]; then
+      ssh $OPTS -i "$KEY" -o PreferredAuthentications=publickey "$USER@$HOST" "$CLEAN_CMD"
+    elif command -v sshpass >/dev/null 2>&1; then
+      sshpass -p "$PASS" ssh $OPTS -o PreferredAuthentications=password "$USER@$HOST" "$CLEAN_CMD"
+    else
+      echo "[$DESC] 需要手动输入密码执行清理..."
+      ssh $OPTS "$USER@$HOST" "$CLEAN_CMD"
+    fi
+  fi
+}
+
+if [[ "$UPLOAD_ONLY" == "1" ]]; then
+  echo "[2/3] 开始上传（安全模式：仅上传覆盖）"
 else
-  echo "[3/3] 跳过远端清理（KEEP_COUNT=0 或非安全上传模式）"
+  echo "[2/3] 开始上传（不安全：清空后上传）"
 fi
 
-echo "部署完成：${LOCAL_DIR} → ${SERVER_USER}@${SERVER_HOST}:${REMOTE_DIR} (env: ${ENV_NAME})"
+# 执行主服务器部署
+deploy_to_server "$SERVER_HOST" "$SERVER_USER" "$SERVER_PASS" "$REMOTE_DIR" "目标服务器"
+
+echo "所有部署任务完成！"
+exit 0
