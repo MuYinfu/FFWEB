@@ -73,6 +73,7 @@ export interface CreateDspAdslotResponse {
 export interface UpdateDspAdslotRequest {
   id: number;
   ad_slot_name?: string;
+  ad_id?: string; // 广告位ID（DSP给到的广告位ID），支持修改
   material_types?: string[];
   image_types?: string[];
   video_types?: string[];
@@ -173,7 +174,6 @@ export function updateDspAdslot(
   id: number,
   data: Omit<UpdateDspAdslotRequest, 'id'>
 ): Promise<UpdateDspAdslotResponse> {
-  console.log('updateDspAdslot data', data);
   return http.put<UpdateDspAdslotResponse>('/ad/v1/dsp/adslot/update', {
     id,
     ...data,

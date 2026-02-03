@@ -791,6 +791,7 @@ const handleSubmit = async () => {
     if (isEditMode.value && props.editData?.id) {
       await updateDspAdslot(props.editData.id, {
         ad_slot_name: formData.ad_slot_name,
+        ad_id: formData.ad_id,
         material_types: flatConfig.material_types,
         image_types: flatConfig.image_types,
         video_types: flatConfig.video_types,
