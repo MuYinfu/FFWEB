@@ -132,6 +132,20 @@ export function updateDsp(
 }
 
 /**
+ * 切换DSP接入状态（仅更新 access_status，不影响其他配置）
+ * @router /ad/v1/dsp/update-access-status [PUT]
+ */
+export function updateDspAccessStatus(
+  id: number,
+  access_status: number
+): Promise<UpdateDspResponse> {
+  return http.put<UpdateDspResponse>('/ad/v1/dsp/update-access-status', {
+    id,
+    access_status,
+  });
+}
+
+/**
  * 删除DSP
  * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/delete
  */

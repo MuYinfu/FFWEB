@@ -135,7 +135,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateDspDrawer from './components/CreateDspDrawer.vue';
 import {
   getDspList,
-  updateDsp,
+  updateDspAccessStatus,
   type DspListItem,
   type GetDspListRequest,
 } from '@/api/dsp';
@@ -339,10 +339,8 @@ const handleStatusChange = async (row: DspListItem, newStatus: number) => {
     ElMessage.warning('该状态切换不被允许');
     return;
   }
-  console.log(row.access_status, newStatus);
-  console.log(row.qps_limit);
 
-  // 如果状态从 已上线（2）切换到测试中（1），需要校验 qps_limit
+  // 如果状态从 已下线（3）切换到测试中（1），需要校验 qps_limit
   if (row.access_status === 3 && newStatus === 1) {
     if (row.qps_limit !== undefined && row.qps_limit !== null && row.qps_limit > 100) {
       ElMessage.warning('测试状态下QPS限额为100，请先调整QPS 再调整状态！');
@@ -362,10 +360,8 @@ const handleStatusChange = async (row: DspListItem, newStatus: number) => {
       dangerouslyUseHTMLString: true,
     });
 
-    // 用户点击确认后执行更新
-    await updateDsp(row.id, {
-      access_status: newStatus,
-    });
+    // 用户点击确认后执行更新（使用专用接口，仅更新 access_status）
+    await updateDspAccessStatus(row.id, newStatus);
 
     ElMessage.success('状态更新成功');
     // 更新本地数据

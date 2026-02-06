@@ -188,9 +188,12 @@ deploy_to_server() {
     if [[ "$UPLOAD_ONLY" == "1" ]]; then
       if command -v rsync >/dev/null 2>&1; then
         echo "[$DESC] 上传模式：rsync（无删除）"
-        rsync -avzh \
+        if ! rsync -avzh \
           -e "ssh $OPTS -i $KEY -o PreferredAuthentications=publickey" \
-          "$DIST_DIR"/ "$USER@$HOST:$DIR/"
+          "$DIST_DIR"/ "$USER@$HOST:$DIR/"; then
+          echo "[$DESC] rsync 失败（可能远程未安装 rsync），回退到 scp"
+          scp $OPTS -i "$KEY" -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
+        fi
       else
         echo "[$DESC] 上传模式：scp（无删除）"
         scp $OPTS -v -i "$KEY" -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
@@ -219,12 +222,15 @@ deploy_to_server() {
     if [[ "$UPLOAD_ONLY" == "1" ]]; then
       if command -v rsync >/dev/null 2>&1; then
         echo "[$DESC] 上传模式：rsync（无删除）"
-        sshpass -p "$PASS" rsync -avzh --progress \
+        if ! sshpass -p "$PASS" rsync -avzh --progress \
           -e "ssh $OPTS -o PreferredAuthentications=password" \
-          "$DIST_DIR"/ "$USER@$HOST:$DIR/"
+          "$DIST_DIR"/ "$USER@$HOST:$DIR/"; then
+          echo "[$DESC] rsync 失败（可能远程未安装 rsync），回退到 scp"
+          sshpass -p "$PASS" scp $OPTS -o PreferredAuthentications=password -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
+        fi
       else
         echo "[$DESC] 上传模式：scp（无删除）"
-        sshpass -p "$PASS" scp $OPTS -v -o PreferredAuthentications=password -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
+        sshpass -p "$PASS" scp $OPTS -o PreferredAuthentications=password -r "$DIST_DIR"/* "$USER@$HOST:$DIR/"
       fi
     else
       sshpass -p "$PASS" ssh $OPTS -o PreferredAuthentications=password "$USER@$HOST" "rm -rf '$DIR'/*"
