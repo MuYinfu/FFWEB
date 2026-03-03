@@ -33,19 +33,6 @@
         />
       </el-form-item>
 
-      <el-form-item label="QPS限额" prop="qps_limit">
-        <el-input
-          v-model="formData.qps_limit"
-          placeholder="请输入SSP的QPS限额"
-          :maxlength="6"
-          clearable
-          @input="handleQpsInput"
-          @blur="handleQpsLimitBlur"
-        >
-          <template #append>不填则不限制</template>
-        </el-input>
-      </el-form-item>
-
       <el-form-item label="超时阈值" prop="timeout_threshold">
         <el-input
           v-model="formData.timeout_threshold"
@@ -105,7 +92,6 @@ import {
   updateSsp,
   checkSspNameExists,
   checkCompanyNameExists,
-  checkSspQpsLimit,
   type SspListItem,
 } from '@/api/ssp';
 
@@ -140,7 +126,6 @@ const isEditMode = computed(() => props.type === 'edit');
 interface FormDataType {
   ssp_name: string;
   company_name: string;
-  qps_limit?: string | number;
   timeout_threshold?: string | number;
   billing_rule: number;
   deduction_ratio?: string | number;
@@ -149,7 +134,6 @@ interface FormDataType {
 const formData = reactive<FormDataType>({
   ssp_name: '',
   company_name: '',
-  qps_limit: undefined,
   timeout_threshold: undefined,
   billing_rule: 1, // 默认最高价计费
   deduction_ratio: undefined,
@@ -326,38 +310,6 @@ const handleCompanyNameBlur = async () => {
   }
 };
 
-// 校验SSP QPS限额是否小于关联广告位的总QPS限额
-const validateSspQpsLimit = async (_rule: any, value: any, callback: any) => {
-  // 如果QPS限额为空，不进行校验（允许不限制）
-  if (value === '' || value === undefined || value === null) {
-    callback();
-    return;
-  }
-
-  // 只在编辑模式下进行校验（创建模式下还没有SSP ID）
-  if (!isEditMode.value || !props.editData) {
-    callback();
-    return;
-  }
-
-  try {
-    const response = await checkSspQpsLimit({
-      ssp_id: props.editData.id,
-      qps_limit: value,
-    });
-
-    if (!response.valid) {
-      callback(new Error(response.message || '该SSP所有广告位的累加QPS已超总额，请调整后提交'));
-    } else {
-      callback();
-    }
-  } catch (error: any) {
-    // 如果接口调用失败，不阻止提交，只记录错误
-    console.error('检查SSP QPS限额失败:', error);
-    callback();
-  }
-};
-
 // 表单验证规则
 const rules: FormRules = {
   ssp_name: [
@@ -369,10 +321,6 @@ const rules: FormRules = {
     { required: true, message: '请输入公司名称', trigger: 'blur' },
     { max: 30, message: '最多30个字符', trigger: 'blur' },
     { validator: validateCompanyName as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
-  ],
-  qps_limit: [
-    { validator: validatePositiveInteger, trigger: 'blur' },
-    { validator: validateSspQpsLimit as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
   ],
   timeout_threshold: [
     { validator: validatePositiveInteger, trigger: 'blur' },
@@ -399,7 +347,6 @@ const resetForm = () => {
     Object.assign(formData, {
       ssp_name: props.editData.ssp_name || '',
       company_name: props.editData.company_name || '',
-      qps_limit: props.editData.qps_limit,
       timeout_threshold: props.editData.timeout_threshold,
       billing_rule: props.editData.billing_rule ?? 1,
       deduction_ratio: props.editData.deduction_ratio,
@@ -419,7 +366,6 @@ const clearForm = () => {
   Object.assign(formData, {
     ssp_name: '',
     company_name: '',
-    qps_limit: undefined,
     timeout_threshold: undefined,
     billing_rule: 1,
     deduction_ratio: undefined,
@@ -428,46 +374,6 @@ const clearForm = () => {
   // 清空缓存
   lastSspNameCheck = null;
   lastCompanyNameCheck = null;
-};
-
-// 处理QPS输入（只允许正整数）
-const handleQpsInput = (value: string) => {
-  // 移除非数字字符
-  const numericValue = value.replace(/[^\d]/g, '');
-  if (numericValue !== value) {
-    formData.qps_limit = numericValue || undefined;
-  }
-};
-
-// 处理QPS限额输入框失去焦点
-const handleQpsLimitBlur = async () => {
-  // 如果QPS限额为空，不进行校验（允许不限制）
-  if (!formData.qps_limit || formData.qps_limit === '' || formData.qps_limit === undefined || formData.qps_limit === null) {
-    return;
-  }
-
-  // 只在编辑模式下进行校验（创建模式下还没有SSP ID）
-  if (!isEditMode.value || !props.editData) {
-    return;
-  }
-
-  try {
-    const response = await checkSspQpsLimit({
-      ssp_id: props.editData.id,
-      qps_limit: formData.qps_limit,
-    });
-
-    if (!response.valid) {
-      // 触发表单验证，显示错误信息
-      formRef.value?.validateField('qps_limit');
-    } else {
-      // 校验通过，清除可能的错误信息
-      formRef.value?.clearValidate('qps_limit');
-    }
-  } catch (error: any) {
-    // 如果接口调用失败，只记录错误，不显示提示
-    console.error('检查SSP QPS限额失败:', error);
-  }
 };
 
 // 处理超时阈值输入（只允许正整数）
@@ -530,18 +436,6 @@ const handleSubmit = async () => {
         }
       }
 
-      // 校验SSP QPS限额（仅在编辑模式下且qps_limit不为空时校验）
-      if (isEditMode.value && props.editData && formData.qps_limit !== undefined && formData.qps_limit !== '' && formData.qps_limit !== null) {
-        if (formRef.value) {
-          try {
-            await formRef.value.validateField('qps_limit');
-          } catch (error) {
-            // 验证失败，错误信息已由验证器显示
-            return;
-          }
-        }
-      }
-
       // 所有验证通过，提交数据
       submitting.value = true;
 
@@ -554,9 +448,6 @@ const handleSubmit = async () => {
         };
 
         // 可选字段
-        if (formData.qps_limit !== undefined && formData.qps_limit !== '' && formData.qps_limit !== null) {
-          submitData.qps_limit = Number(formData.qps_limit);
-        }
         if (formData.timeout_threshold !== undefined && formData.timeout_threshold !== '' && formData.timeout_threshold !== null) {
           submitData.timeout_threshold = Number(formData.timeout_threshold);
         }

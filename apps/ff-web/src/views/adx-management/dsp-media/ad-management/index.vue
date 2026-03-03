@@ -97,6 +97,52 @@
         <el-table-column prop="ad_id" label="广告位ID" min-width="120" align="center" />
         <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
         <el-table-column prop="os" label="OS" min-width="80" align="center" />
+        <el-table-column label="请求SSP" min-width="220" align="center">
+          <template #default="{ row }">
+            <template v-if="!row.request_ssp || row.request_ssp.length === 0">
+              <span>-</span>
+            </template>
+            <template v-else>
+              <span class="request-ssp-cell">
+                <a
+                  v-if="row.request_ssp.length > 0"
+                  class="request-ssp-link"
+                  href="javascript:void(0)"
+                  @click.prevent="openSspAdSlotPage(row.request_ssp[0])"
+                >
+                  {{ formatRequestSspItem(row.request_ssp[0]) }}
+                </a>
+                <template v-if="row.request_ssp.length > 1">
+                  <el-popover
+                    placement="bottom-start"
+                    trigger="hover"
+                    :width="320"
+                    popper-class="request-ssp-popover"
+                  >
+                    <template #reference>
+                      <a
+                        class="request-ssp-more"
+                        href="javascript:void(0)"
+                        @click.prevent
+                      >更多</a>
+                    </template>
+                    <div class="request-ssp-list">
+                      <a
+                        v-for="(item, idx) in row.request_ssp"
+                        :key="idx"
+                        class="request-ssp-list-item"
+                        href="javascript:void(0)"
+                        @click.prevent="openSspAdSlotPage(item)"
+                      >
+                        {{ formatRequestSspItem(item) }}
+                      </a>
+                    </div>
+                  </el-popover>
+                </template>
+              </span>
+            </template>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
             <el-switch
@@ -155,6 +201,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateAdSlotDrawer from './components/CreateAdSlotDrawer.vue';
 import AdConfigDrawer from './components/AdConfigDrawer.vue';
@@ -163,8 +210,12 @@ import {
   updateDspAdslotStatus,
   type DspAdslotListItem,
   type GetDspAdslotListRequest,
+  type RequestSspItem,
 } from '@/api/dsp-adslot';
 import { AD_SLOT_TYPES, getAdSlotTypeName } from '@/constants/adSlotTypes';
+
+const route = useRoute();
+const router = useRouter();
 
 // 加载状态
 const loading = ref(false);
@@ -354,9 +405,41 @@ const handleCurrentChange = (page: number) => {
   fetchAdslotList();
 };
 
+// 请求SSP 展示格式：SSP名称：SSP广告位名称(SSP广告位id)
+function formatRequestSspItem(item: RequestSspItem): string {
+  return `${item.ssp_name}：${item.ssp_ad_slot_name}(${item.ssp_ad_slot_id})`;
+}
+
+// 新 tab 打开 SSP 广告位管理页，并带入广告位ID、SSP 筛选项并搜索
+function openSspAdSlotPage(item: RequestSspItem) {
+  const query: Record<string, string> = { imp_id: item.ssp_ad_slot_id };
+  if (item.ssp_name) {
+    query.ssp_name = item.ssp_name;
+  }
+  const r = router.resolve({
+    path: '/adx-management/ssp/adslot-management',
+    query,
+  });
+  window.open(r.href, '_blank');
+}
+
 // 初始化
 onMounted(() => {
-  fetchAdslotList();
+  // 从 SSP 广告位管理「请求DSP」跳转时带入的广告位ID、DSP，自动填入筛选项并搜索
+  const adIdFromQuery = route.query.ad_id;
+  const dspNameFromQuery = route.query.dsp_name;
+  const hasQuery = (typeof adIdFromQuery === 'string' && adIdFromQuery) || (typeof dspNameFromQuery === 'string' && dspNameFromQuery);
+  if (hasQuery) {
+    if (typeof adIdFromQuery === 'string' && adIdFromQuery) {
+      searchForm.ad_id = adIdFromQuery;
+    }
+    if (typeof dspNameFromQuery === 'string' && dspNameFromQuery) {
+      searchForm.dsp_name = dspNameFromQuery;
+    }
+    handleSearch();
+  } else {
+    fetchAdslotList();
+  }
 });
 </script>
 
@@ -409,6 +492,17 @@ onMounted(() => {
       margin-left: $spacing-xs;
       font-size: 14px;
     }
+    .request-ssp-cell {
+      .request-ssp-link,
+      .request-ssp-more {
+        color: var(--el-color-primary);
+        text-decoration: none;
+        font-size: 14px;
+      }
+      .request-ssp-more {
+        margin-left: 4px;
+      }
+    }
   }
 }
 
@@ -416,5 +510,24 @@ onMounted(() => {
   padding: $spacing-xl;
   display: flex;
   justify-content: center;
+}
+</style>
+
+<!-- 请求SSP「更多」弹层为 teleported，需单独样式 -->
+<style lang="scss">
+.request-ssp-popover .request-ssp-list {
+  max-height: 160px;
+  overflow-y: auto;
+  .request-ssp-list-item {
+    display: block;
+    color: var(--el-color-primary);
+    text-decoration: none;
+    font-size: 14px;
+    padding: 6px 0;
+    line-height: 1.4;
+    &:hover {
+      color: var(--el-color-primary-light-3);
+    }
+  }
 }
 </style>

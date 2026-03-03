@@ -99,6 +99,52 @@
         <el-table-column prop="imp_id" label="广告位ID" min-width="150" align="center" />
         <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
         <el-table-column prop="os" label="OS" min-width="100" align="center" />
+        <el-table-column label="请求DSP" min-width="220" align="center">
+          <template #default="{ row }">
+            <template v-if="!row.request_dsp || row.request_dsp.length === 0">
+              <span>-</span>
+            </template>
+            <template v-else>
+              <span class="request-dsp-cell">
+                <a
+                  v-if="row.request_dsp.length > 0"
+                  class="request-dsp-link"
+                  href="javascript:void(0)"
+                  @click.prevent="openDspAdSlotPage(row.request_dsp[0])"
+                >
+                  {{ formatRequestDspItem(row.request_dsp[0]) }}
+                </a>
+                <template v-if="row.request_dsp.length > 1">
+                  <el-popover
+                    placement="bottom-start"
+                    trigger="hover"
+                    :width="320"
+                    popper-class="request-dsp-popover"
+                  >
+                    <template #reference>
+                      <a
+                        class="request-dsp-more"
+                        href="javascript:void(0)"
+                        @click.prevent
+                      >更多</a>
+                    </template>
+                    <div class="request-dsp-list">
+                      <a
+                        v-for="(item, idx) in row.request_dsp"
+                        :key="idx"
+                        class="request-dsp-list-item"
+                        href="javascript:void(0)"
+                        @click.prevent="openDspAdSlotPage(item)"
+                      >
+                        {{ formatRequestDspItem(item) }}
+                      </a>
+                    </div>
+                  </el-popover>
+                </template>
+              </span>
+            </template>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
             <el-switch
@@ -168,6 +214,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateAdSlotDrawer from './components/CreateAdSlotDrawer.vue';
 import AdConfigDrawer from './components/AdConfigDrawer.vue';
@@ -178,6 +225,7 @@ import {
   type AdSlotListItem,
   type GetAdSlotListRequest,
   type DspListItem,
+  type RequestDspItem,
 } from '@/api/adslot';
 import { 
   getDspAdslotList,
@@ -185,6 +233,9 @@ import {
 } from '@/api/dsp-adslot';
 import { getSspList, type SspListItem } from '@/api/ssp';
 import { AD_SLOT_TYPES, getAdSlotTypeName } from '@/constants/adSlotTypes';
+
+const route = useRoute();
+const router = useRouter();
 
 // 加载状态
 const loading = ref(false);
@@ -444,9 +495,41 @@ const loadSspList = async () => {
   }
 };
 
+// 请求DSP 展示格式：DSP名称：DSP广告位名称(DSP广告位id)
+function formatRequestDspItem(item: RequestDspItem): string {
+  return `${item.dsp_name}：${item.dsp_ad_slot_name}(${item.dsp_ad_slot_id})`;
+}
+
+// 新 tab 打开 DSP 广告位管理页，并带入广告位ID、DSP 筛选项并搜索
+function openDspAdSlotPage(item: RequestDspItem) {
+  const query: Record<string, string> = { ad_id: item.dsp_ad_slot_id };
+  if (item.dsp_name) {
+    query.dsp_name = item.dsp_name;
+  }
+  const r = router.resolve({
+    path: '/adx-management/dsp/ad-management',
+    query,
+  });
+  window.open(r.href, '_blank');
+}
+
 // 初始化
 onMounted(() => {
-  fetchAdSlotList();
+  // 从 DSP 广告位管理「请求SSP」跳转时带入的广告位ID、SSP，自动填入筛选项并搜索
+  const impIdFromQuery = route.query.imp_id;
+  const sspNameFromQuery = route.query.ssp_name;
+  const hasQuery = (typeof impIdFromQuery === 'string' && impIdFromQuery) || (typeof sspNameFromQuery === 'string' && sspNameFromQuery);
+  if (hasQuery) {
+    if (typeof impIdFromQuery === 'string' && impIdFromQuery) {
+      searchForm.imp_id = impIdFromQuery;
+    }
+    if (typeof sspNameFromQuery === 'string' && sspNameFromQuery) {
+      searchForm.ssp_name = sspNameFromQuery;
+    }
+    handleSearch();
+  } else {
+    fetchAdSlotList();
+  }
   loadDspData();
   loadSspList();
 });
@@ -496,12 +579,42 @@ onMounted(() => {
 
 .table-section {
   padding: $spacing-xl;
+  .adslot-table .request-dsp-cell {
+    .request-dsp-link,
+    .request-dsp-more {
+      color: var(--el-color-primary);
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .request-dsp-more {
+      margin-left: 4px;
+    }
+  }
 }
 
 .pagination-section {
   display: flex;
   justify-content: center;
   padding: 0 $spacing-xl $spacing-xl $spacing-xl;
+}
+</style>
+
+<!-- 请求DSP「更多」弹层为 teleported，需单独样式 -->
+<style lang="scss">
+.request-dsp-popover .request-dsp-list {
+  max-height: 160px;
+  overflow-y: auto;
+  .request-dsp-list-item {
+    display: block;
+    color: var(--el-color-primary);
+    text-decoration: none;
+    font-size: 14px;
+    padding: 6px 0;
+    line-height: 1.4;
+    &:hover {
+      color: var(--el-color-primary-light-3);
+    }
+  }
 }
 </style>
 

@@ -1,5 +1,12 @@
 import http from '@/utils/http';
 
+// 请求SSP 单条：SSP名称、SSP广告位名称、SSP广告位ID（imp_id）
+export interface RequestSspItem {
+  ssp_name: string;
+  ssp_ad_slot_name: string;
+  ssp_ad_slot_id: string;
+}
+
 // DSP广告位列表项类型
 export interface DspAdslotListItem {
   id: number;
@@ -13,6 +20,8 @@ export interface DspAdslotListItem {
   status: number; // 0-关闭，1-启用
   ad_config_status: number; // 0-未配置，1-已配置
   updated_time: string;
+  /** 请求该DSP广告位的SSP列表（来自SSP广告位管理-广告配置-请求DSP） */
+  request_ssp?: RequestSspItem[];
 }
 
 // 获取DSP广告位列表请求参数

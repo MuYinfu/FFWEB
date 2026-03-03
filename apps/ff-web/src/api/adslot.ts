@@ -62,6 +62,15 @@ export interface AdSlotListItem {
   qps_limit?: number; // QPS限额
   ad_config_status?: number; // 广告配置状态：0-未配置，1-已配置
   created_time?: string; // 创建时间
+  /** 请求该SSP广告位的DSP列表（来自广告配置-请求DSP） */
+  request_dsp?: RequestDspItem[];
+}
+
+// 请求DSP 单条：DSP名称、DSP广告位名称、DSP广告位ID（ad_id）
+export interface RequestDspItem {
+  dsp_name: string;
+  dsp_ad_slot_name: string;
+  dsp_ad_slot_id: string;
 }
 
 // 获取广告位列表请求参数
