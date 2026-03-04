@@ -99,6 +99,16 @@
         <el-table-column prop="imp_id" label="广告位ID" min-width="150" align="center" />
         <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
         <el-table-column prop="os" label="OS" min-width="100" align="center" />
+        <el-table-column label="接收请求QPS" min-width="120" align="center">
+          <template #default="{ row }">
+            {{ row.rate_limit_type === 1 && row.qps_limit != null ? row.qps_limit : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="接收请求量级" min-width="120" align="center">
+          <template #default="{ row }">
+            {{ row.rate_limit_type === 2 && row.request_volume_limit != null ? row.request_volume_limit + '万' : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="请求DSP" min-width="220" align="center">
           <template #default="{ row }">
             <template v-if="!row.request_dsp || row.request_dsp.length === 0">
@@ -152,7 +162,6 @@
               :active-value="1"
               :inactive-value="0"
               :loading="statusLoadingMap.get(row.id) || false"
-              :disabled="row.ad_config_status !== 1"
               @change="(val: number) => handleStatusChange(row, val)"
             />
           </template>
@@ -373,6 +382,12 @@ const handleAdConfigSuccess = () => {
 
 // 状态变更
 const handleStatusChange = async (row: AdSlotListItem, newStatus: number) => {
+  // SSP 已下线时不允许开启广告位
+  if (newStatus === 1 && row.ssp_access_status === 3) {
+    ElMessage.warning('该SSP已下线，广告位不支持开启');
+    row.status = 0;
+    return;
+  }
   // 如果尝试启用但配置未完成，阻止操作并提示
   if (newStatus === 1 && row.ad_config_status !== 1) {
     ElMessage.warning('请先完成广告配置，才能启用广告位');

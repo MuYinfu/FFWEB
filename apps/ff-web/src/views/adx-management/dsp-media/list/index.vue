@@ -53,6 +53,21 @@
         <el-table-column prop="m_cid" label="媒体ID" min-width="120" align="center" />
         <el-table-column prop="cid" label="DSP_ID" min-width="150" align="center" />
         <el-table-column prop="dsp_key" label="DSP_KEY" min-width="150" align="center" />
+        <el-table-column label="请求QPS" min-width="100" align="center">
+          <template #default="{ row }">
+            {{ row.total_qps_request != null && row.total_qps_request > 0 ? row.total_qps_request : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="请求量级" min-width="100" align="center">
+          <template #default="{ row }">
+            {{ row.total_request_volume != null && row.total_request_volume > 0 ? row.total_request_volume + ' 万' : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="曝光量级" min-width="110" align="center">
+          <template #default="{ row }">
+            {{ row.total_exposure_limit != null && row.total_exposure_limit > 0 ? row.total_exposure_limit : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
         <el-table-column label="接入状态" min-width="320" align="center">
           <template #default="{ row }">

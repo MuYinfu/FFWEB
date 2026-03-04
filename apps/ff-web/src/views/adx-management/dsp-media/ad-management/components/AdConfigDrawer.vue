@@ -30,7 +30,14 @@
         </el-form-item>
 
         <!-- 底价设置 -->
-        <el-form-item label="底价设置" prop="floor_price">
+        <el-form-item label="底价设置">
+          <el-radio-group v-model="formData.floor_price_type">
+            <el-radio value="unified">统一底价</el-radio>
+            <el-radio value="segmented">分时段底价</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <!-- 统一底价 -->
+        <el-form-item v-if="formData.floor_price_type === 'unified'" prop="floor_price">
           <div style="display: flex; align-items: center; width: 100%">
             <el-input-number
               v-model="formData.floor_price"
@@ -46,6 +53,80 @@
           </div>
           <div class="form-tip">
             不输入时，请求DSP的广告底价不做过滤，依据SSP的底价进行请求
+          </div>
+        </el-form-item>
+        <!-- 分时段底价 -->
+        <template v-if="formData.floor_price_type === 'segmented'">
+          <el-form-item
+            v-for="(seg, index) in formData.floor_price_segments"
+            :key="seg.id"
+            label="时段"
+            class="floor-segment-row"
+          >
+            <div class="segment-row">
+              <el-select
+                v-model="seg.start_hour"
+                placeholder="起始时间"
+                style="width: 120px"
+                @change="validateAllSegments"
+              >
+                <el-option
+                  v-for="h in 24"
+                  :key="h - 1"
+                  :label="`${h - 1}点`"
+                  :value="h - 1"
+                />
+              </el-select>
+              <span class="time-separator">至</span>
+              <el-select
+                v-model="seg.end_hour"
+                placeholder="结束时间"
+                style="width: 120px"
+                @change="validateAllSegments"
+              >
+                <el-option
+                  v-for="h in 24"
+                  :key="h"
+                  :label="`${h}点`"
+                  :value="h"
+                />
+              </el-select>
+              <el-input-number
+                v-model="seg.floor_price"
+                :min="0"
+                :max="1000"
+                :precision="2"
+                :step="0.01"
+                :controls-position="'right'"
+                style="width: 140px; margin-left: 8px"
+              />
+              <span style="margin-left: 4px; white-space: nowrap">元/CPM</span>
+              <el-button
+                v-if="formData.floor_price_segments.length > 1"
+                type="danger"
+                circle
+                size="small"
+                style="margin-left: 8px"
+                @click="removeFloorSegment(index)"
+              >
+                <el-icon><Minus /></el-icon>
+              </el-button>
+              <el-button
+                type="primary"
+                circle
+                size="small"
+                :style="{ marginLeft: formData.floor_price_segments.length > 1 ? '4px' : '8px' }"
+                @click="addFloorSegment"
+              >
+                <el-icon><Plus /></el-icon>
+              </el-button>
+            </div>
+            <div v-if="segmentErrors[index]" class="error-text">{{ segmentErrors[index] }}</div>
+          </el-form-item>
+        </template>
+        <el-form-item v-if="formData.floor_price_type === 'segmented'" label=" ">
+          <div class="form-tip">
+            未选择的时段沿用SSP底价；当ADX底价≤SSP底价时采用SSP底价，当ADX底价&gt;SSP底价时采用ADX底价。底价支持两位小数，单位元/CPM。
           </div>
         </el-form-item>
 
@@ -82,45 +163,139 @@
           </div>
         </el-form-item>
 
-        <!-- 曝光量级 -->
-        <el-form-item label="曝光量级" prop="exposure_limit" required>
-          <div style="display: flex; align-items: center; width: 100%">
-            <el-input-number
-              v-model="formData.exposure_limit"
-              :min="1"
-              :precision="0"
-              placeholder="请输入每日广告曝光上限"
-              :controls-position="'right'"
-              :max="9999999999"
-              style="flex: 1"
-              @input="handleExposureLimitInput"
-            />
-            <span style="margin-left: 8px; white-space: nowrap">CPM</span>
-          </div>
-          <div class="form-tip">
-            请求DSP广告时，按照配置的曝光量级进行请求，当超过配置曝光量级时，则不再请求
-          </div>
+        <!-- 限流方式 -->
+        <el-form-item label="限流方式" prop="rate_limit_type" required>
+          <el-radio-group v-model="formData.rate_limit_type" @change="onRateLimitTypeChange">
+            <el-radio :value="1">请求QPS</el-radio>
+            <el-radio :value="2">请求量级</el-radio>
+            <el-radio :value="3">曝光量级</el-radio>
+          </el-radio-group>
         </el-form-item>
 
-        <!-- QPS限额 -->
-        <el-form-item label="QPS限额" prop="qps_limit" required>
-          <el-input
-            v-model="formData.qps_limit"
-            placeholder="请输入QPS限额"
-            :maxlength="6"
-            @input="handleQpsLimitInput"
-            @blur="handleQpsLimitBlur"
-          />
-          <div v-if="qpsLimitError" class="error-text">
-            {{ qpsLimitError }}
-          </div>
-          <div v-if="remainingQps !== null && !qpsLimitError" class="remaining-qps-text">
-            剩余QPS：{{ remainingQps }}
-          </div>
-          <div class="form-tip">
-            QPS限额不可为0，同一DSP下所有广告位配置的QPS限额累加值不能超过DSP总QPS限额
-          </div>
-        </el-form-item>
+        <!-- 请求QPS：QPS限额 + 限流时段 -->
+        <template v-if="formData.rate_limit_type === 1">
+          <el-form-item label="QPS限额" prop="qps_limit" required>
+            <el-input
+              v-model="formData.qps_limit"
+              placeholder="请输入QPS限额"
+              :maxlength="6"
+              @input="handleQpsLimitInput"
+            />
+            <div class="form-tip">请求DSP广告时，采用限制QPS的方式进行流量频控。</div>
+          </el-form-item>
+          <el-form-item label="限流时段" prop="qps_time_segment_type" required>
+            <el-radio-group v-model="formData.qps_time_segment_type">
+              <el-radio :value="0">不拆分</el-radio>
+              <el-radio :value="1">拆分</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <template v-if="formData.qps_time_segment_type === 1">
+            <el-form-item
+              v-for="(seg, index) in formData.qps_segments"
+              :key="seg.id"
+              label="时段"
+              class="floor-segment-row"
+            >
+              <div class="segment-row">
+                <el-select v-model="seg.start_hour" placeholder="起始时间" style="width: 120px" @change="validateQpsSegments">
+                  <el-option v-for="h in 24" :key="h - 1" :label="`${h - 1}点`" :value="h - 1" />
+                </el-select>
+                <span class="time-separator">至</span>
+                <el-select v-model="seg.end_hour" placeholder="结束时间" style="width: 120px" @change="validateQpsSegments">
+                  <el-option v-for="h in 24" :key="h" :label="`${h}点`" :value="h" />
+                </el-select>
+                <el-input-number v-model="seg.pct_qps" :min="1" :max="100" :precision="0" :controls-position="'right'" style="width: 120px; margin-left: 8px" />
+                <span style="margin-left: 4px; white-space: nowrap">%请求QPS</span>
+                <el-button v-if="formData.qps_segments.length > 1" type="danger" circle size="small" style="margin-left: 8px" @click="removeQpsSegment(index)">
+                  <el-icon><Minus /></el-icon>
+                </el-button>
+                <el-button type="primary" circle size="small" :style="{ marginLeft: formData.qps_segments.length > 1 ? '4px' : '8px' }" @click="addQpsSegment">
+                  <el-icon><Plus /></el-icon>
+                </el-button>
+              </div>
+              <div v-if="qpsSegmentErrors[index]" class="error-text">{{ qpsSegmentErrors[index] }}</div>
+            </el-form-item>
+          </template>
+        </template>
+
+        <!-- 请求量级：请求量级输入 + 频控方式 -->
+        <template v-if="formData.rate_limit_type === 2">
+          <el-form-item label="请求量级" prop="request_volume_limit" required>
+            <div style="display: flex; align-items: center; width: 100%">
+              <el-input-number v-model="formData.request_volume_limit" :min="1" :precision="0" placeholder="请输入请求量级" :controls-position="'right'" style="flex: 1" />
+              <span style="margin-left: 8px; white-space: nowrap">万次</span>
+            </div>
+            <div class="form-tip">请求DSP广告时，采用限制请求量级的方式进行流量频控</div>
+          </el-form-item>
+          <el-form-item label="频控方式" prop="freq_control_type" required>
+            <el-radio-group v-model="formData.freq_control_type">
+              <el-radio :value="0">均匀放量</el-radio>
+              <el-radio :value="1">优先放量</el-radio>
+              <el-radio :value="2">时段控制</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <template v-if="formData.freq_control_type === 2">
+            <el-form-item
+              v-for="(seg, index) in formData.request_volume_segments"
+              :key="seg.id"
+              label="时段"
+              class="floor-segment-row"
+            >
+              <div class="segment-row">
+                <el-select v-model="seg.start_hour" placeholder="起始时间" style="width: 120px" @change="validateRequestVolumeSegments">
+                  <el-option v-for="h in 24" :key="h - 1" :label="`${h - 1}点`" :value="h - 1" />
+                </el-select>
+                <span class="time-separator">至</span>
+                <el-select v-model="seg.end_hour" placeholder="结束时间" style="width: 120px" @change="validateRequestVolumeSegments">
+                  <el-option v-for="h in 24" :key="h" :label="`${h}点`" :value="h" />
+                </el-select>
+                <el-input-number
+                  v-model="seg.pct_volume"
+                  :min="1"
+                  :max="100"
+                  :precision="0"
+                  :controls-position="'right'"
+                  style="width: 120px; margin-left: 8px"
+                  @change="validateRequestVolumeSegments"
+                  @input="validateRequestVolumeSegments"
+                />
+                <span style="margin-left: 4px; white-space: nowrap">%请求量级</span>
+                <el-button v-if="formData.request_volume_segments.length > 1" type="danger" circle size="small" style="margin-left: 8px" @click="removeRequestVolumeSegment(index)">
+                  <el-icon><Minus /></el-icon>
+                </el-button>
+                <el-button type="primary" circle size="small" :style="{ marginLeft: formData.request_volume_segments.length > 1 ? '4px' : '8px' }" @click="addRequestVolumeSegment">
+                  <el-icon><Plus /></el-icon>
+                </el-button>
+              </div>
+              <div v-if="requestVolumeSegmentErrors[index]" class="error-text">{{ requestVolumeSegmentErrors[index] }}</div>
+            </el-form-item>
+            <div v-if="requestVolumeSegmentSumError" class="error-text" style="margin-bottom: 12px">{{ requestVolumeSegmentSumError }}</div>
+          </template>
+        </template>
+
+        <!-- 曝光量级 -->
+        <template v-if="formData.rate_limit_type === 3">
+          <el-form-item label="曝光量级" prop="exposure_limit" required>
+            <div style="display: flex; align-items: center; width: 100%">
+              <el-input-number v-model="formData.exposure_limit" :min="1" :precision="0" placeholder="请输入曝光量级" :controls-position="'right'" :max="9999999999" style="flex: 1" @input="handleExposureLimitInput" />
+              <span style="margin-left: 8px; white-space: nowrap">次</span>
+            </div>
+            <div class="form-tip">请求DSP广告时，采用限制曝光量级的方式进行流量频控</div>
+          </el-form-item>
+          <el-form-item label="QPS峰值" prop="qps_peak_limit">
+            <el-input-number
+              v-model="formData.qps_peak_limit"
+              :min="1"
+              :precision="0"
+              placeholder="请输入QPS峰值限制"
+              :controls-position="'right'"
+              :max="999999"
+              style="width: 100%"
+              @input="handleQpsPeakInput"
+            />
+            <div class="form-tip">曝光量级时的 QPS 峰值限制，默认 500</div>
+          </el-form-item>
+        </template>
       </el-form>
     </el-scrollbar>
 
@@ -142,14 +317,50 @@
 <script setup lang="ts">
 import { ref, reactive, watch, computed, nextTick } from 'vue';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import { Plus, Minus } from '@element-plus/icons-vue';
 import {
   updateDspAdslotConfig,
   getDspAdslotById,
-  checkQpsLimit,
   type DspAdslotDetail,
+  RATE_LIMIT_TYPE_QPS,
+  RATE_LIMIT_TYPE_REQUEST_VOLUME,
+  QPS_TIME_SEGMENT_NO_SPLIT,
+  QPS_TIME_SEGMENT_SPLIT,
+  FREQ_CONTROL_SEGMENT,
+  type QpsSegmentItem,
+  type RequestVolumeSegmentItem,
 } from '@/api/dsp-adslot';
 
-// Props
+// 分时段底价单项
+interface FloorPriceSegment {
+  id: number;
+  start_hour: number;
+  end_hour: number;
+  floor_price: number;
+}
+
+let segmentIdCounter = 0;
+function newSegmentId() {
+  return ++segmentIdCounter;
+}
+function createDefaultSegment(): FloorPriceSegment {
+  return { id: newSegmentId(), start_hour: 0, end_hour: 1, floor_price: 0 };
+}
+
+interface QpsSegmentWithId extends QpsSegmentItem {
+  id: number;
+}
+function createDefaultQpsSegment(): QpsSegmentWithId {
+  return { id: newSegmentId(), start_hour: 0, end_hour: 1, pct_qps: 50 };
+}
+
+interface RequestVolumeSegmentWithId extends RequestVolumeSegmentItem {
+  id: number;
+}
+function createDefaultRequestVolumeSegment(): RequestVolumeSegmentWithId {
+  return { id: newSegmentId(), start_hour: 0, end_hour: 1, pct_volume: 100 };
+}
+
 interface Props {
   modelValue: boolean;
   adslotId: number | null;
@@ -159,52 +370,161 @@ const props = withDefaults(defineProps<Props>(), {
   adslotId: null,
 });
 
-// Emits
 const emit = defineEmits<{
   'update:modelValue': [value: boolean];
   success: [];
 }>();
 
-// 表单引用
 const formRef = ref<FormInstance>();
-
-// 提交状态
 const submitting = ref(false);
-
-// QPS限额错误提示
-const qpsLimitError = ref('');
-
-// 剩余QPS数量
-const remainingQps = ref<number | null>(null);
-
-// 广告位详情数据
 const adSlotData = ref<DspAdslotDetail | null>(null);
-
-// 保存原始时间值（用于编辑时判断是否变化）
 const originalRequestStartTime = ref<string | undefined>(undefined);
 const originalRequestEndTime = ref<string | undefined>(undefined);
 
-// 表单数据
 const formData = reactive<{
+  floor_price_type: 'unified' | 'segmented';
   floor_price?: number;
+  floor_price_segments: FloorPriceSegment[];
   request_start_time?: string;
   request_end_time?: string;
-  exposure_limit?: number;
+  rate_limit_type: number;
   qps_limit?: string;
+  qps_time_segment_type: number;
+  qps_segments: QpsSegmentWithId[];
+  request_volume_limit?: number;
+  freq_control_type: number;
+  request_volume_segments: RequestVolumeSegmentWithId[];
+  exposure_limit?: number;
+  qps_peak_limit?: number;
 }>({
+  floor_price_type: 'unified',
   floor_price: undefined,
+  floor_price_segments: [createDefaultSegment()],
   request_start_time: undefined,
   request_end_time: undefined,
-  exposure_limit: undefined,
+  rate_limit_type: 1,
   qps_limit: undefined,
+  qps_time_segment_type: QPS_TIME_SEGMENT_NO_SPLIT,
+  qps_segments: [createDefaultQpsSegment()],
+  request_volume_limit: undefined,
+  freq_control_type: 0,
+  request_volume_segments: [createDefaultRequestVolumeSegment()],
+  exposure_limit: undefined,
+  qps_peak_limit: 500,
 });
 
-const pickerOptions = {
-  // 设置时间选择器的步长：小时步长1，分钟步长30，秒步长0（半小时粒度）
-  steps: [1, 30, 0]
+const segmentErrors = ref<Record<number, string>>({});
+const qpsSegmentErrors = ref<Record<number, string>>({});
+const requestVolumeSegmentErrors = ref<Record<number, string>>({});
+const requestVolumeSegmentSumError = ref('');
+
+function segmentsOverlap(a: number, b: number, c: number, d: number): boolean {
+  return a < d && c < b;
 }
 
-// 表单验证规则
+function validateAllSegments(): boolean {
+  const errs: Record<number, string> = {};
+  const list = formData.floor_price_segments;
+  for (let i = 0; i < list.length; i++) {
+    const seg = list[i];
+    if (seg.end_hour <= seg.start_hour) {
+      errs[i] = '结束时间须大于起始时间';
+      continue;
+    }
+    let overlap = false;
+    for (let j = 0; j < list.length; j++) {
+      if (j === i) continue;
+      const other = list[j];
+      if (segmentsOverlap(seg.start_hour, seg.end_hour, other.start_hour, other.end_hour)) {
+        overlap = true;
+        break;
+      }
+    }
+    errs[i] = overlap ? '时段不可重叠' : '';
+  }
+  segmentErrors.value = errs;
+  return !Object.values(errs).some(Boolean);
+}
+
+const addFloorSegment = () => {
+  formData.floor_price_segments.push(createDefaultSegment());
+  nextTick(() => validateAllSegments());
+};
+const removeFloorSegment = (index: number) => {
+  formData.floor_price_segments.splice(index, 1);
+  nextTick(() => validateAllSegments());
+};
+
+function validateQpsSegments(): boolean {
+  const errs: Record<number, string> = {};
+  const list = formData.qps_segments;
+  for (let i = 0; i < list.length; i++) {
+    const seg = list[i];
+    if (seg.end_hour <= seg.start_hour) {
+      errs[i] = '结束时间须大于起始时间';
+      continue;
+    }
+    let overlap = false;
+    for (let j = 0; j < list.length; j++) {
+      if (j === i) continue;
+      const other = list[j];
+      if (segmentsOverlap(seg.start_hour, seg.end_hour, other.start_hour, other.end_hour)) {
+        overlap = true;
+        break;
+      }
+    }
+    errs[i] = overlap ? '时段不可重叠' : '';
+  }
+  qpsSegmentErrors.value = errs;
+  return !Object.values(errs).some(Boolean);
+}
+const addQpsSegment = () => {
+  formData.qps_segments.push(createDefaultQpsSegment());
+  nextTick(() => validateQpsSegments());
+};
+const removeQpsSegment = (index: number) => {
+  formData.qps_segments.splice(index, 1);
+  nextTick(() => validateQpsSegments());
+};
+
+function validateRequestVolumeSegments(): boolean {
+  const errs: Record<number, string> = {};
+  const list = formData.request_volume_segments;
+  for (let i = 0; i < list.length; i++) {
+    const seg = list[i];
+    if (seg.end_hour <= seg.start_hour) {
+      errs[i] = '结束时间须大于起始时间';
+      continue;
+    }
+    let overlap = false;
+    for (let j = 0; j < list.length; j++) {
+      if (j === i) continue;
+      const other = list[j];
+      if (segmentsOverlap(seg.start_hour, seg.end_hour, other.start_hour, other.end_hour)) {
+        overlap = true;
+        break;
+      }
+    }
+    errs[i] = overlap ? '时段不可重叠' : '';
+  }
+  requestVolumeSegmentErrors.value = errs;
+  const sum = list.reduce((s, seg) => s + (seg.pct_volume || 0), 0);
+  requestVolumeSegmentSumError.value = sum > 100 ? '分小时量级总量已超整体总量，请确认' : '';
+  return !Object.values(errs).some(Boolean) && sum <= 100;
+}
+const addRequestVolumeSegment = () => {
+  formData.request_volume_segments.push(createDefaultRequestVolumeSegment());
+  nextTick(() => validateRequestVolumeSegments());
+};
+const removeRequestVolumeSegment = (index: number) => {
+  formData.request_volume_segments.splice(index, 1);
+  nextTick(() => validateRequestVolumeSegments());
+};
+
+const pickerOptions = {
+  steps: [1, 30, 0],
+};
+
 const rules: FormRules = {
   request_start_time: [
     { required: true, message: '请选择请求开始时间', trigger: 'change' },
@@ -214,7 +534,6 @@ const rules: FormRules = {
           callback();
           return;
         }
-        // 如果是编辑状态且时间值没有变化，不做拦截校验
         if (originalRequestStartTime.value && value === originalRequestStartTime.value) {
           callback();
           return;
@@ -233,14 +552,11 @@ const rules: FormRules = {
   request_end_time: [
     {
       validator: (_rule, value, callback) => {
-        // 结束时间为可选，如果未填写则直接通过
         if (!value) {
           callback();
           return;
         }
-        // 如果是编辑状态且时间值没有变化，不做拦截校验
         if (originalRequestEndTime.value && value === originalRequestEndTime.value) {
-          // 仍然需要检查结束时间是否小于开始时间
           if (formData.request_start_time) {
             const startTime = new Date(formData.request_start_time);
             const endTime = new Date(value);
@@ -270,25 +586,60 @@ const rules: FormRules = {
       trigger: 'change',
     },
   ],
-  exposure_limit: [
-    { required: true, message: '请输入每日广告曝光上限', trigger: 'blur' },
-    { type: 'number', min: 1, message: '曝光量级必须大于0', trigger: 'blur' },
-  ],
+  rate_limit_type: [{ required: true, message: '请选择限流方式', trigger: 'change' }],
   qps_limit: [
-    { required: true, message: '请输入QPS限额', trigger: 'blur' },
     {
-      validator: (_rule, value, callback) => {
-        if (!value || value.trim() === '') {
+      validator: (_rule: unknown, _value: unknown, callback: (e?: Error) => void) => {
+        if (formData.rate_limit_type !== 1) {
+          callback();
+          return;
+        }
+        const value = formData.qps_limit;
+        if (!value || String(value).trim() === '') {
           callback(new Error('请输入QPS限额'));
           return;
         }
-        const num = parseInt(value, 10);
+        const num = parseInt(String(value), 10);
         if (isNaN(num) || num <= 0) {
           callback(new Error('QPS限额必须是大于0的正整数'));
           return;
         }
-        if (value.length > 6) {
+        if (String(value).length > 6) {
           callback(new Error('QPS限额最多6个字符'));
+          return;
+        }
+        callback();
+      },
+      trigger: 'blur',
+    },
+  ],
+  request_volume_limit: [
+    {
+      validator: (_rule: unknown, _value: unknown, callback: (e?: Error) => void) => {
+        if (formData.rate_limit_type !== 2) {
+          callback();
+          return;
+        }
+        const v = formData.request_volume_limit;
+        if (v === undefined || v === null || v <= 0) {
+          callback(new Error('请输入请求量级'));
+          return;
+        }
+        callback();
+      },
+      trigger: 'blur',
+    },
+  ],
+  exposure_limit: [
+    {
+      validator: (_rule: unknown, _value: unknown, callback: (e?: Error) => void) => {
+        if (formData.rate_limit_type !== 3) {
+          callback();
+          return;
+        }
+        const v = formData.exposure_limit;
+        if (v === undefined || v === null || v <= 0) {
+          callback(new Error('请输入曝光量级'));
           return;
         }
         callback();
@@ -298,216 +649,286 @@ const rules: FormRules = {
   ],
 };
 
-// 禁用开始时间的日期（不能选择当前时间之前的日期）
 const disabledStartDate = (time: Date) => {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   return time.getTime() < now.getTime();
 };
-
-// 禁用结束时间的日期（不能选择当前时间之前的日期）
 const disabledEndDate = (time: Date) => {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   return time.getTime() < now.getTime();
 };
 
-
-// 开始时间变化时的处理
 const handleStartTimeChange = () => {
-  // 如果结束时间小于开始时间，清空结束时间
   if (formData.request_start_time && formData.request_end_time) {
     const startTime = new Date(formData.request_start_time);
     const endTime = new Date(formData.request_end_time);
     if (endTime < startTime) {
       formData.request_end_time = undefined;
-      // 触发表单验证
-      nextTick(() => {
-        formRef.value?.validateField('request_end_time');
-      });
+      nextTick(() => formRef.value?.validateField('request_end_time'));
     }
   }
-  // 触发表单验证
   nextTick(() => {
     formRef.value?.validateField('request_start_time');
     formRef.value?.validateField('request_end_time');
   });
 };
 
-// 曝光量级输入处理（限制最大值为10位数字）
 const handleExposureLimitInput = (value: number | null) => {
   if (value !== null && value.toString().length > 10) {
-    // 如果超过10位，截取前10位
-    const maxValue = parseInt(value.toString().substring(0, 10));
+    const maxValue = parseInt(value.toString().substring(0, 10), 10);
     formData.exposure_limit = maxValue;
     ElMessage.warning('曝光量级最多支持10个字符');
   }
 };
 
-// QPS限额输入处理（只允许数字）
+const handleQpsPeakInput = (value: number | null) => {
+  if (value === null || value === undefined || value < 1) {
+    formData.qps_peak_limit = 500;
+  }
+};
+
 const handleQpsLimitInput = (value: string) => {
-  // 只允许数字
   formData.qps_limit = value.replace(/[^\d]/g, '');
   if (formData.qps_limit.length > 6) {
     formData.qps_limit = formData.qps_limit.substring(0, 6);
     ElMessage.warning('QPS限额最多支持6个字符');
   }
-  // 清除错误提示，等待失焦时重新验证
-  qpsLimitError.value = '';
 };
 
-// QPS限额失焦处理
-const handleQpsLimitBlur = async () => {
-  if (!formData.qps_limit || !props.adslotId || !adSlotData.value) {
-    qpsLimitError.value = '';
-    remainingQps.value = null;
-    return;
+function onRateLimitTypeChange(rateLimitType: number) {
+  if (rateLimitType === RATE_LIMIT_TYPE_QPS) {
+    formData.qps_limit = undefined;
+    formData.qps_time_segment_type = QPS_TIME_SEGMENT_NO_SPLIT;
+    formData.qps_segments = [createDefaultQpsSegment()];
+    formData.request_volume_limit = undefined;
+    formData.freq_control_type = 0;
+    formData.request_volume_segments = [createDefaultRequestVolumeSegment()];
+    formData.exposure_limit = undefined;
+    formData.qps_peak_limit = undefined;
+    requestVolumeSegmentErrors.value = {};
+    requestVolumeSegmentSumError.value = '';
+    qpsSegmentErrors.value = {};
+  } else if (rateLimitType === RATE_LIMIT_TYPE_REQUEST_VOLUME) {
+    formData.qps_limit = undefined;
+    formData.qps_time_segment_type = QPS_TIME_SEGMENT_NO_SPLIT;
+    formData.qps_segments = [createDefaultQpsSegment()];
+    formData.exposure_limit = undefined;
+    formData.qps_peak_limit = undefined;
+    formData.request_volume_limit = undefined;
+    formData.freq_control_type = 0;
+    formData.request_volume_segments = [createDefaultRequestVolumeSegment()];
+    qpsSegmentErrors.value = {};
+    requestVolumeSegmentErrors.value = {};
+    requestVolumeSegmentSumError.value = '';
+  } else {
+    formData.qps_limit = undefined;
+    formData.qps_time_segment_type = QPS_TIME_SEGMENT_NO_SPLIT;
+    formData.qps_segments = [createDefaultQpsSegment()];
+    formData.request_volume_limit = undefined;
+    formData.freq_control_type = 0;
+    formData.request_volume_segments = [createDefaultRequestVolumeSegment()];
+    formData.exposure_limit = undefined;
+    formData.qps_peak_limit = 500;
+    qpsSegmentErrors.value = {};
+    requestVolumeSegmentErrors.value = {};
+    requestVolumeSegmentSumError.value = '';
   }
+}
 
-  const qpsLimitInt = parseInt(formData.qps_limit, 10);
-  if (isNaN(qpsLimitInt) || qpsLimitInt <= 0) {
-    qpsLimitError.value = '';
-    remainingQps.value = null;
-    return;
-  }
-
-  try {
-    const result = await checkQpsLimit({
-      cid: adSlotData.value.cid,
-      qps_limit: qpsLimitInt,
-      exclude_adslot_id: props.adslotId,
-    });
-
-    if (!result.valid) {
-      qpsLimitError.value = result.message || '该DSP所有广告位的累加QPS已超总额，请调整后提交';
-      remainingQps.value = result.remaining_qps ?? null;
-    } else {
-      qpsLimitError.value = '';
-      remainingQps.value = result.remaining_qps ?? null;
-    }
-  } catch (error: any) {
-    // 如果API调用失败，清空显示
-    qpsLimitError.value = '';
-    remainingQps.value = null;
-  }
-};
-
-// 显示/隐藏
 const visible = computed({
   get: () => props.modelValue,
   set: (val) => emit('update:modelValue', val),
 });
 
-// 加载广告位详情
 const loadAdSlotDetail = async () => {
   if (!props.adslotId) return;
   try {
     const detail = await getDspAdslotById(props.adslotId);
     adSlotData.value = detail;
-    // 保存原始时间值
     originalRequestStartTime.value = detail.request_start_time;
     originalRequestEndTime.value = detail.request_end_time || undefined;
-    // 更新表单数据
+
+    const segments = detail.floor_price_segments;
+    const priceType = (detail.floor_price_type as 'unified' | 'segmented') || 'unified';
+    if (priceType === 'segmented' && Array.isArray(segments) && segments.length > 0) {
+      formData.floor_price_type = 'segmented';
+      formData.floor_price_segments = segments.map((s) => ({
+        id: newSegmentId(),
+        start_hour: s.start_hour,
+        end_hour: s.end_hour,
+        floor_price: s.floor_price,
+      }));
+    } else {
+      formData.floor_price_type = 'unified';
+      formData.floor_price = detail.floor_price;
+      formData.floor_price_segments = [createDefaultSegment()];
+    }
+
+    const qpsSegs = detail.qps_segments;
+    const rvSegs = detail.request_volume_segments;
+    const rateLimitType = detail.rate_limit_type ?? 1;
+    const qpsTimeSegType = detail.qps_time_segment_type ?? QPS_TIME_SEGMENT_NO_SPLIT;
+    const freqControlType = detail.freq_control_type ?? 0;
+
     Object.assign(formData, {
-      floor_price: detail.floor_price,
       request_start_time: detail.request_start_time,
       request_end_time: detail.request_end_time || undefined,
-      exposure_limit: detail.exposure_limit,
-      qps_limit: detail.qps_limit || undefined,
+      rate_limit_type: rateLimitType,
+      qps_limit: detail.qps_limit ?? undefined,
+      qps_time_segment_type: qpsTimeSegType,
+      qps_segments: Array.isArray(qpsSegs) && qpsSegs.length > 0
+        ? qpsSegs.map((s) => ({ id: newSegmentId(), ...s }))
+        : [createDefaultQpsSegment()],
+      request_volume_limit: detail.request_volume_limit ?? undefined,
+      freq_control_type: freqControlType,
+      request_volume_segments: Array.isArray(rvSegs) && rvSegs.length > 0
+        ? rvSegs.map((s) => ({ id: newSegmentId(), ...s }))
+        : [createDefaultRequestVolumeSegment()],
+      exposure_limit: detail.exposure_limit ?? undefined,
+      qps_peak_limit: detail.qps_peak_limit ?? 500,
     });
-  } catch (error: any) {
-    console.error('加载广告位详情失败:', error);
-    ElMessage.error(error?.message || '加载广告位详情失败');
+  } catch (error: unknown) {
+    const msg = error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : '加载广告位详情失败';
+    ElMessage.error(msg);
   }
 };
 
-// 重置表单
 const resetForm = async () => {
   if (props.adslotId) {
     await loadAdSlotDetail();
-    nextTick(() => {
-      formRef.value?.clearValidate();
-      qpsLimitError.value = '';
-      remainingQps.value = null;
-    });
+    nextTick(() => formRef.value?.clearValidate());
   } else {
     clearForm();
   }
 };
 
-// 清空表单
 const clearForm = () => {
   Object.assign(formData, {
+    floor_price_type: 'unified',
     floor_price: undefined,
+    floor_price_segments: [createDefaultSegment()],
     request_start_time: undefined,
     request_end_time: undefined,
-    exposure_limit: undefined,
+    rate_limit_type: 1,
     qps_limit: undefined,
+    qps_time_segment_type: QPS_TIME_SEGMENT_NO_SPLIT,
+    qps_segments: [createDefaultQpsSegment()],
+    request_volume_limit: undefined,
+    freq_control_type: 0,
+    request_volume_segments: [createDefaultRequestVolumeSegment()],
+    exposure_limit: undefined,
+    qps_peak_limit: 500,
   });
+  segmentErrors.value = {};
+  qpsSegmentErrors.value = {};
+  requestVolumeSegmentErrors.value = {};
+  requestVolumeSegmentSumError.value = '';
   adSlotData.value = null;
   originalRequestStartTime.value = undefined;
   originalRequestEndTime.value = undefined;
-  qpsLimitError.value = '';
-  remainingQps.value = null;
   formRef.value?.resetFields();
 };
 
-// 关闭抽屉
 const handleClose = () => {
   clearForm();
   visible.value = false;
 };
 
-// 提交表单
 const handleSubmit = async () => {
   if (!formRef.value || !props.adslotId) return;
 
   await formRef.value.validate(async (valid) => {
-    if (!valid) {
+    if (!valid) return;
+    if (formData.floor_price_type === 'segmented' && !validateAllSegments()) {
+      ElMessage.warning('请修正分时段底价的时段设置（结束时间须大于起始时间，且时段不可重叠）');
       return;
     }
-
-    // 如果有QPS限额错误，不允许提交
-    if (qpsLimitError.value) {
-      // ElMessage.error(qpsLimitError.value);
+    if (formData.rate_limit_type === 1 && formData.qps_time_segment_type === QPS_TIME_SEGMENT_SPLIT && !validateQpsSegments()) {
+      ElMessage.warning('请修正QPS限流时段设置（结束时间须大于起始时间，且时段不可重叠）');
+      return;
+    }
+    if (formData.rate_limit_type === 2 && formData.freq_control_type === FREQ_CONTROL_SEGMENT && !validateRequestVolumeSegments()) {
+      if (requestVolumeSegmentSumError.value) {
+        ElMessage.warning(requestVolumeSegmentSumError.value);
+      } else {
+        ElMessage.warning('请修正请求量级时段设置（结束时间须大于起始时间，时段不可重叠，且占比总和不可超过100%）');
+      }
       return;
     }
 
     submitting.value = true;
-
     try {
-      const submitData: any = {
-        floor_price: formData.floor_price !== undefined && formData.floor_price !== null ? formData.floor_price : 0,
+      const submitData: Record<string, unknown> = {
+        floor_price_type: formData.floor_price_type,
         request_start_time: formData.request_start_time,
         request_end_time: formData.request_end_time !== undefined ? (formData.request_end_time || '') : undefined,
-        exposure_limit: formData.exposure_limit,
-        qps_limit: formData.qps_limit,
+        rate_limit_type: formData.rate_limit_type,
       };
 
-      // 修复 lint 报错：props.adslotId 可能为 null，updateDspAdslotConfig 要求 number 类型
-      await updateDspAdslotConfig(Number(props.adslotId), submitData);
+      if (formData.floor_price_type === 'unified') {
+        submitData.floor_price = formData.floor_price !== undefined && formData.floor_price !== null ? formData.floor_price : 0;
+        submitData.floor_price_segments = [];
+      } else {
+        submitData.floor_price = null;
+        submitData.floor_price_segments = formData.floor_price_segments.map((s) => ({
+          start_hour: s.start_hour,
+          end_hour: s.end_hour,
+          floor_price: s.floor_price,
+        }));
+      }
+
+      if (formData.rate_limit_type === 1) {
+        submitData.qps_limit = formData.qps_limit ?? '';
+        submitData.qps_time_segment_type = formData.qps_time_segment_type;
+        submitData.qps_segments = formData.qps_time_segment_type === QPS_TIME_SEGMENT_SPLIT
+          ? formData.qps_segments.map((s) => ({ start_hour: s.start_hour, end_hour: s.end_hour, pct_qps: s.pct_qps }))
+          : [];
+        submitData.request_volume_limit = null;
+        submitData.freq_control_type = null;
+        submitData.request_volume_segments = null;
+        submitData.exposure_limit = null;
+        submitData.qps_peak_limit = null;
+      } else if (formData.rate_limit_type === 2) {
+        submitData.qps_limit = null;
+        submitData.qps_time_segment_type = null;
+        submitData.qps_segments = null;
+        submitData.request_volume_limit = formData.request_volume_limit ?? 0;
+        submitData.freq_control_type = formData.freq_control_type;
+        submitData.request_volume_segments = formData.freq_control_type === FREQ_CONTROL_SEGMENT
+          ? formData.request_volume_segments.map((s) => ({ start_hour: s.start_hour, end_hour: s.end_hour, pct_volume: s.pct_volume }))
+          : [];
+        submitData.exposure_limit = null;
+        submitData.qps_peak_limit = null;
+      } else {
+        submitData.qps_limit = null;
+        submitData.qps_time_segment_type = null;
+        submitData.qps_segments = null;
+        submitData.request_volume_limit = null;
+        submitData.freq_control_type = null;
+        submitData.request_volume_segments = null;
+        submitData.exposure_limit = formData.exposure_limit ?? 0;
+        submitData.qps_peak_limit = formData.qps_peak_limit ?? 500;
+      }
+
+      await updateDspAdslotConfig(Number(props.adslotId), submitData as Parameters<typeof updateDspAdslotConfig>[1]);
 
       ElMessage.success('更新广告配置成功');
       emit('success');
       handleClose();
-    } catch (error: any) {
-      // 检查是否是QPS限额超限错误
-      if (error?.message?.includes('累加QPS已超总额')) {
-        qpsLimitError.value = '该DSP所有广告位的累加QPS已超总额，请调整后提交';
-      }
-      ElMessage.error(error?.message || '更新广告配置失败');
+    } catch (error: unknown) {
+      const msg = error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : '更新广告配置失败';
+      ElMessage.error(msg);
     } finally {
       submitting.value = false;
     }
   });
 };
 
-// 监听抽屉打开和adslotId变化，重置表单
 watch([visible, () => props.adslotId], ([newVisible]) => {
   if (newVisible) {
-    nextTick(() => {
-      resetForm();
-    });
+    nextTick(() => resetForm());
   } else {
     clearForm();
   }
@@ -550,16 +971,19 @@ watch([visible, () => props.adslotId], ([newVisible]) => {
   line-height: 14px;
 }
 
-.remaining-qps-text {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #67c23a;
-  line-height: 14px;
+.floor-segment-row :deep(.el-form-item__content) {
+  display: block;
 }
 
-/* 修复多行错误信息显示问题 */
+.segment-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 :deep(.el-form-item) {
-  margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+  margin-bottom: 28px;
 }
 
 :deep(.el-form-item__error) {
@@ -572,4 +996,3 @@ watch([visible, () => props.adslotId], ([newVisible]) => {
   padding-top: 0px;
 }
 </style>
-

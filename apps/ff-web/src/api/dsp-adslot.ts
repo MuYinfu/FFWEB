@@ -17,8 +17,18 @@ export interface DspAdslotListItem {
   material_types: string[];
   ad_id: string;
   os: string;
+  /** 限流方式：1-请求QPS 2-请求量级 3-曝光量级（未配置为0） */
+  rate_limit_type?: number;
+  /** 请求QPS总量（限流方式=1时有效） */
+  qps_limit?: string | null;
+  /** 请求量级总量，万次（限流方式=2时有效） */
+  request_volume_limit?: number | null;
+  /** 曝光量级总量（限流方式=3时有效） */
+  exposure_limit?: number | null;
   status: number; // 0-关闭，1-启用
   ad_config_status: number; // 0-未配置，1-已配置
+  /** DSP接入状态：0-接入中 1-测试中 2-已上线 3-已下线（3 时不允许广告位开启） */
+  dsp_access_status?: number;
   updated_time: string;
   /** 请求该DSP广告位的SSP列表（来自SSP广告位管理-广告配置-请求DSP） */
   request_ssp?: RequestSspItem[];
@@ -98,14 +108,46 @@ export interface UpdateDspAdslotResponse {
   success: boolean;
 }
 
+// 限流方式枚举
+export const RATE_LIMIT_TYPE_QPS = 1;
+export const RATE_LIMIT_TYPE_REQUEST_VOLUME = 2;
+export const RATE_LIMIT_TYPE_EXPOSURE = 3;
+// QPS限流时段
+export const QPS_TIME_SEGMENT_NO_SPLIT = 0;
+export const QPS_TIME_SEGMENT_SPLIT = 1;
+// 频控方式：时段控制
+export const FREQ_CONTROL_SEGMENT = 2;
+
+// QPS分时段项（不含前端用的 id）
+export interface QpsSegmentItem {
+  start_hour: number;
+  end_hour: number;
+  pct_qps: number;
+}
+// 请求量级分时段项
+export interface RequestVolumeSegmentItem {
+  start_hour: number;
+  end_hour: number;
+  pct_volume: number;
+}
+
 // 更新DSP广告位配置请求参数（广告配置抽屉）
 export interface UpdateDspAdslotConfigRequest {
   id: number;
-  floor_price?: number; // 底价设置
-  request_start_time?: string; // 请求开始时间
-  request_end_time?: string; // 请求结束时间
-  exposure_limit?: number; // 曝光量级
-  qps_limit?: string; // QPS限额
+  floor_price_type?: 'unified' | 'segmented';
+  floor_price?: number | null;
+  floor_price_segments?: Array<{ start_hour: number; end_hour: number; floor_price: number }>;
+  request_start_time?: string;
+  request_end_time?: string;
+  rate_limit_type: number;
+  qps_limit?: string | null;
+  qps_time_segment_type?: number | null;
+  qps_segments?: Array<{ start_hour: number; end_hour: number; pct_qps: number }> | null;
+  request_volume_limit?: number | null;
+  freq_control_type?: number | null;
+  request_volume_segments?: Array<{ start_hour: number; end_hour: number; pct_volume: number }> | null;
+  exposure_limit?: number | null;
+  qps_peak_limit?: number | null;
 }
 
 // 更新DSP广告位配置响应
@@ -127,7 +169,7 @@ export interface UpdateDspAdslotStatusResponse {
 // DSP广告位详情
 export interface DspAdslotDetail {
   id: number;
-  cid: string; // DSP CID（系统自动生成的媒体ID）
+  cid: string;
   dsp_name: string;
   ad_slot_type: string;
   ad_slot_name: string;
@@ -142,11 +184,20 @@ export interface DspAdslotDetail {
   video_duration_min?: number | null;
   video_duration_max?: number | null;
   interaction_types: string[];
+  floor_price_type?: string;
   floor_price?: number;
+  floor_price_segments?: Array<{ start_hour: number; end_hour: number; floor_price: number }>;
   request_start_time?: string;
   request_end_time?: string;
-  exposure_limit?: number;
+  rate_limit_type?: number;
   qps_limit?: string;
+  qps_time_segment_type?: number;
+  qps_segments?: Array<{ start_hour: number; end_hour: number; pct_qps: number }>;
+  request_volume_limit?: number;
+  freq_control_type?: number;
+  request_volume_segments?: Array<{ start_hour: number; end_hour: number; pct_volume: number }>;
+  exposure_limit?: number;
+  qps_peak_limit?: number;
   created_time: string;
   updated_time: string;
 }

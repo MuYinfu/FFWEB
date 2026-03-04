@@ -13,6 +13,10 @@ export interface SspListItem {
   billing_rule?: number;
   deduction_ratio?: number;
   updated_time: string;
+  /** 接收请求QPS总量（仅当该SSP下开启的广告位限流方式一致且为QPS时展示） */
+  receive_request_qps?: number;
+  /** 接收请求量级总量，万（仅当该SSP下开启的广告位限流方式一致且为量级、或混合时统一折成量级展示） */
+  receive_request_volume?: number;
 }
 
 // SSP详情类型

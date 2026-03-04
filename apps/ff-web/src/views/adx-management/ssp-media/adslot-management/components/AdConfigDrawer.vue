@@ -145,24 +145,57 @@
           </div>
         </template>
 
-        <!-- 接收请求量级 -->
-        <el-form-item label="接收请求量级" prop="daily_request_limit" required>
-          <div style="display: flex; align-items: center; width: 100%">
-            <el-input-number
-              v-model="formData.daily_request_limit"
-              :min="1"
-              :precision="0"
-              placeholder="请输入每日广告上限"
-              :controls-position="'right'"
-              style="flex: 1"
-              @input="handleDailyRequestLimitInput"
-            />
-            <span style="margin-left: 8px; white-space: nowrap">CPM</span>
-          </div>
-          <div class="form-tip">
-            接收SSP广告请求时，按照配置的曝光量级进行向DSP转发，当超过配置曝光量级时，则不再转发
-          </div>
+        <!-- 接收请求限流：单选项 请求QPS | 请求量级 -->
+        <el-form-item label="接收请求限流" prop="rate_limit_type" required>
+          <el-radio-group v-model="formData.rate_limit_type">
+            <el-radio :label="1">请求QPS</el-radio>
+            <el-radio :label="2">请求量级</el-radio>
+          </el-radio-group>
         </el-form-item>
+
+        <!-- 请求QPS：QPS限额输入框（参考 DSP 广告配置：maxlength=6，超过6位不再增加） -->
+        <template v-if="formData.rate_limit_type === 1">
+          <el-form-item label="QPS限额" prop="qps_limit" required>
+            <el-input
+              v-model="formData.qps_limit"
+              placeholder="请输入QPS限额"
+              :maxlength="6"
+              @input="handleQpsLimitInput"
+            />
+            <div class="form-tip">
+              接收SSP广告请求时，采用限制QPS的方式进行流量频控。
+            </div>
+          </el-form-item>
+        </template>
+
+        <!-- 请求量级：请求量级输入框 + 频控方式 -->
+        <template v-if="formData.rate_limit_type === 2">
+          <el-form-item label="请求量级" prop="request_volume_limit" required>
+            <div style="display: flex; align-items: center; width: 100%">
+              <el-input-number
+                v-model="formData.request_volume_limit"
+                :min="1"
+                :precision="0"
+                placeholder="请输入接收请求量级"
+                :controls-position="'right'"
+                style="flex: 1"
+              />
+              <span style="margin-left: 8px; white-space: nowrap">万次</span>
+            </div>
+            <div class="form-tip">
+              接收SSP广告请求时，采用限制请求量级的方式进行流量频控，到达量级后，不再填充广告
+            </div>
+          </el-form-item>
+          <el-form-item label="频控方式" prop="freq_control_type" required>
+            <el-radio-group v-model="formData.freq_control_type">
+              <el-radio :label="1">均匀接收</el-radio>
+              <el-radio :label="2">全量接收</el-radio>
+            </el-radio-group>
+            <div class="form-tip">
+              均匀接收：流量请求按24h均匀接收，底层为QPS限制，QPS=接收请求量级/24/60/60。全量接收：限制QPS峰值，按QPS 1000设定（后期会修改峰值阈值）
+            </div>
+          </el-form-item>
+        </template>
 
         <!-- 接收请求时间 -->
         <el-form-item label="接收请求时间" prop="request_start_time" required>
@@ -197,25 +230,6 @@
           </div>
         </el-form-item>
 
-        <!-- QPS限额 -->
-        <el-form-item label="QPS限额" prop="qps_limit">
-          <el-input-number
-            v-model="formData.qps_limit"
-            :min="1"
-            :precision="0"
-            placeholder="请输入QPS限额"
-            :controls-position="'right'"
-            style="width: 100%"
-            @input="handleQpsLimitInput"
-            @blur="handleQpsLimitBlur"
-          />
-          <div v-if="qpsLimitError" class="error-text">
-            {{ qpsLimitError }}
-          </div>
-          <div v-if="remainingQps !== null && !qpsLimitError" class="remaining-qps-text">
-            剩余QPS：{{ remainingQps }}
-          </div>
-        </el-form-item>
       </el-form>
     </el-scrollbar>
 
@@ -241,7 +255,6 @@ import { Plus, Minus } from '@element-plus/icons-vue';
 import { 
   updateAdSlot, 
   getAdSlotById,
-  checkQpsLimit,
   type AdSlotListItem,
   type DspListItem,
   type DspTargetConfig
@@ -275,12 +288,6 @@ const formRef = ref<FormInstance>();
 
 // 提交状态
 const submitting = ref(false);
-
-// QPS限额错误提示
-const qpsLimitError = ref('');
-
-// 剩余QPS数量
-const remainingQps = ref<number | null>(null);
 
 // 保存原始时间值（用于编辑时判断是否变化）
 const originalRequestStartTime = ref<string | undefined>(undefined);
@@ -375,17 +382,21 @@ const getCascaderOptionsForIndex = (currentIndex: number) => {
 const formData = reactive<{
   request_dsp_type: number;
   dsp_target_configs: ExtendedDspTargetConfig[];
-  daily_request_limit?: number;
+  rate_limit_type?: number; // 1-请求QPS，2-请求量级
+  qps_limit?: string | number; // 表单内用字符串便于 el-input maxlength，提交时转 number
+  request_volume_limit?: number;
+  freq_control_type?: number; // 1-均匀接收，2-全量接收
   request_start_time?: string;
   request_end_time?: string;
-  qps_limit?: number;
 }>({
-  request_dsp_type: 0, // 0-全部请求，1-定向请求
+  request_dsp_type: 0,
   dsp_target_configs: [],
-  daily_request_limit: undefined,
+  rate_limit_type: undefined,
+  qps_limit: undefined,
+  request_volume_limit: undefined,
+  freq_control_type: undefined,
   request_start_time: undefined,
   request_end_time: undefined,
-  qps_limit: undefined,
 });
 
 const pickerOptions = {
@@ -432,9 +443,70 @@ const rules: FormRules = {
   request_dsp_type: [
     { required: true, message: '请选择请求DSP类型', trigger: 'change' },
   ],
-  daily_request_limit: [
-    { required: true, message: '请输入接收请求量级', trigger: 'blur' },
-    { type: 'number', min: 1, message: '接收请求量级必须大于0', trigger: 'blur' },
+  rate_limit_type: [
+    { required: true, message: '请选择接收请求限流方式', trigger: 'change' },
+  ],
+  qps_limit: [
+    {
+      validator: (_rule: any, value: any, callback: (e?: Error) => void) => {
+        if (formData.rate_limit_type !== 1) {
+          callback();
+          return;
+        }
+        const str = value === undefined || value === null ? '' : String(value).trim();
+        if (str === '') {
+          callback(new Error('请输入QPS限额'));
+          return;
+        }
+        const num = parseInt(str, 10);
+        if (isNaN(num) || num < 1) {
+          callback(new Error('QPS限额必须大于0'));
+          return;
+        }
+        if (str.length > 6) {
+          callback(new Error('QPS限额最多6位'));
+          return;
+        }
+        callback();
+      },
+      trigger: 'blur',
+    },
+  ],
+  request_volume_limit: [
+    {
+      validator: (_rule: any, value: any, callback: (e?: Error) => void) => {
+        if (formData.rate_limit_type !== 2) {
+          callback();
+          return;
+        }
+        if (value === undefined || value === null || value === '') {
+          callback(new Error('请输入接收请求量级'));
+          return;
+        }
+        if (typeof value === 'number' && value < 1) {
+          callback(new Error('接收请求量级必须大于0'));
+          return;
+        }
+        callback();
+      },
+      trigger: 'blur',
+    },
+  ],
+  freq_control_type: [
+    {
+      validator: (_rule: any, value: any, callback: (e?: Error) => void) => {
+        if (formData.rate_limit_type !== 2) {
+          callback();
+          return;
+        }
+        if (value === undefined || value === null) {
+          callback(new Error('请选择频控方式'));
+          return;
+        }
+        callback();
+      },
+      trigger: 'change',
+    },
   ],
   request_start_time: [
     { required: true, message: '请选择接收请求开始时间', trigger: 'change' },
@@ -574,53 +646,10 @@ const removeDspConfig = (index: number) => {
   });
 };
 
-// 接收请求量级输入处理（限制最大值为10位数字）
-const handleDailyRequestLimitInput = (value: number | null) => {
-  if (value !== null && value.toString().length > 10) {
-    // 如果超过10位，截取前10位
-    const maxValue = parseInt(value.toString().substring(0, 10));
-    formData.daily_request_limit = maxValue;
-    ElMessage.warning('接收请求量级最多支持10个字符');
-  }
-};
-
-// QPS限额输入处理（限制最大值为6位数字）
-const handleQpsLimitInput = (value: number | null) => {
-  if (value !== null && value.toString().length > 6) {
-    // 如果超过6位，截取前6位
-    const maxValue = parseInt(value.toString().substring(0, 6));
-    formData.qps_limit = maxValue;
-    ElMessage.warning('QPS限额最多支持6个字符');
-  }
-};
-
-// QPS限额失焦处理
-const handleQpsLimitBlur = async () => {
-  if (!formData.qps_limit || !props.adSlotData?.ssp_id) {
-    qpsLimitError.value = '';
-    remainingQps.value = null;
-    return;
-  }
-
-  try {
-    const result = await checkQpsLimit({
-      ssp_id: props.adSlotData.ssp_id!,
-      qps_limit: formData.qps_limit,
-      exclude_adslot_id: props.adSlotData.id,
-    });
-
-    if (!result.valid) {
-      qpsLimitError.value = result.message || '该SSP所有广告位的累加QPS已超总额，请调整后提交';
-      remainingQps.value = result.remaining_qps ?? null;
-    } else {
-      qpsLimitError.value = '';
-      remainingQps.value = result.remaining_qps ?? null;
-    }
-  } catch (error: any) {
-    // 如果API调用失败，清空显示
-    qpsLimitError.value = '';
-    remainingQps.value = null;
-  }
+// QPS限额输入处理：仅允许数字，超过6位后不再增加（与 DSP 广告配置一致）
+const handleQpsLimitInput = (value: string) => {
+  const digitsOnly = value.replace(/[^\d]/g, '');
+  formData.qps_limit = digitsOnly.length > 6 ? digitsOnly.substring(0, 6) : digitsOnly;
 };
 
 // 显示/隐藏
@@ -672,12 +701,14 @@ const loadAdSlotDetail = async () => {
     
     // 更新表单数据
     Object.assign(formData, {
-      request_dsp_type: detail.request_dsp_type !== undefined ? detail.request_dsp_type : 0, // 默认为0（全部请求）
+      request_dsp_type: detail.request_dsp_type !== undefined ? detail.request_dsp_type : 0,
       dsp_target_configs: processedConfigs,
-      daily_request_limit: detail.daily_request_limit,
+      rate_limit_type: detail.rate_limit_type ?? 1,
+      qps_limit: detail.qps_limit != null ? String(detail.qps_limit) : undefined,
+      request_volume_limit: detail.request_volume_limit,
+      freq_control_type: detail.freq_control_type,
       request_start_time: detail.request_start_time,
       request_end_time: detail.request_end_time,
-      qps_limit: detail.qps_limit,
     });
 
     // 如果定向请求但没有配置，添加一个默认配置
@@ -703,7 +734,6 @@ const resetForm = async () => {
     
     nextTick(() => {
       formRef.value?.clearValidate();
-      qpsLimitError.value = '';
     });
   } else {
     clearForm();
@@ -713,17 +743,17 @@ const resetForm = async () => {
 // 清空表单
 const clearForm = () => {
   Object.assign(formData, {
-    request_dsp_type: 0, // 0-全部请求，1-定向请求
+    request_dsp_type: 0,
     dsp_target_configs: [],
-    daily_request_limit: undefined,
+    rate_limit_type: undefined,
+    qps_limit: undefined,
+    request_volume_limit: undefined,
+    freq_control_type: undefined,
     request_start_time: undefined,
     request_end_time: undefined,
-    qps_limit: undefined,
   });
   originalRequestStartTime.value = undefined;
   originalRequestEndTime.value = undefined;
-  qpsLimitError.value = '';
-  remainingQps.value = null;
   formRef.value?.resetFields();
 };
 
@@ -768,48 +798,19 @@ const handleSubmit = async () => {
       return;
     }
 
-    // 提交时校验QPS限额
-    if (formData.qps_limit && props.adSlotData?.ssp_id) {
-      try {
-        const result = await checkQpsLimit({
-          ssp_id: props.adSlotData.ssp_id,
-          qps_limit: formData.qps_limit,
-          exclude_adslot_id: props.adSlotData.id,
-        });
-
-        if (!result.valid) {
-          qpsLimitError.value = result.message || '该SSP所有广告位的累加QPS已超总额，请调整后提交';
-          remainingQps.value = result.remaining_qps ?? null;
-          ElMessage.error(qpsLimitError.value);
-          return;
-        } else {
-          qpsLimitError.value = '';
-          remainingQps.value = result.remaining_qps ?? null;
-        }
-      } catch (error: any) {
-        // 如果API调用失败，显示错误信息
-        qpsLimitError.value = error?.message || 'QPS限额校验失败，请稍后重试';
-        remainingQps.value = null;
-        ElMessage.error(qpsLimitError.value);
-        return;
-      }
-    }
-
-    // 如果有QPS限额错误，不允许提交
-    if (qpsLimitError.value) {
-      ElMessage.error(qpsLimitError.value);
-      return;
-    }
-
     submitting.value = true;
 
     try {
       const submitData: any = {
         request_dsp_type: formData.request_dsp_type,
-        daily_request_limit: formData.daily_request_limit,
         request_start_time: formData.request_start_time,
         request_end_time: formData.request_end_time !== undefined ? (formData.request_end_time || '') : undefined,
-        qps_limit: formData.qps_limit,
+        rate_limit_type: formData.rate_limit_type,
+        qps_limit: formData.rate_limit_type === 1 && formData.qps_limit !== undefined && formData.qps_limit !== ''
+          ? Number(formData.qps_limit)
+          : undefined,
+        request_volume_limit: formData.rate_limit_type === 2 ? formData.request_volume_limit : undefined,
+        freq_control_type: formData.rate_limit_type === 2 ? formData.freq_control_type : undefined,
       };
 
       if (formData.request_dsp_type === 1) {
@@ -888,20 +889,6 @@ watch(() => formData.dsp_target_configs, () => {
   margin-top: 4px;
   font-size: 12px;
   color: #909399;
-  line-height: 14px;
-}
-
-.error-text {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #f56c6c;
-  line-height: 14px;
-}
-
-.remaining-qps-text {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #409eff;
   line-height: 14px;
 }
 

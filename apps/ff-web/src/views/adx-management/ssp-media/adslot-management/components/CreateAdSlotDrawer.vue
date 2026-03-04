@@ -2,7 +2,7 @@
   <el-drawer
     v-model="visible"
     :title="drawerTitle"
-    :size="800"
+    :size="820"
     @close="handleClose"
   >
     <el-scrollbar height="calc(100vh - 120px)">
@@ -71,17 +71,80 @@
           :is-edit-mode="isManageMode"
         />
 
-        <!-- 扣费比例 -->
-        <el-form-item label="扣费比例" prop="deduction_ratio">
-          <el-input
-            v-model="formData.deduction_ratio"
-            placeholder="请输入扣费比例"
-            :maxlength="3"
-            clearable
-            @input="handleDeductionInput"
-          >
-            <template #append>%</template>
-          </el-input>
+        <!-- 扣费比例：统一扣费 / 阶梯扣费 二选一 -->
+        <el-form-item label="扣费比例" required>
+          <div class="deduction-ratio-wrap">
+            <el-radio-group v-model="formData.deduction_type" class="deduction-type-radio">
+              <el-radio value="unified">统一扣费</el-radio>
+              <el-radio value="tiered">阶梯扣费</el-radio>
+            </el-radio-group>
+            <!-- 统一扣费：单输入框 -->
+            <template v-if="formData.deduction_type === 'unified'">
+              <el-form-item prop="deduction_ratio" class="unified-ratio-item">
+                <el-input
+                  v-model="formData.deduction_ratio"
+                  placeholder="请输入扣费比例"
+                  :maxlength="3"
+                  clearable
+                  @input="handleDeductionInput"
+                >
+                  <template #append>%</template>
+                </el-input>
+              </el-form-item>
+            </template>
+            <!-- 阶梯扣费：出价范围 + 扣费比例，可增删行 -->
+            <template v-else>
+              <div v-for="(range, index) in formData.tiered_deduction_ranges" :key="index" class="tiered-range-row">
+                <div class="tiered-range-fields">
+                  <span class="tiered-label">出价范围</span>
+                  <el-input
+                    v-model="range.min_bid"
+                    placeholder="最低出价"
+                    class="bid-input"
+                    @input="(v: string) => handleTieredBidInput(v, index, 'min')"
+                    @blur="formatTieredBid(index, 'min')"
+                  />
+                  <span class="tiered-sep">至</span>
+                  <el-input
+                    v-model="range.max_bid"
+                    placeholder="最高出价"
+                    class="bid-input"
+                    @input="(v: string) => handleTieredBidInput(v, index, 'max')"
+                    @blur="formatTieredBid(index, 'max')"
+                  />
+                  <el-input
+                    v-model="range.ratio"
+                    placeholder="扣费比例"
+                    class="ratio-input"
+                    maxlength="3"
+                    @input="(v: string) => handleTieredRatioInput(v, index)"
+                  >
+                    <template #append>%</template>
+                  </el-input>
+                </div>
+                <div class="tiered-actions">
+                  <el-button
+                    v-if="formData.tiered_deduction_ranges.length > 1"
+                    type="danger"
+                    circle
+                    @click="removeTieredRange(index)"
+                  >
+                    <el-icon><Minus /></el-icon>
+                  </el-button>
+                  <el-button
+                    type="primary"
+                    circle
+                    @click="addTieredRange"
+                  >
+                    <el-icon><Plus /></el-icon>
+                  </el-button>
+                </div>
+              </div>
+              <el-form-item prop="tiered_deduction_ranges" class="tiered-validate-item">
+                <div v-if="tieredDeductionError" class="tiered-error">{{ tieredDeductionError }}</div>
+              </el-form-item>
+            </template>
+          </div>
         </el-form-item>
 
         <!-- 扣费时间 -->
@@ -150,6 +213,7 @@ import { INTERACTION_TYPES } from '@/constants/interactionTypes';
 import SspMaterialConfigForm from './SspMaterialConfigForm.vue';
 import { useSspAdSlotConfig } from './composables/useAdSlotConfig';
 import { IMAGE_MATERIAL_TYPE_VALUES, VIDEO_MATERIAL_TYPE_VALUES } from '@/constants/materialTypes';
+import { Plus, Minus } from '@element-plus/icons-vue';
 
 // Props
 interface Props {
@@ -187,13 +251,22 @@ const drawerTitle = computed(() => {
   return isManageMode.value ? '配置管理' : '广告位新建';
 });
 
+// 阶梯扣费单行：出价范围 [min_bid, max_bid] + 扣费比例
+export interface TieredDeductionRange {
+  min_bid: string;
+  max_bid: string;
+  ratio: string;
+}
+
 // 表单数据
 const formData = reactive<{
   ad_slot_type: string;
   ssp_id: number | undefined;
   os: string;
   material_config: SspMaterialConfig | null;
+  deduction_type: 'unified' | 'tiered';
   deduction_ratio: string | number | undefined;
+  tiered_deduction_ranges: TieredDeductionRange[];
   deduction_time: string;
   interaction_types: string[];
   ad_slot_name: string;
@@ -202,7 +275,9 @@ const formData = reactive<{
   ssp_id: undefined,
   os: '',
   material_config: null,
+  deduction_type: 'unified',
   deduction_ratio: undefined,
+  tiered_deduction_ranges: [{ min_bid: '', max_bid: '', ratio: '' }],
   deduction_time: '',
   interaction_types: [],
   ad_slot_name: '',
@@ -354,8 +429,12 @@ const convertFlatToMaterialConfig = (data: any, adSlotType?: string): SspMateria
   return config;
 };
 
-// 自定义验证器：扣费比例（0-20的正整数）
+// 自定义验证器：扣费比例（0-20的正整数，仅统一扣费时校验）
 const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
+  if (formData.deduction_type !== 'unified') {
+    callback();
+    return;
+  }
   if (value === '' || value === undefined || value === null) {
     callback(new Error('请输入扣费比例'));
     return;
@@ -370,16 +449,97 @@ const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
 
 // 处理扣费比例输入（只允许0-20的整数）
 const handleDeductionInput = (value: string) => {
-  // 移除非数字字符
   const numericValue = value.replace(/[^\d]/g, '');
   if (numericValue !== value) {
     formData.deduction_ratio = numericValue || undefined;
   }
-  // 限制最大值20
   if (numericValue && Number(numericValue) > 20) {
     formData.deduction_ratio = '20';
   }
 };
+
+// 阶梯扣费：增加一行
+const addTieredRange = () => {
+  formData.tiered_deduction_ranges.push({ min_bid: '', max_bid: '', ratio: '' });
+};
+
+// 阶梯扣费：删除一行
+const removeTieredRange = (index: number) => {
+  if (formData.tiered_deduction_ranges.length <= 1) return;
+  formData.tiered_deduction_ranges.splice(index, 1);
+};
+
+// 出价输入：仅允许数字与一位小数点，0-100，保留两位小数（blur 时格式化）
+const handleTieredBidInput = (value: string, index: number, field: 'min' | 'max') => {
+  let v = value.replace(/[^\d.]/g, '');
+  const parts = v.split('.');
+  if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+  else if (parts.length === 2 && parts[1].length > 2) v = parts[0] + '.' + parts[1].slice(0, 2);
+  const num = parseFloat(v);
+  if (!Number.isNaN(num) && num > 100) v = '100';
+  if (field === 'min') formData.tiered_deduction_ranges[index].min_bid = v;
+  else formData.tiered_deduction_ranges[index].max_bid = v;
+};
+
+// 出价失焦：格式化为两位小数，并限制 0-100
+const formatTieredBid = (index: number, field: 'min' | 'max') => {
+  const r = formData.tiered_deduction_ranges[index];
+  const raw = field === 'min' ? r.min_bid : r.max_bid;
+  if (raw === '') return;
+  let num = parseFloat(raw);
+  if (Number.isNaN(num)) {
+    if (field === 'min') r.min_bid = '';
+    else r.max_bid = '';
+    return;
+  }
+  num = Math.max(0, Math.min(100, num));
+  const formatted = num.toFixed(2);
+  if (field === 'min') r.min_bid = formatted;
+  else r.max_bid = formatted;
+};
+
+// 阶梯扣费比例输入：仅允许正整数
+const handleTieredRatioInput = (value: string, index: number) => {
+  const v = value.replace(/[^\d]/g, '');
+  formData.tiered_deduction_ranges[index].ratio = v;
+};
+
+// 阶梯扣费校验错误信息（用于提交前与展示）
+const tieredDeductionError = computed(() => {
+  if (formData.deduction_type !== 'tiered') return '';
+  const ranges = formData.tiered_deduction_ranges;
+  for (let i = 0; i < ranges.length; i++) {
+    const r = ranges[i];
+    const min = parseFloat(r.min_bid);
+    const max = parseFloat(r.max_bid);
+    const ratio = r.ratio.trim();
+    if (r.min_bid !== '' || r.max_bid !== '' || ratio !== '') {
+      if (r.min_bid === '' || r.max_bid === '') return '请填写完整出价范围';
+      if (Number.isNaN(min) || min < 0 || min > 100) return '最低出价需在 0-100 之间，保留两位小数';
+      if (Number.isNaN(max) || max < 0 || max > 100) return '最高出价需在 0-100 之间，保留两位小数';
+      if (max <= min) return '最高出价须大于最低出价';
+      if (ratio === '') return '请填写扣费比例';
+      const ratioNum = parseInt(ratio, 10);
+      if (Number.isNaN(ratioNum) || ratioNum < 1 || !Number.isInteger(Number(ratio))) return '扣费比例须为正整数，单位为 %';
+    }
+  }
+  // 检查出价范围是否重复/重叠
+  const filled = ranges
+    .map((r) => {
+      const a = parseFloat(r.min_bid);
+      const b = parseFloat(r.max_bid);
+      return Number.isNaN(a) || Number.isNaN(b) ? null : [a, b] as [number, number];
+    })
+    .filter((x): x is [number, number] => x !== null);
+  for (let i = 0; i < filled.length; i++) {
+    for (let j = i + 1; j < filled.length; j++) {
+      const [a, b] = filled[i];
+      const [c, d] = filled[j];
+      if (a < d && c < b) return '出价范围不可重复或重叠';
+    }
+  }
+  return '';
+});
 
 // 缓存最近一次验证结果，避免重复请求
 let lastAdSlotNameCheck: { name: string; adSlotType: string; os: string; excludeId?: number; result: boolean } | null = null;
@@ -783,8 +943,21 @@ const loadManageData = async () => {
     formData.os = detail.os;
     formData.ad_slot_name = detail.ad_slot_name;
     
-    // 填充扣费相关字段
-    formData.deduction_ratio = detail.deduction_ratio;
+    // 填充扣费相关字段（若后端返回阶梯扣费则回显，否则按统一扣费回显）
+    const tieredRanges = (detail as any).deduction_tiered_ranges;
+    if (tieredRanges && Array.isArray(tieredRanges) && tieredRanges.length > 0) {
+      formData.deduction_type = 'tiered';
+      formData.tiered_deduction_ranges = tieredRanges.map((r: { min_bid?: number; max_bid?: number; ratio?: number }) => ({
+        min_bid: r.min_bid != null ? Number(r.min_bid).toFixed(2) : '',
+        max_bid: r.max_bid != null ? Number(r.max_bid).toFixed(2) : '',
+        ratio: r.ratio != null ? String(r.ratio) : '',
+      }));
+      formData.deduction_ratio = undefined;
+    } else {
+      formData.deduction_type = 'unified';
+      formData.deduction_ratio = detail.deduction_ratio;
+      formData.tiered_deduction_ranges = [{ min_bid: '', max_bid: '', ratio: '' }];
+    }
     formData.deduction_time = detail.deduction_time || '';
     formData.interaction_types = detail.interaction_types || [];
     
@@ -812,7 +985,9 @@ const clearForm = () => {
     ssp_id: undefined,
     os: '',
     material_config: null,
+    deduction_type: 'unified',
     deduction_ratio: undefined,
+    tiered_deduction_ranges: [{ min_bid: '', max_bid: '', ratio: '' }],
     deduction_time: '',
     interaction_types: [],
     ad_slot_name: '',
@@ -849,6 +1024,21 @@ const handleSubmit = async () => {
       return;
     }
 
+    // 阶梯扣费时校验出价范围与比例
+    if (formData.deduction_type === 'tiered') {
+      const hasAnyFilled = formData.tiered_deduction_ranges.some(
+        (r) => r.min_bid !== '' || r.max_bid !== '' || r.ratio !== ''
+      );
+      if (!hasAnyFilled) {
+        ElMessage.warning('请至少配置一个出价范围的扣费比例');
+        return;
+      }
+      if (tieredDeductionError.value) {
+        ElMessage.warning(tieredDeductionError.value);
+        return;
+      }
+    }
+
     // 检查素材尺寸输入框的校验状态
     if (materialConfigFormRef.value) {
       // 如果选中了"其他"尺寸，需要先触发校验
@@ -881,7 +1071,7 @@ const handleSubmit = async () => {
         }
 
         // 管理模式：更新所有素材配置字段
-        await updateAdSlot(props.adSlotData.id, {
+        const updatePayload: Record<string, any> = {
           ad_slot_name: formData.ad_slot_name,
           material_types: flatConfig.material_types,
           image_types: flatConfig.image_types,
@@ -889,10 +1079,23 @@ const handleSubmit = async () => {
           material_sizes: flatConfig.material_sizes,
           video_duration_min: flatConfig.video_duration_min ?? undefined,
           video_duration_max: flatConfig.video_duration_max ?? undefined,
-          deduction_ratio: formData.deduction_ratio ? Number(formData.deduction_ratio) : undefined,
+          deduction_type: formData.deduction_type,
           deduction_time: formData.deduction_time || undefined,
           interaction_types: formData.interaction_types,
-        });
+        };
+        if (formData.deduction_type === 'unified') {
+          updatePayload.deduction_ratio = formData.deduction_ratio != null && formData.deduction_ratio !== '' ? Number(formData.deduction_ratio) : undefined;
+        } else {
+          updatePayload.deduction_ratio = undefined;
+          updatePayload.deduction_tiered_ranges = formData.tiered_deduction_ranges
+            .filter((r) => r.min_bid !== '' && r.max_bid !== '' && r.ratio !== '')
+            .map((r) => ({
+              min_bid: parseFloat(Number(r.min_bid).toFixed(2)),
+              max_bid: parseFloat(Number(r.max_bid).toFixed(2)),
+              ratio: parseInt(r.ratio, 10),
+            }));
+        }
+        await updateAdSlot(props.adSlotData.id, updatePayload);
 
         ElMessage.success('更新广告位成功');
         emit('success');
@@ -910,11 +1113,21 @@ const handleSubmit = async () => {
           material_sizes: flatConfig.material_sizes,
           video_duration_min: flatConfig.video_duration_min ?? undefined,
           video_duration_max: flatConfig.video_duration_max ?? undefined,
-          deduction_ratio: Number(formData.deduction_ratio),
+          deduction_type: formData.deduction_type,
+          deduction_ratio: formData.deduction_type === 'unified' ? Number(formData.deduction_ratio) : undefined,
           deduction_time: formData.deduction_time,
           interaction_types: formData.interaction_types,
           status: 1, // 新建时默认为启用状态
         };
+        if (formData.deduction_type === 'tiered') {
+          submitData.deduction_tiered_ranges = formData.tiered_deduction_ranges
+            .filter((r) => r.min_bid !== '' && r.max_bid !== '' && r.ratio !== '')
+            .map((r) => ({
+              min_bid: parseFloat(Number(r.min_bid).toFixed(2)),
+              max_bid: parseFloat(Number(r.max_bid).toFixed(2)),
+              ratio: parseInt(r.ratio, 10),
+            }));
+        }
 
         await createAdSlot(submitData);
         ElMessage.success('创建广告位成功');
@@ -962,5 +1175,73 @@ watch([visible, () => props.adSlotData], ([newVisible]) => {
   word-break: break-all;
   font-size: 12px;
   padding-top: 0px;
+}
+
+/* 扣费比例：单选项 + 统一/阶梯内容 */
+.deduction-ratio-wrap {
+  width: 100%;
+}
+.deduction-type-radio {
+  margin-bottom: 12px;
+}
+.unified-ratio-item {
+  margin-bottom: 0;
+}
+.unified-ratio-item :deep(.el-form-item__label) {
+  display: none;
+}
+.unified-ratio-item :deep(.el-form-item__content) {
+  margin-left: 0 !important;
+}
+
+/* 阶梯扣费行 */
+.tiered-range-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tiered-range-fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+.tiered-label {
+  color: var(--el-text-color-regular);
+  font-size: 14px;
+  min-width: 64px;
+}
+.tiered-sep {
+  color: var(--el-text-color-secondary);
+  margin: 0 4px;
+}
+.bid-input {
+  width: 120px;
+}
+.ratio-input {
+  width: 140px;
+}
+.tiered-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tiered-validate-item {
+  margin-bottom: 0;
+}
+.tiered-validate-item :deep(.el-form-item__label) {
+  display: none;
+}
+.tiered-validate-item :deep(.el-form-item__content) {
+  margin-left: 0 !important;
+}
+.tiered-validate-item .tiered-error {
+  color: var(--el-color-danger);
+  font-size: 12px;
+  line-height: 1.2;
+  margin-top: -8px;
+  margin-bottom: 8px;
 }
 </style>

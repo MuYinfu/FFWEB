@@ -19,6 +19,12 @@ export interface DspListItem {
   revenue_share_ratio?: number;
   callback_config?: string;
   notice_config?: string;
+  /** 该DSP下「开启」状态广告位的请求QPS总量（空/0 显示 -） */
+  total_qps_request?: number | null;
+  /** 该DSP下「开启」状态广告位的请求量级总量，万（空/0 显示 -） */
+  total_request_volume?: number | null;
+  /** 该DSP下「开启」状态广告位的曝光量级总量（空/0 显示 -） */
+  total_exposure_limit?: number | null;
 }
 
 // DSP详情类型

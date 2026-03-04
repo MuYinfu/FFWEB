@@ -50,20 +50,26 @@ export interface AdSlotListItem {
   custom_material_sizes?: string; // 自定义素材尺寸
   video_duration_min?: number; // 视频时长最小值
   video_duration_max?: number; // 视频时长最大值
-  deduction_ratio?: number; // 扣费比例
+  deduction_ratio?: number; // 扣费比例（统一扣费时）
+  deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
+  deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time?: string; // 扣费时间
   interaction_types?: string[]; // 交互类型列表
   // 广告配置相关字段
   request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
   dsp_target_configs?: DspTargetConfig[]; // DSP定向配置列表
-  daily_request_limit?: number; // 接收请求量级（CPM）
   request_start_time?: string; // 接收请求开始时间
   request_end_time?: string; // 接收请求结束时间
+  rate_limit_type?: number; // 限流方式：1-请求QPS，2-请求量级
+  request_volume_limit?: number; // 请求量级，万次
+  freq_control_type?: number; // 频控方式：1-均匀接收，2-全量接收
   qps_limit?: number; // QPS限额
   ad_config_status?: number; // 广告配置状态：0-未配置，1-已配置
   created_time?: string; // 创建时间
   /** 请求该SSP广告位的DSP列表（来自广告配置-请求DSP） */
   request_dsp?: RequestDspItem[];
+  /** SSP接入状态：0-接入中 1-测试中 2-已上线 3-已下线（3 时不允许广告位开启） */
+  ssp_access_status?: number;
 }
 
 // 请求DSP 单条：DSP名称、DSP广告位名称、DSP广告位ID（ad_id）
@@ -127,7 +133,9 @@ export interface CreateAdSlotRequest {
   video_duration_min?: number; // 视频时长最小值（1-30秒）
   video_duration_max?: number; // 视频时长最大值（1-30秒）
   qps_limit?: number; // QPS限额，非必填
-  deduction_ratio: number; // 扣费比例（0-100），必填
+  deduction_ratio?: number; // 扣费比例（0-20），统一扣费时必填
+  deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
+  deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time: string; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
   interaction_types: string[]; // 交互类型列表
   status: number; // 状态：0-关闭，1-启用
@@ -158,16 +166,20 @@ export interface UpdateAdSlotRequest {
   custom_material_sizes?: string; // 自定义素材尺寸，格式：宽:高,宽:高
   video_duration_min?: number; // 视频时长最小值（1-30秒）
   video_duration_max?: number; // 视频时长最大值（1-30秒）
-  deduction_ratio?: number; // 扣费比例（0-100）
+  deduction_ratio?: number; // 扣费比例（0-20），统一扣费时传
+  deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
+  deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time?: string; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
   interaction_types?: string[]; // 交互类型列表
   // 广告配置相关字段
   request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
   dsp_target_configs?: DspTargetConfig[]; // DSP定向配置列表（当request_dsp_type为1时）
-  daily_request_limit?: number; // 接收请求量级（CPM），必填
   request_start_time?: string; // 接收请求开始时间，格式：YYYY-MM-DD HH:mm:ss
   request_end_time?: string; // 接收请求结束时间，格式：YYYY-MM-DD HH:mm:ss，非必填
-  qps_limit?: number; // QPS限额，非必填
+  rate_limit_type?: number; // 限流方式：1-请求QPS，2-请求量级，必填
+  request_volume_limit?: number; // 请求量级，万次（仅 rate_limit_type=2 时必填）
+  freq_control_type?: number; // 频控方式：1-均匀接收，2-全量接收（仅 rate_limit_type=2 时必填）
+  qps_limit?: number; // QPS限额（仅 rate_limit_type=1 时必填）
 }
 
 // 更新广告位状态请求参数

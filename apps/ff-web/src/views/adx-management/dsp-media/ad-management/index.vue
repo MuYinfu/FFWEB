@@ -97,6 +97,21 @@
         <el-table-column prop="ad_id" label="广告位ID" min-width="120" align="center" />
         <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
         <el-table-column prop="os" label="OS" min-width="80" align="center" />
+        <el-table-column label="请求QPS" min-width="100" align="center">
+          <template #default="{ row }">
+            {{ row.rate_limit_type === 1 && row.qps_limit != null && row.qps_limit !== '' ? row.qps_limit : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="请求量级" min-width="100" align="center">
+          <template #default="{ row }">
+            {{ row.rate_limit_type === 2 && row.request_volume_limit != null && row.request_volume_limit > 0 ? row.request_volume_limit + ' 万' : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="曝光量级" min-width="110" align="center">
+          <template #default="{ row }">
+            {{ row.rate_limit_type === 3 && row.exposure_limit != null && row.exposure_limit > 0 ? row.exposure_limit : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="请求SSP" min-width="220" align="center">
           <template #default="{ row }">
             <template v-if="!row.request_ssp || row.request_ssp.length === 0">
@@ -149,7 +164,6 @@
               v-model="row.status"
               :active-value="1"
               :inactive-value="0"
-              :disabled="row?.ad_config_status !== 1"
               @change="(val: number) => handleStatusChange(row, val as number)"
             />
             <span class="status-text">{{ row.status === 1 ? '启用' : '关闭' }}</span>
@@ -323,11 +337,20 @@ const handleCreateSuccess = () => {
   fetchAdslotList();
 };
 
+// DSP 已下线时不允许开启广告位（接入状态 3=已下线）
+const DSP_ACCESS_STATUS_OFFLINE = 3;
+
 // 状态变更
 const handleStatusChange = async (row: DspAdslotListItem, newStatus: number) => {
   // 所以需要根据新值计算旧值
   const oldStatus = newStatus === 1 ? 0 : 1;
-  
+
+  if (newStatus === 1 && row.dsp_access_status === DSP_ACCESS_STATUS_OFFLINE) {
+    ElMessage.warning('该DSP已下线，广告位不支持开启');
+    row.status = 0;
+    return;
+  }
+
   // 如果状态相同，直接返回（理论上不会发生，但保留检查）
   if (row.status === newStatus && row.status === oldStatus) {
     return;
