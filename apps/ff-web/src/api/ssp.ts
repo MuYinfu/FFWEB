@@ -1,4 +1,4 @@
-import http from '@/utils/http';
+import { httpAd } from '@/utils/http';
 
 // SSP列表项类型
 export interface SspListItem {
@@ -77,54 +77,39 @@ export interface DeleteSspResponse {
   success: boolean;
 }
 
-/**
- * 获取SSP列表
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/ssp/list
- */
+/** 获取SSP列表（请求 /ad/v1/ssp/list，走 httpAd 即 ad_api） */
 export function getSspList(
   params: GetSspListRequest = {}
 ): Promise<GetSspListResponse> {
-  return http.get<GetSspListResponse>('/ad/v1/ssp/list', { params });
+  return httpAd.get<GetSspListResponse>('/ad/v1/ssp/list', { params });
 }
 
-/**
- * 根据ID获取SSP详情
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/ssp/:id
- */
+/** 根据ID获取SSP详情 */
 export function getSspById(id: number): Promise<SspDetail> {
-  return http.get<SspDetail>(`/ad/v1/ssp/${id}`);
+  return httpAd.get<SspDetail>(`/ad/v1/ssp/${id}`);
 }
 
-/**
- * 创建SSP
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/ssp/create
- */
+/** 创建SSP */
 export function createSsp(
   data: CreateSspRequest
 ): Promise<CreateSspResponse> {
-  return http.post<CreateSspResponse>('/ad/v1/ssp/create', data);
+  return httpAd.post<CreateSspResponse>('/ad/v1/ssp/create', data);
 }
 
-/**
- * 更新SSP
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/ssp/update
- */
+/** 更新SSP */
 export function updateSsp(
   id: number,
   data: Omit<UpdateSspRequest, 'id'>
 ): Promise<UpdateSspResponse> {
-  return http.put<UpdateSspResponse>('/ad/v1/ssp/update', {
+  return httpAd.put<UpdateSspResponse>('/ad/v1/ssp/update', {
     id,
     ...data,
   });
 }
 
-/**
- * 删除SSP
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/ssp/delete
- */
+/** 删除SSP */
 export function deleteSsp(id: number): Promise<DeleteSspResponse> {
-  return http.delete<DeleteSspResponse>('/ad/v1/ssp/delete', {
+  return httpAd.delete<DeleteSspResponse>('/ad/v1/ssp/delete', {
     data: { id },
   } as any);
 }
@@ -136,7 +121,7 @@ export function checkSspNameExists(
   sspName: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
-  return http.get<{ exists: boolean }>('/ad/v1/ssp/check-name', {
+  return httpAd.get<{ exists: boolean }>('/ad/v1/ssp/check-name', {
     params: { ssp_name: sspName, exclude_id: excludeId },
   });
 }
@@ -148,7 +133,7 @@ export function checkCompanyNameExists(
   companyName: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
-  return http.get<{ exists: boolean }>('/ad/v1/ssp/check-company', {
+  return httpAd.get<{ exists: boolean }>('/ad/v1/ssp/check-company', {
     params: { company_name: companyName, exclude_id: excludeId },
   });
 }
@@ -178,7 +163,7 @@ export interface CheckSspQpsLimitResponse {
 export function checkSspQpsLimit(
   data: CheckSspQpsLimitRequest
 ): Promise<CheckSspQpsLimitResponse> {
-  return http.get<CheckSspQpsLimitResponse>('/ad/v1/ssp/check-qps', {
+  return httpAd.get<CheckSspQpsLimitResponse>('/ad/v1/ssp/check-qps', {
     params: { ssp_id: data.ssp_id, qps_limit: data.qps_limit },
   });
 }

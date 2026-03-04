@@ -119,7 +119,7 @@ const auth = toRef(useAuth());
 const isDev = true || import.meta.env.DEV;
 
 const form = ref({
-  email: 'muyinfu@163.com',
+  email: 'admin@163.com',
   password: 'qwer1234',
   autoLogin: true,
   agree: true,

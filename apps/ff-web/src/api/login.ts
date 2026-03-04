@@ -1,11 +1,11 @@
-import http from '@/utils/http';
+import http, { httpAd } from '@/utils/http';
 import type { LoginRequest, LoginResponse } from '@/types/user';
 
 /**
- * 用户登录
+ * 用户登录（走 VITE_AD_API_BASE_URL 域名）
  */
 export function login(data: LoginRequest): Promise<LoginResponse> {
-  return http.post<LoginResponse>('/api/v1/login', data);
+  return httpAd.post<LoginResponse>('/ad/v1/login', data);
 }
 
 // 注意：登出功能已移至客户端实现，只需清空本地状态即可

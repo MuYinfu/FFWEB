@@ -1,4 +1,4 @@
-import http from '@/utils/http';
+import { httpAd } from '@/utils/http';
 
 // 广告位类型枚举
 export enum AdSlotType {
@@ -199,7 +199,7 @@ export interface UpdateAdSlotStatusResponse {
 export function getAdSlotList(
   params: GetAdSlotListRequest = {}
 ): Promise<GetAdSlotListResponse> {
-  return http.get<GetAdSlotListResponse>('/ad/v1/ssp/adslot/list', { params });
+  return httpAd.get<GetAdSlotListResponse>('/ad/v1/ssp/adslot/list', { params });
 }
 
 /**
@@ -208,7 +208,7 @@ export function getAdSlotList(
 export function createAdSlot(
   data: CreateAdSlotRequest
 ): Promise<CreateAdSlotResponse> {
-  return http.post<CreateAdSlotResponse>('/ad/v1/ssp/adslot/create', data);
+  return httpAd.post<CreateAdSlotResponse>('/ad/v1/ssp/adslot/create', data);
 }
 
 /**
@@ -218,7 +218,7 @@ export function updateAdSlot(
   id: number,
   data: Omit<UpdateAdSlotRequest, 'id'>
 ): Promise<{ success: boolean }> {
-  return http.put<{ success: boolean }>('/ad/v1/ssp/adslot/update', {
+  return httpAd.put<{ success: boolean }>('/ad/v1/ssp/adslot/update', {
     id,
     ...data,
   });
@@ -231,7 +231,7 @@ export function updateAdSlotStatus(
   id: number,
   status: number
 ): Promise<UpdateAdSlotStatusResponse> {
-  return http.put<UpdateAdSlotStatusResponse>('/ad/v1/ssp/adslot/update-status', {
+  return httpAd.put<UpdateAdSlotStatusResponse>('/ad/v1/ssp/adslot/update-status', {
     id,
     status,
   });
@@ -241,7 +241,7 @@ export function updateAdSlotStatus(
  * 根据ID获取广告位详情
  */
 export function getAdSlotById(id: number): Promise<AdSlotListItem> {
-  return http.get<AdSlotListItem>(`/ad/v1/ssp/adslot/${id}`);
+  return httpAd.get<AdSlotListItem>(`/ad/v1/ssp/adslot/${id}`);
 }
 
 // DSP列表项类型
@@ -275,7 +275,7 @@ export interface GetDspListResponse {
 export function getDspList(
   params: GetDspListRequest = {}
 ): Promise<GetDspListResponse> {
-  return http.get<GetDspListResponse>('/ad/v1/dsp/list', { params });
+  return httpAd.get<GetDspListResponse>('/ad/v1/dsp/list', { params });
 }
 
 /**
@@ -299,7 +299,7 @@ export interface CheckQpsLimitResponse {
 export function checkQpsLimit(
   data: CheckQpsLimitRequest
 ): Promise<CheckQpsLimitResponse> {
-  return http.post<CheckQpsLimitResponse>('/ad/v1/ssp/adslot/check-qps', data);
+  return httpAd.post<CheckQpsLimitResponse>('/ad/v1/ssp/adslot/check-qps', data);
 }
 
 /**
@@ -311,7 +311,7 @@ export function checkAdSlotNameExists(
   os: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
-  return http.get<{ exists: boolean }>('/ad/v1/ssp/adslot/check-name', {
+  return httpAd.get<{ exists: boolean }>('/ad/v1/ssp/adslot/check-name', {
     params: { 
       ad_slot_name: adSlotName, 
       ad_slot_type: adSlotType,

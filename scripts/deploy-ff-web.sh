@@ -1,30 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ff-web 部署脚本：对齐标准架构
-# 支持参数与环境控制、免密认证优先、上传策略控制
-# 注意：本脚本不需要主备容灾逻辑
+# ff-web 统一部署脚本
+# - test 包部署到 TEST_DIR，prod 包部署到 PROD_DIR（默认不同目录）
+# - 支持 --test / --prod、--no-branch-check、--upload-only / --clear、--keep=N
+# - 认证：SSH 密钥优先，其次 sshpass，最后交互式密码
 
-# 默认测试/生产环境（可通过环境变量或 CLI 参数覆盖）
-# 注意：当前配置中 Test 和 Prod 指向同一台服务器的同一目录，主要区别在于构建模式
+# 测试环境（test 包 -> 默认 /www/wwwroot/admin-web/ff-web）
 TEST_HOST="${TEST_HOST:-101.200.230.25}"
 TEST_USER="${TEST_USER:-root}"
 TEST_PASS="${TEST_PASS:-9U8K1pBD}"
-TEST_DIR="${TEST_DIR:-/www/wwwroot/www.flowfusion.cn/ff-web}"
+TEST_DIR="${TEST_DIR:-/www/wwwroot/admin-web/ff-web}"
 
+# 生产环境（prod 包 -> 默认 /www/wwwroot/www.flowfusion.cn/ff-web）
 PROD_HOST="${PROD_HOST:-101.200.230.25}"
 PROD_USER="${PROD_USER:-root}"
 PROD_PASS="${PROD_PASS:-9U8K1pBD}"
 PROD_DIR="${PROD_DIR:-/www/wwwroot/www.flowfusion.cn/ff-web}"
 
-# 兜底：在严格模式下预先给环境名与构建模式设置默认值
 ENV_NAME="${ENV_NAME:-test}"
 BUILD_MODE="${BUILD_MODE:-test}"
 
 # 行为开关
 USE_PROD=${USE_PROD:-0}
-UPLOAD_ONLY=${UPLOAD_ONLY:-1}  # 默认安全上传（仅覆盖，不删除）
+UPLOAD_ONLY=${UPLOAD_ONLY:-1}  # 默认仅覆盖，不删远端
 KEEP_COUNT="${KEEP_COUNT:-${KEEP_RELEASES:-5}}"
+# 打包分支限制：默认校验（test 包仅允许 test 分支，prod 包仅允许 master）；跳过时传 --no-branch-check
+SKIP_BRANCH_CHECK="${SKIP_BRANCH_CHECK:-0}"
 
 # 参数解析
 for arg in "$@"; do
@@ -34,6 +36,9 @@ for arg in "$@"; do
       ;;
     --test|--dev)
       USE_PROD=0
+      ;;
+    --no-branch-check)
+      SKIP_BRANCH_CHECK=1
       ;;
     --upload-only)
       UPLOAD_ONLY=1
@@ -49,7 +54,21 @@ for arg in "$@"; do
   esac
 done
 
-# 根据环境选择服务器配置
+# 根据环境选择服务器配置与构建模式（test/prod 推送到不同目录）
+get_current_branch() {
+  local branch="${GITHUB_REF_NAME:-}"
+  if [[ -z "$branch" ]]; then branch="${CI_COMMIT_REF_NAME:-}"; fi
+  if [[ -z "$branch" ]]; then branch="${CI_COMMIT_BRANCH:-}"; fi
+  if [[ -z "$branch" ]]; then branch="${BRANCH_NAME:-}"; fi
+  if [[ -z "$branch" ]]; then
+    branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)"
+  fi
+  echo "$branch"
+}
+
+CURRENT_BRANCH="$(get_current_branch)"
+BRANCH_TO_PRINT="${CURRENT_BRANCH:-unknown}"
+
 if [[ "$USE_PROD" == "1" ]]; then
   SERVER_HOST="${SERVER_HOST:-$PROD_HOST}"
   SERVER_USER="${SERVER_USER:-$PROD_USER}"
@@ -58,23 +77,10 @@ if [[ "$USE_PROD" == "1" ]]; then
   BUILD_MODE="production"
   ENV_NAME="prod"
 
-  # 仅允许 master 分支进行生产打包
-  get_current_branch() {
-    local branch="${GITHUB_REF_NAME:-}"
-    if [[ -z "$branch" ]]; then branch="${CI_COMMIT_REF_NAME:-}"; fi
-    if [[ -z "$branch" ]]; then branch="${CI_COMMIT_BRANCH:-}"; fi
-    if [[ -z "$branch" ]]; then branch="${BRANCH_NAME:-}"; fi
-    if [[ -z "$branch" ]]; then
-      branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)"
-    fi
-    echo "$branch"
-  }
-
-  CURRENT_BRANCH="$(get_current_branch)"
-  BRANCH_TO_PRINT="${CURRENT_BRANCH:-unknown}"
-  if [[ "${CURRENT_BRANCH:-}" != "master" ]]; then
+  if [[ "$SKIP_BRANCH_CHECK" != "1" && "${CURRENT_BRANCH:-}" != "master" ]]; then
     echo "错误：仅允许在 master 分支进行生产打包（当前分支：${BRANCH_TO_PRINT})." >&2
     echo "请切换到 master 分支或使用测试环境：bash scripts/deploy-ff-web.sh --test" >&2
+    echo "或跳过分支检查：bash scripts/deploy-ff-web.sh --prod --no-branch-check" >&2
     exit 1
   fi
 else
@@ -85,38 +91,26 @@ else
   BUILD_MODE="test"
   ENV_NAME="test"
 
-  # 仅允许 test 分支进行测试环境打包
-  get_current_branch() {
-    local branch="${GITHUB_REF_NAME:-}"
-    if [[ -z "$branch" ]]; then branch="${CI_COMMIT_REF_NAME:-}"; fi
-    if [[ -z "$branch" ]]; then branch="${CI_COMMIT_BRANCH:-}"; fi
-    if [[ -z "$branch" ]]; then branch="${BRANCH_NAME:-}"; fi
-    if [[ -z "$branch" ]]; then
-      branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)"
-    fi
-    echo "$branch"
-  }
-
-  CURRENT_BRANCH="$(get_current_branch)"
-  BRANCH_TO_PRINT="${CURRENT_BRANCH:-unknown}"
-  if [[ "${CURRENT_BRANCH:-}" != "test" ]]; then
+  if [[ "$SKIP_BRANCH_CHECK" != "1" && "${CURRENT_BRANCH:-}" != "test" ]]; then
     echo "错误：仅允许在 test 分支进行测试打包（当前分支：${BRANCH_TO_PRINT})." >&2
     echo "请切换到 test 分支，或使用生产环境：bash scripts/deploy-ff-web.sh --prod" >&2
+    echo "或跳过分支检查：bash scripts/deploy-ff-web.sh --test --no-branch-check" >&2
     exit 1
   fi
 fi
 
-# 路径
+# 路径（test 与 prod 均构建到 dist，并推送 dist 内容）
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST_DIR="$PROJECT_ROOT/apps/ff-web/dist"
 
 echo "=================================================="
-echo "   FF-Web Deployment (Refactored)"
+echo "   FF-Web 部署 (test/prod -> 不同目录)"
 echo "=================================================="
-echo "   Environment : ${ENV_NAME} (${BUILD_MODE})"
-echo "   Branch      : ${CURRENT_BRANCH:-unknown}"
-echo "   Deploy Time : $(date '+%Y-%m-%d %H:%M:%S')"
+echo "   环境   : ${ENV_NAME} (${BUILD_MODE})"
+echo "   分支   : ${CURRENT_BRANCH:-unknown}"
+echo "   目标   : ${REMOTE_DIR}"
+echo "   时间   : $(date '+%Y-%m-%d %H:%M:%S')"
 echo "=================================================="
 echo ""
 
@@ -215,7 +209,7 @@ deploy_to_server() {
     scp $OPTS -i "$KEY" "$TMP_MF" "$USER@$HOST:$DIR/.manifests/$DEPLOY_TAG.list"
     rm -f "$TMP_MF"
 
-  elif command -v sshpass >/dev/null 2>&1; then
+  elif command -v sshpass >/dev/null 2>&1 && [[ -n "${PASS:-}" ]]; then
     echo "[$DESC] 使用 sshpass 部署"
     sshpass -p "$PASS" ssh $OPTS -o PreferredAuthentications=password "$USER@$HOST" "mkdir -p '$DIR'"
     
@@ -279,7 +273,7 @@ deploy_to_server() {
     
     if [[ "$USE_KEY" == "1" ]]; then
       ssh $OPTS -i "$KEY" -o PreferredAuthentications=publickey "$USER@$HOST" "$CLEAN_CMD"
-    elif command -v sshpass >/dev/null 2>&1; then
+    elif command -v sshpass >/dev/null 2>&1 && [[ -n "${PASS:-}" ]]; then
       sshpass -p "$PASS" ssh $OPTS -o PreferredAuthentications=password "$USER@$HOST" "$CLEAN_CMD"
     else
       echo "[$DESC] 需要手动输入密码执行清理..."

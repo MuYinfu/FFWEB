@@ -1,4 +1,4 @@
-import http from '@/utils/http';
+import { httpAd } from '@/utils/http';
 
 // 请求SSP 单条：SSP名称、SSP广告位名称、SSP广告位ID（imp_id）
 export interface RequestSspItem {
@@ -208,14 +208,14 @@ export interface DspAdslotDetail {
 export function getDspAdslotList(
   params: GetDspAdslotListRequest = {}
 ): Promise<GetDspAdslotListResponse> {
-  return http.get<GetDspAdslotListResponse>('/ad/v1/dsp/adslot/list', { params });
+  return httpAd.get<GetDspAdslotListResponse>('/ad/v1/dsp/adslot/list', { params });
 }
 
 /**
  * 根据ID获取DSP广告位详情
  */
 export function getDspAdslotById(id: number): Promise<DspAdslotDetail> {
-  return http.get<DspAdslotDetail>(`/ad/v1/dsp/adslot/${id}`);
+  return httpAd.get<DspAdslotDetail>(`/ad/v1/dsp/adslot/${id}`);
 }
 
 /**
@@ -224,7 +224,7 @@ export function getDspAdslotById(id: number): Promise<DspAdslotDetail> {
 export function createDspAdslot(
   data: CreateDspAdslotRequest
 ): Promise<CreateDspAdslotResponse> {
-  return http.post<CreateDspAdslotResponse>('/ad/v1/dsp/adslot/create', data);
+  return httpAd.post<CreateDspAdslotResponse>('/ad/v1/dsp/adslot/create', data);
 }
 
 /**
@@ -234,7 +234,7 @@ export function updateDspAdslot(
   id: number,
   data: Omit<UpdateDspAdslotRequest, 'id'>
 ): Promise<UpdateDspAdslotResponse> {
-  return http.put<UpdateDspAdslotResponse>('/ad/v1/dsp/adslot/update', {
+  return httpAd.put<UpdateDspAdslotResponse>('/ad/v1/dsp/adslot/update', {
     id,
     ...data,
   });
@@ -247,7 +247,7 @@ export function updateDspAdslotConfig(
   id: number,
   data: Omit<UpdateDspAdslotConfigRequest, 'id'>
 ): Promise<UpdateDspAdslotConfigResponse> {
-  return http.put<UpdateDspAdslotConfigResponse>('/ad/v1/dsp/adslot/config', {
+  return httpAd.put<UpdateDspAdslotConfigResponse>('/ad/v1/dsp/adslot/config', {
     id,
     ...data,
   });
@@ -260,7 +260,7 @@ export function updateDspAdslotStatus(
   id: number,
   status: number
 ): Promise<UpdateDspAdslotStatusResponse> {
-  return http.put<UpdateDspAdslotStatusResponse>('/ad/v1/dsp/adslot/update-status', {
+  return httpAd.put<UpdateDspAdslotStatusResponse>('/ad/v1/dsp/adslot/update-status', {
     id,
     status,
   });
@@ -288,7 +288,7 @@ export interface CheckQpsLimitResponse {
 export function checkQpsLimit(
   data: CheckQpsLimitRequest
 ): Promise<CheckQpsLimitResponse> {
-  return http.post<CheckQpsLimitResponse>('/ad/v1/dsp/adslot/check-qps', data);
+  return httpAd.post<CheckQpsLimitResponse>('/ad/v1/dsp/adslot/check-qps', data);
 }
 
 /**
@@ -300,7 +300,7 @@ export function checkAdSlotNameExists(
   os: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
-  return http.get<{ exists: boolean }>('/ad/v1/dsp/adslot/check-name', {
+  return httpAd.get<{ exists: boolean }>('/ad/v1/dsp/adslot/check-name', {
     params: { 
       ad_slot_name: adSlotName, 
       ad_slot_type: adSlotType,
@@ -320,7 +320,7 @@ export function checkAdSlotIdExists(
   adId: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
-  return http.get<{ exists: boolean }>('/ad/v1/dsp/adslot/check-ad-id', {
+  return httpAd.get<{ exists: boolean }>('/ad/v1/dsp/adslot/check-ad-id', {
     params: { 
       cid: cid,
       ad_slot_type: adSlotType,

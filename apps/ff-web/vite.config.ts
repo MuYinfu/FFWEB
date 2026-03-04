@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => ({
     include: ['@ai/store', '@ai/cache', '@ai/request'],
   },
   build: {
+    outDir: 'dist',
     rollupOptions: {
       output: {
         manualChunks: (id) => {

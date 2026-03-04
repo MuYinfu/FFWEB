@@ -15,18 +15,25 @@
 
 ### 1. 部署 FF-Web (Web 应用)
 
-**测试环境** (必须在 `test` 分支):
-```bash
-# 默认部署到测试环境
-bash scripts/deploy-ff-web.sh
+**test 包与 prod 包推送到不同目录**（默认 test → `/www/wwwroot/admin-web/ff-web`，prod → `/www/wwwroot/www.flowfusion.cn/ff-web`）。
 
-# 或者显式指定
+**测试环境** (默认要求在 `test` 分支):
+```bash
+# 默认部署到测试目录
+bash scripts/deploy-ff-web.sh
+# 或显式指定
 bash scripts/deploy-ff-web.sh --test
+
+# 不校验分支
+bash scripts/deploy-ff-web.sh --test --no-branch-check
 ```
 
-**生产环境** (必须在 `master` 分支):
+**生产环境** (默认要求在 `master` 分支):
 ```bash
 bash scripts/deploy-ff-web.sh --prod
+
+# 不校验分支
+bash scripts/deploy-ff-web.sh --prod --no-branch-check
 ```
 
 ### 2. 部署 Website (静态官网)
@@ -112,7 +119,8 @@ bash scripts/setup-ssh.sh
 *   **上传逻辑**: 直接上传 `apps/website` 目录下的所有源文件。
 *   **服务器配置**:
     *   Server: `101.200.230.25`
-    *   Path: `/www/wwwroot/www.flowfusion.cn/website`
+    *   Test Path: `/www/wwwroot/admin-web/website`
+    *   Prod Path: `/www/wwwroot/www.flowfusion.cn/website`
 
 ---
 

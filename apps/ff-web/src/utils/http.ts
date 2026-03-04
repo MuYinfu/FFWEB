@@ -8,68 +8,32 @@ import router from '@/router';
 import { ElMessage } from 'element-plus';
 
 /**
- * 创建自定义HTTP实例，集成authManager
- * 使用@ai/request的回调机制实现自定义认证和错误处理
+ * 创建自定义 HTTP 实例，集成 authManager
+ * 项目有两个后端：/api（ad_admin）、/ad/v1（ad_api），分别使用 http 与 httpAd
  */
-
-// 创建http实例，使用回调配置
-const http = createRequest({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/',
+const sharedOptions = {
   timeout: 10000,
-
-  // 自定义获取token的方法
   getToken: () => authManager.getToken(),
-
-  // 自定义token设置（可以添加更多逻辑，如token格式化等）
-  onSetToken: (config, token) => {
+  onSetToken: (config: { headers: Record<string, unknown>; ignoreAuth?: boolean }, token: string | null) => {
     if (token && !config.ignoreAuth) {
-      // 使用Authorization头部进行认证
       config.headers.Authorization = ` ${token}`;
-      // 注意：浏览器不允许通过JavaScript直接设置Cookie头部
-      // 如果后端需要Cookie认证，请确保:
-      // 1. axios配置了withCredentials: true（已配置）
-      // 2. 后端设置了正确的CORS头部
-      // 3. Cookie是通过后端Set-Cookie响应头设置的
-      // 例如：添加其他认证相关的header
-      // config.headers['X-Client-Version'] = '1.0.0';
     }
     return config;
   },
-
-  // 请求开始时的回调（显示loading）
-  onRequestStart: (config) => {
+  onRequestStart: (config: { showLoading?: boolean }) => {
     if (config.showLoading) {
-      // 这里可以触发全局loading状态
       console.log('请求开始，显示loading...');
-      // 例如：store.commit('setLoading', true);
     }
   },
-
-  // 请求结束时的回调（隐藏loading）
-  onRequestEnd: (config) => {
+  onRequestEnd: (config: { showLoading?: boolean }) => {
     if (config.showLoading) {
-      // 这里可以隐藏全局loading状态
       console.log('请求结束，隐藏loading...');
-      // 例如：store.commit('setLoading', false);
     }
   },
-
-  // 响应成功时的回调（可以添加全局的成功处理逻辑）
-  onResponseSuccess: <T>(
-    response: AxiosResponse<ResponseData<T>>
-  ): T | undefined => {
-    // 可以在这里添加全局的响应处理逻辑
-    // 例如：记录日志、统计等
-    // console.log('请求成功:', response.config);
-    // console.log('响应数据:', response);
-
-    // 处理blob类型响应（文件下载）
+  onResponseSuccess: <T>(response: AxiosResponse<ResponseData<T>>): T | undefined => {
     if (response.status === 200 && response.config.responseType === 'blob') {
-      // 对于blob类型，直接返回undefined让默认处理器处理
       return undefined;
     }
-
-    // 处理普通JSON响应
     if (
       response.status === 200 &&
       response.data &&
@@ -78,34 +42,45 @@ const http = createRequest({
       (response.data.code === 200 || response.data.code === 0)
     ) {
       return (response.data as ResponseData<T>).data;
-    } else if (
+    }
+    if (
       response.data &&
       typeof response.data === 'object' &&
       'message' in response.data
     ) {
       ElMessage.error((response.data as ResponseData<T>).message);
     }
-
-    // 返回undefined表示使用默认处理
     return undefined;
   },
-
-  // 自定义错误处理
   onResponseError: (error: unknown) => {
-    // 处理401未授权错误
     if (error && typeof error === 'object' && 'response' in error) {
       const axiosError = error as { response?: { status?: number } };
       if (axiosError.response?.status === 401) {
-        // 清除登录状态
         authManager.clearLoginState();
-        // 重定向到登录页
         router.push('/login');
       }
     }
     return Promise.reject(error);
   },
+};
+
+// 开发模式强制同源，走 Vite proxy，避免直连后端导致跨域；构建产物用环境变量
+const getApiBaseURL = () =>
+  import.meta.env.DEV ? '/' : (import.meta.env.VITE_API_BASE_URL || '/');
+const getAdApiBaseURL = () =>
+  import.meta.env.DEV ? '/' : (import.meta.env.VITE_AD_API_BASE_URL || '/');
+
+/** 主后台 API：/api（登录、品牌、SDK、App 等，对应 ad_admin） */
+const http = createRequest({
+  ...sharedOptions,
+  baseURL: getApiBaseURL(),
 });
 
-// HttpRequest类现在已经包含patch方法
+/** 广告 API：/ad/v1（SSP、DSP、广告位、数据等，对应 ad_api） */
+const httpAd = createRequest({
+  ...sharedOptions,
+  baseURL: getAdApiBaseURL(),
+});
 
 export default http;
+export { httpAd };

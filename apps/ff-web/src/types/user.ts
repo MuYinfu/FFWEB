@@ -20,7 +20,7 @@ export interface UserInfo {
  *
  * {
  *     "id": 3,
- *     "email": "muyinfu@163.com",
+ *     "email": "admin@163.com",
  *     "phone_number": 15097386441,
  *     "password": "",
  *     "company": "追觅科技",

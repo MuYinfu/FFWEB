@@ -1,4 +1,4 @@
-import http from '@/utils/http';
+import { httpAd } from '@/utils/http';
 
 // DSP列表项类型
 export interface DspListItem {
@@ -97,41 +97,41 @@ export interface DeleteDspResponse {
 
 /**
  * 获取DSP列表
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/list
+ * 请求 /ad/v1/dsp/list
  */
 export function getDspList(
   params: GetDspListRequest = {}
 ): Promise<GetDspListResponse> {
-  return http.get<GetDspListResponse>('/ad/v1/dsp/list', { params });
+  return httpAd.get<GetDspListResponse>('/ad/v1/dsp/list', { params });
 }
 
 /**
  * 根据ID获取DSP详情
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/:id
+ * 请求 /ad/v1/dsp/:id
  */
 export function getDspById(id: number): Promise<DspDetail> {
-  return http.get<DspDetail>(`/ad/v1/dsp/${id}`);
+  return httpAd.get<DspDetail>(`/ad/v1/dsp/${id}`);
 }
 
 /**
  * 创建DSP
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/create
+ * 请求 /ad/v1/dsp/create
  */
 export function createDsp(
   data: CreateDspRequest
 ): Promise<CreateDspResponse> {
-  return http.post<CreateDspResponse>('/ad/v1/dsp/create', data);
+  return httpAd.post<CreateDspResponse>('/ad/v1/dsp/create', data);
 }
 
 /**
  * 更新DSP
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/update
+ * 请求 /ad/v1/dsp/update
  */
 export function updateDsp(
   id: number,
   data: Omit<UpdateDspRequest, 'id'>
 ): Promise<UpdateDspResponse> {
-  return http.put<UpdateDspResponse>('/ad/v1/dsp/update', {
+  return httpAd.put<UpdateDspResponse>('/ad/v1/dsp/update', {
     id,
     ...data,
   });
@@ -145,7 +145,7 @@ export function updateDspAccessStatus(
   id: number,
   access_status: number
 ): Promise<UpdateDspResponse> {
-  return http.put<UpdateDspResponse>('/ad/v1/dsp/update-access-status', {
+  return httpAd.put<UpdateDspResponse>('/ad/v1/dsp/update-access-status', {
     id,
     access_status,
   });
@@ -153,10 +153,10 @@ export function updateDspAccessStatus(
 
 /**
  * 删除DSP
- * 注意：由于http.ts中baseURL是'/api'，实际请求路径是 /api/ad/v1/dsp/delete
+ * 请求 /ad/v1/dsp/delete
  */
 export function deleteDsp(id: number): Promise<DeleteDspResponse> {
-  return http.delete<DeleteDspResponse>('/ad/v1/dsp/delete', {
+  return httpAd.delete<DeleteDspResponse>('/ad/v1/dsp/delete', {
     data: { id },
   } as any);
 }
@@ -168,7 +168,7 @@ export function checkDspNameExists(
   dspName: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
-  return http.get<{ exists: boolean }>('/ad/v1/dsp/check-name', {
+  return httpAd.get<{ exists: boolean }>('/ad/v1/dsp/check-name', {
     params: { dsp_name: dspName, exclude_id: excludeId },
   });
 }
@@ -180,7 +180,7 @@ export function checkDspCompanyNameExists(
   companyName: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
-  return http.get<{ exists: boolean }>('/ad/v1/dsp/check-company', {
+  return httpAd.get<{ exists: boolean }>('/ad/v1/dsp/check-company', {
     params: { company_name: companyName, exclude_id: excludeId },
   });
 }
@@ -192,7 +192,7 @@ export function checkRequestURLExists(
   requestURL: string,
   excludeId?: number
 ): Promise<{ exists: boolean }> {
-  return http.get<{ exists: boolean }>('/ad/v1/dsp/check-request-url', {
+  return httpAd.get<{ exists: boolean }>('/ad/v1/dsp/check-request-url', {
     params: { request_url: requestURL, exclude_id: excludeId },
   });
 }
@@ -222,7 +222,7 @@ export interface CheckDspQpsLimitResponse {
 export function checkDspQpsLimit(
   data: CheckDspQpsLimitRequest
 ): Promise<CheckDspQpsLimitResponse> {
-  return http.get<CheckDspQpsLimitResponse>('/ad/v1/dsp/check-qps', {
+  return httpAd.get<CheckDspQpsLimitResponse>('/ad/v1/dsp/check-qps', {
     params: { dsp_id: data.dsp_id, qps_limit: data.qps_limit },
   });
 }
