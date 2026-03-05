@@ -166,7 +166,7 @@ const formData = reactive<{
   ad_id: string;
   os: string;
   material_config: MaterialConfig | null;
-  interaction_types: string[];
+  interaction_types: number[];
 }>({
   cid: null,
   ad_slot_type: '',

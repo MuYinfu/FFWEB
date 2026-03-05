@@ -80,7 +80,7 @@ export interface CreateDspAdslotRequest {
   custom_sizes?: string;
   video_duration_min?: number | null;
   video_duration_max?: number | null;
-  interaction_types: string[];
+  interaction_types: number[]; // 交互类型（1-9）
 }
 
 // 创建DSP广告位响应
@@ -100,7 +100,7 @@ export interface UpdateDspAdslotRequest {
   custom_sizes?: string;
   video_duration_min?: number | null;
   video_duration_max?: number | null;
-  interaction_types?: string[];
+  interaction_types?: number[];
 }
 
 // 更新DSP广告位响应
@@ -183,7 +183,7 @@ export interface DspAdslotDetail {
   custom_sizes?: string;
   video_duration_min?: number | null;
   video_duration_max?: number | null;
-  interaction_types: string[];
+  interaction_types: number[]; // 交互类型（1-9）
   floor_price_type?: string;
   floor_price?: number;
   floor_price_segments?: Array<{ start_hour: number; end_hour: number; floor_price: number }>;

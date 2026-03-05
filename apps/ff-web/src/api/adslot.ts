@@ -54,7 +54,7 @@ export interface AdSlotListItem {
   deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time?: string; // 扣费时间
-  interaction_types?: string[]; // 交互类型列表
+  interaction_types?: number[]; // 交互类型列表（1-9）
   // 广告配置相关字段
   request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
   dsp_target_configs?: DspTargetConfig[]; // DSP定向配置列表
@@ -137,7 +137,7 @@ export interface CreateAdSlotRequest {
   deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time: string; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
-  interaction_types: string[]; // 交互类型列表
+  interaction_types: number[]; // 交互类型列表（1-9）
   status: number; // 状态：0-关闭，1-启用
   // 启用状态下的配置
   ssp_template_ids?: string; // SSP模版ID，英文逗号分隔
@@ -170,7 +170,7 @@ export interface UpdateAdSlotRequest {
   deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time?: string; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
-  interaction_types?: string[]; // 交互类型列表
+  interaction_types?: number[]; // 交互类型列表（1-9）
   // 广告配置相关字段
   request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
   dsp_target_configs?: DspTargetConfig[]; // DSP定向配置列表（当request_dsp_type为1时）

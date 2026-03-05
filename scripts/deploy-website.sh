@@ -4,6 +4,7 @@ set -euo pipefail
 # website 部署脚本：对齐标准架构
 # 纯静态项目（无构建步骤），支持参数与环境控制、免密认证优先、上传策略控制
 # 注意：本脚本不需要主备容灾逻辑
+# 若目标机未安装 rsync，请使用：FORCE_SCP=1 bash scripts/deploy-website.sh --test
 
 # 默认测试/生产环境（可通过环境变量或 CLI 参数覆盖）
 TEST_HOST="${TEST_HOST:-101.200.230.25}"
@@ -23,6 +24,9 @@ ENV_NAME="${ENV_NAME:-test}"
 USE_PROD=${USE_PROD:-0}
 UPLOAD_ONLY=${UPLOAD_ONLY:-1}  # 默认安全上传（仅覆盖，不删除）
 KEEP_COUNT="${KEEP_COUNT:-${KEEP_RELEASES:-5}}"
+# 若远端服务器未安装 rsync，可设置 FORCE_SCP=1 强制使用 scp（仅本机需有 ssh/scp）
+USE_RSYNC=1
+[[ "${FORCE_SCP:-0}" == "1" ]] && USE_RSYNC=0
 
 # 参数解析
 for arg in "$@"; do
@@ -174,7 +178,7 @@ deploy_to_server() {
     ssh $OPTS -i "$KEY" -o PreferredAuthentications=publickey "$USER@$HOST" "mkdir -p '$DIR'"
     
     if [[ "$UPLOAD_ONLY" == "1" ]]; then
-      if command -v rsync >/dev/null 2>&1; then
+      if [[ "$USE_RSYNC" == "1" ]] && command -v rsync >/dev/null 2>&1; then
         echo "[$DESC] 上传模式：rsync（无删除）"
         rsync -avzh \
           -e "ssh $OPTS -i $KEY -o PreferredAuthentications=publickey" \
@@ -203,9 +207,9 @@ deploy_to_server() {
   elif command -v sshpass >/dev/null 2>&1; then
     echo "[$DESC] 使用 sshpass 部署"
     sshpass -p "$PASS" ssh $OPTS -o PreferredAuthentications=password "$USER@$HOST" "mkdir -p '$DIR'"
-    
+    # 密码部署时默认用 scp，避免目标机未安装 rsync 报错；若目标机已装 rsync 可设 PREFER_RSYNC=1
     if [[ "$UPLOAD_ONLY" == "1" ]]; then
-      if command -v rsync >/dev/null 2>&1; then
+      if [[ "${PREFER_RSYNC:-0}" == "1" ]] && [[ "$USE_RSYNC" == "1" ]] && command -v rsync >/dev/null 2>&1; then
         echo "[$DESC] 上传模式：rsync（无删除）"
         sshpass -p "$PASS" rsync -avzh --progress \
           -e "ssh $OPTS -o PreferredAuthentications=password" \

@@ -268,7 +268,7 @@ const formData = reactive<{
   deduction_ratio: string | number | undefined;
   tiered_deduction_ranges: TieredDeductionRange[];
   deduction_time: string;
-  interaction_types: string[];
+  interaction_types: number[];
   ad_slot_name: string;
 }>({
   ad_slot_type: '',
