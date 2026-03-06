@@ -742,12 +742,12 @@ const rules: FormRules = {
             callback(new Error('请输入视频时长区间'));
             return;
           }
-          if (config.video_duration_min < 1 || config.video_duration_min > 30) {
-            callback(new Error('视频时长最小值必须在1-30秒之间'));
+          if (config.video_duration_min < 1 || config.video_duration_min > 60) {
+            callback(new Error('视频时长最小值必须在1-60秒之间'));
             return;
           }
-          if (config.video_duration_max < 1 || config.video_duration_max > 30) {
-            callback(new Error('视频时长最大值必须在1-30秒之间'));
+          if (config.video_duration_max < 1 || config.video_duration_max > 60) {
+            callback(new Error('视频时长最大值必须在1-60秒之间'));
             return;
           }
           if (config.video_duration_min > config.video_duration_max) {
@@ -778,12 +778,12 @@ const rules: FormRules = {
             callback(new Error('请输入视频时长区间'));
             return;
           }
-          if (config.video_duration_min < 1 || config.video_duration_min > 30) {
-            callback(new Error('视频时长最小值必须在1-30秒之间'));
+          if (config.video_duration_min < 1 || config.video_duration_min > 60) {
+            callback(new Error('视频时长最小值必须在1-60秒之间'));
             return;
           }
-          if (config.video_duration_max < 1 || config.video_duration_max > 30) {
-            callback(new Error('视频时长最大值必须在1-30秒之间'));
+          if (config.video_duration_max < 1 || config.video_duration_max > 60) {
+            callback(new Error('视频时长最大值必须在1-60秒之间'));
             return;
           }
           if (config.video_duration_min > config.video_duration_max) {
@@ -814,12 +814,12 @@ const rules: FormRules = {
             callback(new Error('请输入视频时长区间'));
             return;
           }
-          if (config.video_duration_min < 1 || config.video_duration_min > 30) {
-            callback(new Error('视频时长最小值必须在1-30秒之间'));
+          if (config.video_duration_min < 1 || config.video_duration_min > 60) {
+            callback(new Error('视频时长最小值必须在1-60秒之间'));
             return;
           }
-          if (config.video_duration_max < 1 || config.video_duration_max > 30) {
-            callback(new Error('视频时长最大值必须在1-30秒之间'));
+          if (config.video_duration_max < 1 || config.video_duration_max > 60) {
+            callback(new Error('视频时长最大值必须在1-60秒之间'));
             return;
           }
           if (config.video_duration_min > config.video_duration_max) {

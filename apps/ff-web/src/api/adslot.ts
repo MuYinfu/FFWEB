@@ -115,8 +115,8 @@ export interface SspMaterialConfig {
   video_types?: string[]; // 视频类型
   material_sizes: string[]; // 素材尺寸
   custom_material_sizes?: string; // 自定义尺寸
-  video_duration_min?: number | null; // 视频时长最小值（1-30秒）
-  video_duration_max?: number | null; // 视频时长最大值（1-30秒）
+  video_duration_min?: number | null; // 视频时长最小值（1-60秒）
+  video_duration_max?: number | null; // 视频时长最大值（1-60秒）
 }
 
 // 创建广告位请求参数
@@ -130,8 +130,8 @@ export interface CreateAdSlotRequest {
   video_types?: string[]; // 视频类型：MP4、MOV、AVI、MKV
   material_sizes?: string[]; // 素材尺寸列表（预定义尺寸）
   custom_material_sizes?: string; // 自定义素材尺寸，格式：宽:高,宽:高
-  video_duration_min?: number; // 视频时长最小值（1-30秒）
-  video_duration_max?: number; // 视频时长最大值（1-30秒）
+  video_duration_min?: number; // 视频时长最小值（1-60秒）
+  video_duration_max?: number; // 视频时长最大值（1-60秒）
   qps_limit?: number; // QPS限额，非必填
   deduction_ratio?: number; // 扣费比例（0-20），统一扣费时必填
   deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
@@ -164,8 +164,8 @@ export interface UpdateAdSlotRequest {
   video_types?: string[]; // 视频类型：MP4、MOV、AVI、MKV
   material_sizes?: string[]; // 素材尺寸列表（预定义尺寸）
   custom_material_sizes?: string; // 自定义素材尺寸，格式：宽:高,宽:高
-  video_duration_min?: number; // 视频时长最小值（1-30秒）
-  video_duration_max?: number; // 视频时长最大值（1-30秒）
+  video_duration_min?: number; // 视频时长最小值（1-60秒）
+  video_duration_max?: number; // 视频时长最大值（1-60秒）
   deduction_ratio?: number; // 扣费比例（0-20），统一扣费时传
   deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置

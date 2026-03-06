@@ -116,6 +116,7 @@
                 circle
                 size="small"
                 :style="{ marginLeft: formData.floor_price_segments.length > 1 ? '4px' : '8px' }"
+                :disabled="!canAddFloorSegment"
                 @click="addFloorSegment"
               >
                 <el-icon><Plus /></el-icon>
@@ -263,7 +264,14 @@
                 <el-button v-if="formData.request_volume_segments.length > 1" type="danger" circle size="small" style="margin-left: 8px" @click="removeRequestVolumeSegment(index)">
                   <el-icon><Minus /></el-icon>
                 </el-button>
-                <el-button type="primary" circle size="small" :style="{ marginLeft: formData.request_volume_segments.length > 1 ? '4px' : '8px' }" @click="addRequestVolumeSegment">
+                <el-button
+                  type="primary"
+                  circle
+                  size="small"
+                  :style="{ marginLeft: formData.request_volume_segments.length > 1 ? '4px' : '8px' }"
+                  :disabled="!canAddRequestVolumeSegment"
+                  @click="addRequestVolumeSegment"
+                >
                   <el-icon><Plus /></el-icon>
                 </el-button>
               </div>
@@ -346,6 +354,41 @@ function newSegmentId() {
 function createDefaultSegment(): FloorPriceSegment {
   return { id: newSegmentId(), start_hour: 0, end_hour: 1, floor_price: 0 };
 }
+/** 根据起止小时创建分时段底价项（用于新增条） */
+function createFloorSegment(start_hour: number, end_hour: number, floor_price = 0): FloorPriceSegment {
+  return { id: newSegmentId(), start_hour, end_hour, floor_price };
+}
+
+/** 计算当前分时段底价已覆盖的小时集合（0–23） */
+function getFloorSegmentCoveredHours(): Set<number> {
+  const covered = new Set<number>();
+  for (const seg of formData.floor_price_segments) {
+    for (let h = seg.start_hour; h < seg.end_hour && h < 24; h++) {
+      covered.add(h);
+    }
+  }
+  return covered;
+}
+
+/** 判断 0–23 是否已被完全覆盖 */
+function isFloorSegmentsFullCoverage(): boolean {
+  const covered = getFloorSegmentCoveredHours();
+  return covered.size >= 24;
+}
+
+/** 返回第一个未被覆盖的小时（0–23），若已全覆盖则返回 null */
+function getFirstUncoveredHour(): number | null {
+  const covered = getFloorSegmentCoveredHours();
+  for (let h = 0; h < 24; h++) {
+    if (!covered.has(h)) return h;
+  }
+  return null;
+}
+
+/** 按起始时间、结束时间排序分时段底价列表 */
+function sortFloorSegmentsByTime() {
+  formData.floor_price_segments.sort((a, b) => a.start_hour - b.start_hour || a.end_hour - b.end_hour);
+}
 
 interface QpsSegmentWithId extends QpsSegmentItem {
   id: number;
@@ -359,6 +402,32 @@ interface RequestVolumeSegmentWithId extends RequestVolumeSegmentItem {
 }
 function createDefaultRequestVolumeSegment(): RequestVolumeSegmentWithId {
   return { id: newSegmentId(), start_hour: 0, end_hour: 1, pct_volume: 100 };
+}
+/** 按起止小时创建请求量级时段项（用于新增条） */
+function createRequestVolumeSegment(start_hour: number, end_hour: number, pct_volume = 1): RequestVolumeSegmentWithId {
+  return { id: newSegmentId(), start_hour, end_hour, pct_volume };
+}
+/** 请求量级时段已覆盖的小时集合（0–23） */
+function getRequestVolumeSegmentCoveredHours(): Set<number> {
+  const covered = new Set<number>();
+  for (const seg of formData.request_volume_segments) {
+    for (let h = seg.start_hour; h < seg.end_hour && h < 24; h++) covered.add(h);
+  }
+  return covered;
+}
+/** 请求量级时段是否已全覆盖 0–23 */
+function isRequestVolumeSegmentsFullCoverage(): boolean {
+  return getRequestVolumeSegmentCoveredHours().size >= 24;
+}
+/** 请求量级时段中第一个未覆盖的小时，已全覆盖则返回 null */
+function getFirstUncoveredRequestVolumeHour(): number | null {
+  const covered = getRequestVolumeSegmentCoveredHours();
+  for (let h = 0; h < 24; h++) if (!covered.has(h)) return h;
+  return null;
+}
+/** 按起始/结束时间排序请求量级时段 */
+function sortRequestVolumeSegmentsByTime() {
+  formData.request_volume_segments.sort((a, b) => a.start_hour - b.start_hour || a.end_hour - b.end_hour);
 }
 
 interface Props {
@@ -413,6 +482,16 @@ const formData = reactive<{
   qps_peak_limit: 500,
 });
 
+/** 分时段底价是否还能添加（未全覆盖 24h 时可添加） */
+const canAddFloorSegment = computed(() => formData.floor_price_type !== 'segmented' || !isFloorSegmentsFullCoverage());
+/** 请求量级时段是否还能添加（未全覆盖 24h 时可添加） */
+const canAddRequestVolumeSegment = computed(
+  () =>
+    formData.rate_limit_type !== 2 ||
+    formData.freq_control_type !== FREQ_CONTROL_SEGMENT ||
+    !isRequestVolumeSegmentsFullCoverage(),
+);
+
 const segmentErrors = ref<Record<number, string>>({});
 const qpsSegmentErrors = ref<Record<number, string>>({});
 const requestVolumeSegmentErrors = ref<Record<number, string>>({});
@@ -447,7 +526,30 @@ function validateAllSegments(): boolean {
 }
 
 const addFloorSegment = () => {
-  formData.floor_price_segments.push(createDefaultSegment());
+  // 已全覆盖 24h 时不再添加
+  if (isFloorSegmentsFullCoverage()) {
+    return;
+  }
+  const list = formData.floor_price_segments;
+  const last = list[list.length - 1];
+  if (!last) {
+    formData.floor_price_segments.push(createDefaultSegment());
+    sortFloorSegmentsByTime();
+    nextTick(() => validateAllSegments());
+    return;
+  }
+  if (last.end_hour < 24) {
+    // 新条起始时间 = 上一条的结束时间，结束时间 = 起始+1（不超过 24）
+    const start = last.end_hour;
+    const end = Math.min(24, start + 1);
+    formData.floor_price_segments.push(createFloorSegment(start, end, 0));
+  } else {
+    // 上一条结束时间为 24，在第一个缺失时段添加 1 小时
+    const firstGap = getFirstUncoveredHour();
+    if (firstGap === null) return;
+    formData.floor_price_segments.push(createFloorSegment(firstGap, firstGap + 1, 0));
+  }
+  sortFloorSegmentsByTime();
   nextTick(() => validateAllSegments());
 };
 const removeFloorSegment = (index: number) => {
@@ -513,7 +615,25 @@ function validateRequestVolumeSegments(): boolean {
   return !Object.values(errs).some(Boolean) && sum <= 100;
 }
 const addRequestVolumeSegment = () => {
-  formData.request_volume_segments.push(createDefaultRequestVolumeSegment());
+  if (isRequestVolumeSegmentsFullCoverage()) return;
+  const list = formData.request_volume_segments;
+  const last = list[list.length - 1];
+  if (!last) {
+    formData.request_volume_segments.push(createDefaultRequestVolumeSegment());
+    sortRequestVolumeSegmentsByTime();
+    nextTick(() => validateRequestVolumeSegments());
+    return;
+  }
+  if (last.end_hour < 24) {
+    const start = last.end_hour;
+    const end = Math.min(24, start + 1);
+    formData.request_volume_segments.push(createRequestVolumeSegment(start, end, 1));
+  } else {
+    const firstGap = getFirstUncoveredRequestVolumeHour();
+    if (firstGap === null) return;
+    formData.request_volume_segments.push(createRequestVolumeSegment(firstGap, firstGap + 1, 1));
+  }
+  sortRequestVolumeSegmentsByTime();
   nextTick(() => validateRequestVolumeSegments());
 };
 const removeRequestVolumeSegment = (index: number) => {

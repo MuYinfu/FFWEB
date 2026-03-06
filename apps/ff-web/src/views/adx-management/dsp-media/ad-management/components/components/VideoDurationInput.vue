@@ -4,7 +4,7 @@
       <el-input-number
         :model-value="min"
         :min="1"
-        :max="30"
+        :max="60"
         class="video-duration-input__field"
         placeholder="最小值"
         @update:model-value="handleMinChange"
@@ -14,7 +14,7 @@
       <el-input-number
         :model-value="max"
         :min="1"
-        :max="30"
+        :max="60"
         class="video-duration-input__field"
         placeholder="最大值"
         @update:model-value="handleMaxChange"
