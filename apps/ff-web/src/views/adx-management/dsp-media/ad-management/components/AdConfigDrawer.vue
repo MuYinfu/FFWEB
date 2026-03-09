@@ -210,7 +210,7 @@
                 <el-button v-if="formData.qps_segments.length > 1" type="danger" circle size="small" style="margin-left: 8px" @click="removeQpsSegment(index)">
                   <el-icon><Minus /></el-icon>
                 </el-button>
-                <el-button type="primary" circle size="small" :style="{ marginLeft: formData.qps_segments.length > 1 ? '4px' : '8px' }" @click="addQpsSegment">
+                <el-button type="primary" circle size="small" :style="{ marginLeft: formData.qps_segments.length > 1 ? '4px' : '8px' }" :disabled="!canAddQpsSegment" @click="addQpsSegment">
                   <el-icon><Plus /></el-icon>
                 </el-button>
               </div>
@@ -394,14 +394,40 @@ interface QpsSegmentWithId extends QpsSegmentItem {
   id: number;
 }
 function createDefaultQpsSegment(): QpsSegmentWithId {
-  return { id: newSegmentId(), start_hour: 0, end_hour: 1, pct_qps: 50 };
+  return { id: newSegmentId(), start_hour: 0, end_hour: 1, pct_qps: 1 };
+}
+/** 根据起止小时创建 QPS 时段项（用于新增条） */
+function createQpsSegment(start_hour: number, end_hour: number, pct_qps = 1): QpsSegmentWithId {
+  return { id: newSegmentId(), start_hour, end_hour, pct_qps };
+}
+/** 计算当前 QPS 时段已覆盖的小时集合（0–23） */
+function getQpsSegmentCoveredHours(): Set<number> {
+  const covered = new Set<number>();
+  for (const seg of formData.qps_segments) {
+    for (let h = seg.start_hour; h < seg.end_hour && h < 24; h++) covered.add(h);
+  }
+  return covered;
+}
+/** QPS 时段是否已全覆盖 0–23 */
+function isQpsSegmentsFullCoverage(): boolean {
+  return getQpsSegmentCoveredHours().size >= 24;
+}
+/** QPS 时段中第一个未覆盖的小时，已全覆盖则返回 null */
+function getFirstUncoveredQpsHour(): number | null {
+  const covered = getQpsSegmentCoveredHours();
+  for (let h = 0; h < 24; h++) if (!covered.has(h)) return h;
+  return null;
+}
+/** 按起始/结束时间排序 QPS 时段 */
+function sortQpsSegmentsByTime() {
+  formData.qps_segments.sort((a, b) => a.start_hour - b.start_hour || a.end_hour - b.end_hour);
 }
 
 interface RequestVolumeSegmentWithId extends RequestVolumeSegmentItem {
   id: number;
 }
 function createDefaultRequestVolumeSegment(): RequestVolumeSegmentWithId {
-  return { id: newSegmentId(), start_hour: 0, end_hour: 1, pct_volume: 100 };
+  return { id: newSegmentId(), start_hour: 0, end_hour: 1, pct_volume: 1 };
 }
 /** 按起止小时创建请求量级时段项（用于新增条） */
 function createRequestVolumeSegment(start_hour: number, end_hour: number, pct_volume = 1): RequestVolumeSegmentWithId {
@@ -484,6 +510,10 @@ const formData = reactive<{
 
 /** 分时段底价是否还能添加（未全覆盖 24h 时可添加） */
 const canAddFloorSegment = computed(() => formData.floor_price_type !== 'segmented' || !isFloorSegmentsFullCoverage());
+/** QPS 时段是否还能添加（未全覆盖 24h 时可添加） */
+const canAddQpsSegment = computed(
+  () => formData.qps_time_segment_type !== 1 || !isQpsSegmentsFullCoverage(),
+);
 /** 请求量级时段是否还能添加（未全覆盖 24h 时可添加） */
 const canAddRequestVolumeSegment = computed(
   () =>
@@ -558,6 +588,7 @@ const removeFloorSegment = (index: number) => {
 };
 
 function validateQpsSegments(): boolean {
+  sortQpsSegmentsByTime();
   const errs: Record<number, string> = {};
   const list = formData.qps_segments;
   for (let i = 0; i < list.length; i++) {
@@ -581,7 +612,25 @@ function validateQpsSegments(): boolean {
   return !Object.values(errs).some(Boolean);
 }
 const addQpsSegment = () => {
-  formData.qps_segments.push(createDefaultQpsSegment());
+  if (isQpsSegmentsFullCoverage()) return;
+  const list = formData.qps_segments;
+  const last = list[list.length - 1];
+  if (!last) {
+    formData.qps_segments.push(createDefaultQpsSegment());
+    sortQpsSegmentsByTime();
+    nextTick(() => validateQpsSegments());
+    return;
+  }
+  if (last.end_hour < 24) {
+    const start = last.end_hour;
+    const end = Math.min(24, start + 1);
+    formData.qps_segments.push(createQpsSegment(start, end, 1));
+  } else {
+    const firstGap = getFirstUncoveredQpsHour();
+    if (firstGap === null) return;
+    formData.qps_segments.push(createQpsSegment(firstGap, firstGap + 1, 1));
+  }
+  sortQpsSegmentsByTime();
   nextTick(() => validateQpsSegments());
 };
 const removeQpsSegment = (index: number) => {

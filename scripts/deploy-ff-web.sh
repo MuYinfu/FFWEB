@@ -76,13 +76,7 @@ if [[ "$USE_PROD" == "1" ]]; then
   REMOTE_DIR="${REMOTE_DIR:-$PROD_DIR}"
   BUILD_MODE="production"
   ENV_NAME="prod"
-
-  if [[ "$SKIP_BRANCH_CHECK" != "1" && "${CURRENT_BRANCH:-}" != "master" ]]; then
-    echo "错误：仅允许在 master 分支进行生产打包（当前分支：${BRANCH_TO_PRINT})." >&2
-    echo "请切换到 master 分支或使用测试环境：bash scripts/deploy-ff-web.sh --test" >&2
-    echo "或跳过分支检查：bash scripts/deploy-ff-web.sh --prod --no-branch-check" >&2
-    exit 1
-  fi
+  # prod 不再校验分支，任意分支均可打生产包
 else
   SERVER_HOST="${SERVER_HOST:-$TEST_HOST}"
   SERVER_USER="${SERVER_USER:-$TEST_USER}"

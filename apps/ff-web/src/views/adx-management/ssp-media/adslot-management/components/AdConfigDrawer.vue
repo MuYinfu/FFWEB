@@ -155,7 +155,7 @@
 
         <!-- 请求QPS：QPS限额输入框（参考 DSP 广告配置：maxlength=6，超过6位不再增加） -->
         <template v-if="formData.rate_limit_type === 1">
-          <el-form-item label="QPS限额" prop="qps_limit" required>
+          <el-form-item label="" prop="qps_limit" required>
             <el-input
               v-model="formData.qps_limit"
               placeholder="请输入QPS限额"
@@ -170,7 +170,7 @@
 
         <!-- 请求量级：请求量级输入框 + 频控方式 -->
         <template v-if="formData.rate_limit_type === 2">
-          <el-form-item label="请求量级" prop="request_volume_limit" required>
+          <el-form-item label="" prop="request_volume_limit" required>
             <div style="display: flex; align-items: center; width: 100%">
               <el-input-number
                 v-model="formData.request_volume_limit"
@@ -187,12 +187,19 @@
             </div>
           </el-form-item>
           <el-form-item label="频控方式" prop="freq_control_type" required>
-            <el-radio-group v-model="formData.freq_control_type">
-              <el-radio :label="1">均匀接收</el-radio>
-              <el-radio :label="2">全量接收</el-radio>
-            </el-radio-group>
-            <div class="form-tip">
-              均匀接收：流量请求按24h均匀接收，底层为QPS限制，QPS=接收请求量级/24/60/60。全量接收：限制QPS峰值，按QPS 1000设定（后期会修改峰值阈值）
+            <div style="display: flex; align-items: center; width: 100%">
+              <el-radio-group v-model="formData.freq_control_type">
+                <el-radio :label="1">均匀接收</el-radio>
+                <el-radio :label="2">全量接收</el-radio>
+              </el-radio-group>
+            </div>
+            <div class="form-tip" style="display: block;">
+              <template v-if="formData.freq_control_type === 1">
+                流量请求按24h均匀接收，底层为QPS限制，QPS=接收请求量级/24/60/60
+              </template>
+              <template v-else-if="formData.freq_control_type === 2">
+                限制QPS峰值，按QPS 1000设定
+              </template>
             </div>
           </el-form-item>
         </template>

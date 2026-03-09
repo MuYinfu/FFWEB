@@ -95,54 +95,56 @@
             <!-- 阶梯扣费：出价范围 + 扣费比例，可增删行 -->
             <template v-else>
               <div v-for="(range, index) in formData.tiered_deduction_ranges" :key="index" class="tiered-range-row">
-                <div class="tiered-range-fields">
-                  <span class="tiered-label">出价范围</span>
-                  <el-input
-                    v-model="range.min_bid"
-                    placeholder="最低出价"
-                    class="bid-input"
-                    @input="(v: string) => handleTieredBidInput(v, index, 'min')"
-                    @blur="formatTieredBid(index, 'min')"
-                  />
-                  <span class="tiered-sep">至</span>
-                  <el-input
-                    v-model="range.max_bid"
-                    placeholder="最高出价"
-                    class="bid-input"
-                    @input="(v: string) => handleTieredBidInput(v, index, 'max')"
-                    @blur="formatTieredBid(index, 'max')"
-                  />
-                  <el-input
-                    v-model="range.ratio"
-                    placeholder="扣费比例"
-                    class="ratio-input"
-                    maxlength="3"
-                    @input="(v: string) => handleTieredRatioInput(v, index)"
-                  >
-                    <template #append>%</template>
-                  </el-input>
+                <div class="tiered-range-line">
+                  <div class="tiered-range-fields">
+                    <span class="tiered-label">出价范围</span>
+                    <el-input
+                      v-model="range.min_bid"
+                      placeholder="最低出价"
+                      class="bid-input"
+                      @input="(v: string) => handleTieredBidInput(v, index, 'min')"
+                      @blur="formatTieredBid(index, 'min')"
+                    />
+                    <span class="tiered-sep">至</span>
+                    <el-input
+                      v-model="range.max_bid"
+                      placeholder="最高出价"
+                      class="bid-input"
+                      @input="(v: string) => handleTieredBidInput(v, index, 'max')"
+                      @blur="formatTieredBid(index, 'max')"
+                    />
+                    <el-input
+                      v-model="range.ratio"
+                      placeholder="扣费比例"
+                      class="ratio-input"
+                      maxlength="3"
+                      @input="(v: string) => handleTieredRatioInput(v, index)"
+                    >
+                      <template #append>%</template>
+                    </el-input>
+                  </div>
+                  <div class="tiered-actions">
+                    <el-button
+                      v-if="formData.tiered_deduction_ranges.length > 1"
+                      type="danger"
+                      circle
+                      @click="removeTieredRange(index)"
+                    >
+                      <el-icon><Minus /></el-icon>
+                    </el-button>
+                    <el-button
+                      type="primary"
+                      circle
+                      @click="addTieredRange"
+                    >
+                      <el-icon><Plus /></el-icon>
+                    </el-button>
+                  </div>
                 </div>
-                <div class="tiered-actions">
-                  <el-button
-                    v-if="formData.tiered_deduction_ranges.length > 1"
-                    type="danger"
-                    circle
-                    @click="removeTieredRange(index)"
-                  >
-                    <el-icon><Minus /></el-icon>
-                  </el-button>
-                  <el-button
-                    type="primary"
-                    circle
-                    @click="addTieredRange"
-                  >
-                    <el-icon><Plus /></el-icon>
-                  </el-button>
-                </div>
+                <div
+                 class="tiered-error"
+                >{{ tieredDeductionErrors[index] }}</div>
               </div>
-              <el-form-item prop="tiered_deduction_ranges" class="tiered-validate-item">
-                <div v-if="tieredDeductionError" class="tiered-error">{{ tieredDeductionError }}</div>
-              </el-form-item>
             </template>
           </div>
         </el-form-item>
@@ -504,41 +506,66 @@ const handleTieredRatioInput = (value: string, index: number) => {
   formData.tiered_deduction_ranges[index].ratio = v;
 };
 
-// 阶梯扣费校验错误信息（用于提交前与展示）
-const tieredDeductionError = computed(() => {
-  if (formData.deduction_type !== 'tiered') return '';
+// 阶梯扣费每行校验错误（index -> 错误文案）
+const tieredDeductionErrors = computed(() => {
+  const errs: Record<number, string> = {};
+  if (formData.deduction_type !== 'tiered') return errs;
   const ranges = formData.tiered_deduction_ranges;
   for (let i = 0; i < ranges.length; i++) {
     const r = ranges[i];
     const min = parseFloat(r.min_bid);
     const max = parseFloat(r.max_bid);
-    const ratio = r.ratio.trim();
+    const ratio = (r.ratio ?? '').toString().trim();
     if (r.min_bid !== '' || r.max_bid !== '' || ratio !== '') {
-      if (r.min_bid === '' || r.max_bid === '') return '请填写完整出价范围';
-      if (Number.isNaN(min) || min < 0 || min > 100) return '最低出价需在 0-100 之间，保留两位小数';
-      if (Number.isNaN(max) || max < 0 || max > 100) return '最高出价需在 0-100 之间，保留两位小数';
-      if (max <= min) return '最高出价须大于最低出价';
-      if (ratio === '') return '请填写扣费比例';
+      if (r.min_bid === '' || r.max_bid === '') {
+        errs[i] = '请填写完整出价范围';
+        continue;
+      }
+      if (Number.isNaN(min) || min < 0 || min > 100) {
+        errs[i] = '最低出价需在 0-100 之间，保留两位小数';
+        continue;
+      }
+      if (Number.isNaN(max) || max < 0 || max > 100) {
+        errs[i] = '最高出价需在 0-100 之间，保留两位小数';
+        continue;
+      }
+      if (max <= min) {
+        errs[i] = '最高出价须大于最低出价';
+        continue;
+      }
+      if (ratio === '') {
+        errs[i] = '请填写扣费比例';
+        continue;
+      }
       const ratioNum = parseInt(ratio, 10);
-      if (Number.isNaN(ratioNum) || ratioNum < 1 || !Number.isInteger(Number(ratio))) return '扣费比例须为正整数，单位为 %';
+      if (Number.isNaN(ratioNum) || ratioNum < 1 || !Number.isInteger(Number(ratio))) {
+        errs[i] = '扣费比例须为正整数，单位为 %';
+        continue;
+      }
     }
   }
-  // 检查出价范围是否重复/重叠
-  const filled = ranges
-    .map((r) => {
-      const a = parseFloat(r.min_bid);
-      const b = parseFloat(r.max_bid);
-      return Number.isNaN(a) || Number.isNaN(b) ? null : [a, b] as [number, number];
-    })
-    .filter((x): x is [number, number] => x !== null);
+  // 检查出价范围是否重复/重叠，对涉及的行都标错
+  const filled = ranges.map((r, idx) => {
+    const a = parseFloat(r.min_bid);
+    const b = parseFloat(r.max_bid);
+    return Number.isNaN(a) || Number.isNaN(b) ? null : { idx, a, b } as const;
+  }).filter((x): x is { idx: number; a: number; b: number } => x !== null);
   for (let i = 0; i < filled.length; i++) {
     for (let j = i + 1; j < filled.length; j++) {
-      const [a, b] = filled[i];
-      const [c, d] = filled[j];
-      if (a < d && c < b) return '出价范围不可重复或重叠';
+      const { idx: idxI, a, b } = filled[i];
+      const { idx: idxJ, a: c, b: d } = filled[j];
+      if (a < d && c < b) {
+        errs[idxI] = '出价范围不可重复或重叠';
+        errs[idxJ] = '出价范围不可重复或重叠';
+      }
     }
   }
-  return '';
+  return errs;
+});
+// 阶梯扣费是否有任意错误（用于提交前提示）
+const tieredDeductionError = computed(() => {
+  const first = Object.values(tieredDeductionErrors.value).find(Boolean);
+  return first ?? '';
 });
 
 // 缓存最近一次验证结果，避免重复请求
@@ -1194,12 +1221,19 @@ watch([visible, () => props.adSlotData], ([newVisible]) => {
   margin-left: 0 !important;
 }
 
-/* 阶梯扣费行 */
+/* 阶梯扣费行：第一行出价范围+操作，第二行单独块级展示错误 */
 .tiered-range-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin-bottom: 12px;
+}
+.tiered-range-line {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
+  width: 100%;
 }
 .tiered-range-fields {
   display: flex;
@@ -1237,11 +1271,14 @@ watch([visible, () => props.adSlotData], ([newVisible]) => {
 .tiered-validate-item :deep(.el-form-item__content) {
   margin-left: 0 !important;
 }
-.tiered-validate-item .tiered-error {
+.tiered-validate-item .tiered-error,
+.tiered-range-row .tiered-error {
+  display: block;
+  width: 100%;
   color: var(--el-color-danger);
   font-size: 12px;
-  line-height: 1.2;
-  margin-top: -8px;
-  margin-bottom: 8px;
+  height: 14px;
+  line-height: 2;
+  margin-bottom: 0;
 }
 </style>
