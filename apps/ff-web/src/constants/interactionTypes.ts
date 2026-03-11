@@ -7,8 +7,8 @@ export const INTERACTION_TYPES = [
   { value: 4, name: 'UniversalLink调起iOS app' },
   { value: 5, name: '上报302下载（限安卓）' },
   { value: 6, name: '安卓应用商店下载应用' },
-  { value: 7, name: 'App Store下载iOS应用' },
-  { value: 8, name: '打开微信小程序' },
+  { value: 7, name: '打开微信小程序' },
+  { value: 8, name: 'App Store下载iOS应用' },
   { value: 9, name: '打开快应用' },
 ] as const;
 
