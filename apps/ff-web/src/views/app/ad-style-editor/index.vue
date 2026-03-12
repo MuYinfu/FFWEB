@@ -480,7 +480,7 @@ const getSelectedTemplatesList = computed(() => {
       name: '345×194',
       type: 'Banner广告',
       scene: '横幅展示',
-      description: '345*194dp/pt 宽屏横幅广告尺寸',
+      description: '345*195dp/pt 宽屏横幅广告尺寸',
     },
   };
 

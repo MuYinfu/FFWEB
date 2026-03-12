@@ -38,7 +38,7 @@ const AD_SLOT_CONFIGS: Record<string, AdSlotTypeConfig> = {
       '300*45dp/pt',
       '300*75dp/pt',
       '320*50dp/pt',
-      '345*194dp/pt',
+      '345*195dp/pt',
       '其他',
     ],
     allowCustomSize: true,

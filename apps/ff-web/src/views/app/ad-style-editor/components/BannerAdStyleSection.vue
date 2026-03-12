@@ -221,9 +221,9 @@ const availableSizes = computed(() => {
     },
     {
       id: 'size_345x194',
-      name: '345*194dp/pt',
+      name: '345*195dp/pt',
       display: '345×194',
-      materialSize: '345*194dp/pt',
+      materialSize: '345*195dp/pt',
       width: 345,
       height: 194,
     },
