@@ -82,38 +82,6 @@
           <el-option label="次高价计费" :value="2" disabled />
         </el-select>
       </el-form-item>
-
-      <el-form-item label="分成比例" prop="revenue_share_ratio" required>
-        <el-input
-          v-model="formData.revenue_share_ratio"
-          placeholder="请输入分成比例"
-          :maxlength="3"
-          clearable
-          @input="handleRevenueShareInput"
-        >
-          <template #append>%</template>
-        </el-input>
-      </el-form-item>
-
-      <el-form-item label="回调配置" prop="callback_config" required>
-        <el-input
-          v-model="formData.callback_config"
-          type="textarea"
-          :rows="3"
-          placeholder="请填写DSP曝光&点击监测回调配置飞书文档地址"
-          clearable
-        />
-      </el-form-item>
-
-      <el-form-item label="Notice配置" prop="notice_config" required>
-        <el-input
-          v-model="formData.notice_config"
-          type="textarea"
-          :rows="3"
-          placeholder="请填写DSP竞胜&竞败Notice配置飞书文档地址"
-          clearable
-        />
-      </el-form-item>
     </el-form>
 
     <template #footer>
@@ -186,9 +154,6 @@ interface FormDataType {
   auth_params?: string | null;
   timeout_threshold?: string | number | null;
   billing_rule: number;
-  revenue_share_ratio?: string | number;
-  callback_config?: string;
-  notice_config?: string;
 }
 
 const formData = reactive<FormDataType>({
@@ -199,9 +164,6 @@ const formData = reactive<FormDataType>({
   auth_params: null,
   timeout_threshold: null,
   billing_rule: 1, // 默认最高价计费
-  revenue_share_ratio: undefined,
-  callback_config: undefined,
-  notice_config: undefined,
 });
 
 // 自定义验证器：正整数
@@ -213,20 +175,6 @@ const validatePositiveInteger = (_rule: any, value: any, callback: any) => {
   const numValue = Number(value);
   if (isNaN(numValue) || numValue <= 0 || !Number.isInteger(numValue)) {
     callback(new Error('请输入正整数'));
-  } else {
-    callback();
-  }
-};
-
-// 自定义验证器：分成比例（0-20的正整数）
-const validateRevenueShareRatio = (_rule: any, value: any, callback: any) => {
-  if (value === '' || value === undefined || value === null) {
-    callback(new Error('请输入分成比例'));
-    return;
-  }
-  const numValue = Number(value);
-  if (isNaN(numValue) || numValue < 0 || numValue > 20 || !Number.isInteger(numValue)) {
-    callback(new Error('请输入0-20之间的整数'));
   } else {
     callback();
   }
@@ -392,15 +340,6 @@ const rules: FormRules = {
   billing_rule: [
     { required: true, message: '请选择计费规则', trigger: 'change' },
   ],
-  revenue_share_ratio: [
-    { required: true, validator: validateRevenueShareRatio, trigger: 'blur' },
-  ],
-  callback_config: [
-    { required: true, message: '请填写回调配置', trigger: 'blur' },
-  ],
-  notice_config: [
-    { required: true, message: '请填写Notice配置', trigger: 'blur' },
-  ],
 };
 
 // 显示/隐藏
@@ -422,9 +361,6 @@ const resetForm = () => {
       auth_params: props.editData.auth_params ?? null,
       timeout_threshold: props.editData.timeout_threshold ?? null,
       billing_rule: props.editData.billing_rule ?? 1,
-      revenue_share_ratio: props.editData.revenue_share_ratio,
-      callback_config: props.editData.callback_config,
-      notice_config: props.editData.notice_config,
     });
     // 使用 nextTick 确保数据更新后再清除验证状态
     nextTick(() => {
@@ -446,9 +382,6 @@ const clearForm = () => {
     auth_params: null,
     timeout_threshold: null,
     billing_rule: 1,
-    revenue_share_ratio: undefined,
-    callback_config: undefined,
-    notice_config: undefined,
   });
   // 清空验证缓存
   validatedCache.dsp_name = undefined;
@@ -467,24 +400,6 @@ const handleTimeoutInput = (value: string) => {
   // 如果输入框为空，设置为 null
   if (!value || value.trim() === '') {
     formData.timeout_threshold = null;
-  }
-};
-
-// 处理分成比例输入（只允许0-20的整数，不允许前导零）
-const handleRevenueShareInput = (value: string) => {
-  // 移除非数字字符
-  let numericValue = value.replace(/[^\d]/g, '');
-  
-  // 移除前导零（例如 01 -> 1, 02 -> 2, 000 -> 0），但允许单个 0
-  if (numericValue.length > 1 && numericValue.startsWith('0')) {
-    numericValue = Number(numericValue).toString();
-  }
-  
-  // 限制最大值20
-  if (numericValue && Number(numericValue) > 20) {
-    formData.revenue_share_ratio = '20';
-  } else {
-    formData.revenue_share_ratio = numericValue || undefined;
   }
 };
 
@@ -575,9 +490,6 @@ const handleSubmit = async () => {
           company_name: formData.company_name,
           request_url: formData.request_url,
           billing_rule: formData.billing_rule,
-          revenue_share_ratio: Number(formData.revenue_share_ratio),
-          callback_config: formData.callback_config,
-          notice_config: formData.notice_config,
         };
 
         // 可选字段：如果为空则显式传递 null

@@ -383,7 +383,7 @@ const handleAdConfigSuccess = () => {
 // 状态变更
 const handleStatusChange = async (row: AdSlotListItem, newStatus: number) => {
   // SSP 已下线时不允许开启广告位
-  if (newStatus === 1 && row.ssp_access_status === 3) {
+  if (newStatus === 1 && row.ssp_access_status === 0) {
     ElMessage.warning('该SSP已下线，广告位不支持开启');
     row.status = 0;
     return;
@@ -419,7 +419,7 @@ const handleStatusChange = async (row: AdSlotListItem, newStatus: number) => {
   let confirmMessage = '';
   if (oldStatus === 0 && newStatus === 1) {
     // 关闭 -> 启用
-    confirmMessage = `广告位接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，开启后，SSP将请求对应广告展现内容以及交互内容，错误配置将影响线上广告请求，确认切换？`;
+    confirmMessage = `广告位接入状态将变更为 ${newStatusNameBold}，开启后，SSP将请求对应广告展现内容以及交互内容，错误配置将影响线上广告请求，确认切换？`;
   } else if (oldStatus === 1 && newStatus === 0) {
     // 启用 -> 关闭
     confirmMessage = `广告位接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，关闭后，SSP将无法请求对应广告展现内容以及交互内容，请关注后续余量请求，确认切换？`;

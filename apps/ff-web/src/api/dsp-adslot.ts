@@ -27,7 +27,7 @@ export interface DspAdslotListItem {
   exposure_limit?: number | null;
   status: number; // 0-关闭，1-启用
   ad_config_status: number; // 0-未配置，1-已配置
-  /** DSP接入状态：0-接入中 1-测试中 2-已上线 3-已下线（3 时不允许广告位开启） */
+  /** DSP接入状态：0-已下线 1-已上线（0 时不允许广告位开启） */
   dsp_access_status?: number;
   updated_time: string;
   /** 请求该DSP广告位的SSP列表（来自SSP广告位管理-广告配置-请求DSP） */

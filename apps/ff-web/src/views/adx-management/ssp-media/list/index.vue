@@ -21,10 +21,8 @@
             clearable
             @change="handleSelectChange"
           >
-            <el-option label="接入中" :value="0" />
-            <el-option label="测试中" :value="1" />
-            <el-option label="已上线" :value="2" />
-            <el-option label="已下线" :value="3" />
+            <el-option label="已下线" :value="0" />
+            <el-option label="已上线" :value="1" />
           </el-select>
         </el-form-item>
       </div>
@@ -61,46 +59,12 @@
           </template>
         </el-table-column>
         <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
-        <el-table-column label="接入状态" min-width="270" align="center">
+        <el-table-column label="接入状态" min-width="140" align="center">
           <template #default="{ row }">
-            <div class="status-buttons">
-              <el-button
-                :type="row.access_status === 0 ? 'primary' : 'default'"
-                size="small"
-                :plain="row.access_status !== 0"
-                :disabled="row.access_status === 1 || row.access_status === 2 || row.access_status === 3"
-                @click="handleStatusChange(row, 0)"
-              >
-                接入中
-              </el-button>
-              <el-button
-                :type="row.access_status === 1 ? 'primary' : 'default'"
-                size="small"
-                :plain="row.access_status !== 1"
-                :disabled="row.access_status === 2"
-                @click="handleStatusChange(row, 1)"
-              >
-                测试中
-              </el-button>
-              <el-button
-                :type="row.access_status === 2 ? 'primary' : 'default'"
-                size="small"
-                :plain="row.access_status !== 2"
-                :disabled="row.access_status === 0 || row.access_status === 3"
-                @click="handleStatusChange(row, 2)"
-              >
-                已上线
-              </el-button>
-              <el-button
-                :type="row.access_status === 3 ? 'primary' : 'default'"
-                size="small"
-                :plain="row.access_status !== 3"
-                :disabled="row.access_status === 0"
-                @click="handleStatusChange(row, 3)"
-              >
-                已下线
-              </el-button>
-            </div>
+            <el-switch
+              :model-value="row.access_status === 1"
+              @change="(val: boolean) => handleStatusChange(row, val ? 1 : 0)"
+            />
           </template>
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right" align="center">
@@ -266,92 +230,34 @@ const handleManage = (row: SspListItem) => {
   });
 };
 
-// 状态名称映射
-const getStatusName = (status: number): string => {
-  const statusMap: Record<number, string> = {
-    0: '接入中',
-    1: '测试中',
-    2: '已上线',
-    3: '已下线',
-  };
-  return statusMap[status] || '未知';
-};
-
-// 判断状态切换是否允许
-const isStatusChangeAllowed = (currentStatus: number, targetStatus: number): boolean => {
-  // 接入中（0）只能切换到测试中（1）
-  if (currentStatus === 0) {
-    return targetStatus === 1;
-  }
-  // 测试中（1）可以切换到已上线（2）或已下线（3）
-  if (currentStatus === 1) {
-    return targetStatus === 2 || targetStatus === 3;
-  }
-  // 已上线（2）只能切换到已下线（3）
-  if (currentStatus === 2) {
-    return targetStatus === 3;
-  }
-  // 已下线（3）只能切换到测试中（1）
-  if (currentStatus === 3) {
-    return targetStatus === 1;
-  }
-  return false;
-};
-
-// 获取状态变更确认消息
+// 获取状态变更确认消息（0-已下线 1-已上线）
 const getStatusChangeMessage = (oldStatus: number, newStatus: number): string => {
-  const oldStatusName = getStatusName(oldStatus);
-  const newStatusName = getStatusName(newStatus);
-
+  const oldStatusName = oldStatus === 1 ? '已上线' : '已下线';
+  const newStatusName = newStatus === 1 ? '已上线' : '已下线';
   const oldStatusNameBold = `<strong>${oldStatusName}</strong>`;
   const newStatusNameBold = `<strong>${newStatusName}</strong>`;
-  // 接入中（0）→ 测试中（1）
   if (oldStatus === 0 && newStatus === 1) {
-    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将变更为测试接口，切换后该SSP媒体可进行请求测试，确认切换？`;
+    return `接入状态将变更为 ${newStatusNameBold}，切换后该SSP媒体将进行广告请求，确认切换？`;
   }
-  
-  // 测试中（1）→ 已上线（2）
-  if (oldStatus === 1 && newStatus === 2) {
-    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将变更为正式接口，切换后该SSP媒体将进行广告请求，并开始计费，确认切换？`;
+  if (oldStatus === 1 && newStatus === 0) {
+    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，切换后该SSP媒体将不再进行广告请求，其下启用中的广告位将自动关闭，确认切换？`;
   }
-  
-  // 测试中（1）→ 已下线（3）
-  if (oldStatus === 1 && newStatus === 3) {
-    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将下线，切换后该SSP媒体将不再进行广告请求，请关注后续请求余量，确认切换？`;
-  }
-  
-  // 已上线（2）→ 已下线（3）
-  if (oldStatus === 2 && newStatus === 3) {
-    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将下线，切换后该SSP媒体将不再进行广告请求，请关注后续请求余量，确认切换？`;
-  }
-  
-  // 已下线（3）→ 测试中（1）
-  if (oldStatus === 3 && newStatus === 1) {
-    return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，线上接口将变更为测试接口，切换后该SSP媒体可进行请求测试，确认切换？`;
-  }
-  
-  // 默认消息（理论上不应该到达这里）
   return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，确认切换？`;
 };
 
-// 状态变更
+// 状态变更（0-已下线 1-已上线）
 const handleStatusChange = async (row: SspListItem, newStatus: number) => {
-  // 如果状态相同，直接返回
   if (row.access_status === newStatus) {
     return;
   }
-
-  // 检查状态切换是否允许
-  if (!isStatusChangeAllowed(row.access_status, newStatus)) {
-    ElMessage.warning('该状态切换不被允许');
+  if (newStatus !== 0 && newStatus !== 1) {
+    ElMessage.warning('接入状态仅支持已下线、已上线');
     return;
   }
 
-  // 获取确认消息
   const confirmMessage = getStatusChangeMessage(row.access_status, newStatus);
 
   try {
-    // 显示确认对话框
     await ElMessageBox.confirm(confirmMessage, '状态变更', {
       confirmButtonText: '确认',
       cancelButtonText: '取消',
@@ -359,18 +265,15 @@ const handleStatusChange = async (row: SspListItem, newStatus: number) => {
       dangerouslyUseHTMLString: true,
     });
 
-    // 用户点击确认后执行更新
     await updateSsp(row.id, {
       access_status: newStatus,
     });
 
     ElMessage.success('状态更新成功');
-    // 更新本地数据
     row.access_status = newStatus;
   } catch (error: any) {
-    // 用户点击取消或关闭对话框时，error 会是 'cancel'
     if (error === 'cancel') {
-      return; // 用户取消，不执行任何操作
+      return;
     }
     console.error('更新状态失败:', error);
     ElMessage.error(error?.message || '更新状态失败');

@@ -166,7 +166,6 @@
               :inactive-value="0"
               @change="(val: number) => handleStatusChange(row, val as number)"
             />
-            <span class="status-text">{{ row.status === 1 ? '启用' : '关闭' }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
@@ -337,15 +336,15 @@ const handleCreateSuccess = () => {
   fetchAdslotList();
 };
 
-// DSP 已下线时不允许开启广告位（接入状态 3=已下线）
-const DSP_ACCESS_STATUS_OFFLINE = 3;
+// DSP 已下线时不允许开启广告位（接入状态 0=已下线）
+const isDspOffline = (s: number) => s === 0;
 
 // 状态变更
 const handleStatusChange = async (row: DspAdslotListItem, newStatus: number) => {
   // 所以需要根据新值计算旧值
   const oldStatus = newStatus === 1 ? 0 : 1;
 
-  if (newStatus === 1 && row.dsp_access_status === DSP_ACCESS_STATUS_OFFLINE) {
+  if (newStatus === 1 && isDspOffline(row.dsp_access_status ?? 0)) {
     ElMessage.warning('该DSP已下线，广告位不支持开启');
     row.status = 0;
     return;

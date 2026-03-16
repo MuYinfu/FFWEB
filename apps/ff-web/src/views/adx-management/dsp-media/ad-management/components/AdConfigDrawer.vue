@@ -41,7 +41,7 @@
           <div style="display: flex; align-items: center; width: 100%">
             <el-input-number
               v-model="formData.floor_price"
-              :min="0"
+              :min="0.01"
               :max="1000"
               :precision="2"
               :step="0.01"
@@ -93,7 +93,7 @@
               </el-select>
               <el-input-number
                 v-model="seg.floor_price"
-                :min="0"
+                :min="0.01"
                 :max="1000"
                 :precision="2"
                 :step="0.01"
@@ -352,10 +352,10 @@ function newSegmentId() {
   return ++segmentIdCounter;
 }
 function createDefaultSegment(): FloorPriceSegment {
-  return { id: newSegmentId(), start_hour: 0, end_hour: 1, floor_price: 0 };
+  return { id: newSegmentId(), start_hour: 0, end_hour: 1, floor_price: 0.01 };
 }
 /** 根据起止小时创建分时段底价项（用于新增条） */
-function createFloorSegment(start_hour: number, end_hour: number, floor_price = 0): FloorPriceSegment {
+function createFloorSegment(start_hour: number, end_hour: number, floor_price = 0.01): FloorPriceSegment {
   return { id: newSegmentId(), start_hour, end_hour, floor_price };
 }
 
@@ -572,12 +572,12 @@ const addFloorSegment = () => {
     // 新条起始时间 = 上一条的结束时间，结束时间 = 起始+1（不超过 24）
     const start = last.end_hour;
     const end = Math.min(24, start + 1);
-    formData.floor_price_segments.push(createFloorSegment(start, end, 0));
+    formData.floor_price_segments.push(createFloorSegment(start, end, 0.01));
   } else {
     // 上一条结束时间为 24，在第一个缺失时段添加 1 小时
     const firstGap = getFirstUncoveredHour();
     if (firstGap === null) return;
-    formData.floor_price_segments.push(createFloorSegment(firstGap, firstGap + 1, 0));
+    formData.floor_price_segments.push(createFloorSegment(firstGap, firstGap + 1, 0.01));
   }
   sortFloorSegmentsByTime();
   nextTick(() => validateAllSegments());
@@ -697,26 +697,6 @@ const pickerOptions = {
 const rules: FormRules = {
   request_start_time: [
     { required: true, message: '请选择请求开始时间', trigger: 'change' },
-    {
-      validator: (_rule, value, callback) => {
-        if (!value) {
-          callback();
-          return;
-        }
-        if (originalRequestStartTime.value && value === originalRequestStartTime.value) {
-          callback();
-          return;
-        }
-        const startTime = new Date(value);
-        const now = new Date();
-        if (startTime < now) {
-          callback(new Error('请求开始时间不能小于当前时间'));
-          return;
-        }
-        callback();
-      },
-      trigger: 'change',
-    },
   ],
   request_end_time: [
     {
@@ -927,11 +907,11 @@ const loadAdSlotDetail = async () => {
         id: newSegmentId(),
         start_hour: s.start_hour,
         end_hour: s.end_hour,
-        floor_price: s.floor_price,
+        floor_price: Math.max(s.floor_price ?? 0.01, 0.01),
       }));
     } else {
       formData.floor_price_type = 'unified';
-      formData.floor_price = detail.floor_price;
+      formData.floor_price = detail.floor_price && detail.floor_price >= 0.01 ? detail.floor_price : 0.01;
       formData.floor_price_segments = [createDefaultSegment()];
     }
 
@@ -1037,7 +1017,7 @@ const handleSubmit = async () => {
       };
 
       if (formData.floor_price_type === 'unified') {
-        submitData.floor_price = formData.floor_price !== undefined && formData.floor_price !== null ? formData.floor_price : 0;
+        submitData.floor_price = formData.floor_price !== undefined && formData.floor_price !== null ? formData.floor_price : 0.01;
         submitData.floor_price_segments = [];
       } else {
         submitData.floor_price = null;

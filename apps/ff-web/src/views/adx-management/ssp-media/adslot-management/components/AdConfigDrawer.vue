@@ -12,6 +12,7 @@
         :rules="rules"
         label-width="120px"
         class="ad-config-form"
+        scroll-to-error
       >
         <!-- 广告位ID（只读） -->
         <el-form-item label="广告位ID">
@@ -74,21 +75,11 @@
                       @change="(value: any) => handleCascaderChange(index, value)"
                     />
                   </el-form-item>
-                  <el-form-item
-                    label="占比"
-                    :prop="`dsp_target_configs.${index}.traffic_ratio`"
-                    :rules="[
-                      { required: true, message: '请输入流量占比', trigger: 'blur' },
-                      { type: 'number', min: 1, max: 100, message: '流量占比范围为1-100', trigger: 'blur' }
-                    ]"
-                    class="dsp-config-field"
-                  >
+                  <el-form-item label="占比" class="dsp-config-field">
                     <div style="display: flex; align-items: center; width: 100%">
-                      <el-input-number
-                        v-model="config.traffic_ratio"
-                        :min="1"
-                        :max="100"
-                        placeholder="流量占比"
+                      <el-input
+                        :model-value="config.traffic_ratio ?? 100"
+                        disabled
                         style="flex: 1"
                       />
                       <span style="margin-left: 8px; white-space: nowrap">%</span>
@@ -143,65 +134,6 @@
               </div>
             </div>
           </div>
-        </template>
-
-        <!-- 接收请求限流：单选项 请求QPS | 请求量级 -->
-        <el-form-item label="接收请求限流" prop="rate_limit_type" required>
-          <el-radio-group v-model="formData.rate_limit_type">
-            <el-radio :label="1">请求QPS</el-radio>
-            <el-radio :label="2">请求量级</el-radio>
-          </el-radio-group>
-        </el-form-item>
-
-        <!-- 请求QPS：QPS限额输入框（参考 DSP 广告配置：maxlength=6，超过6位不再增加） -->
-        <template v-if="formData.rate_limit_type === 1">
-          <el-form-item label="" prop="qps_limit" required>
-            <el-input
-              v-model="formData.qps_limit"
-              placeholder="请输入QPS限额"
-              :maxlength="6"
-              @input="handleQpsLimitInput"
-            />
-            <div class="form-tip">
-              接收SSP广告请求时，采用限制QPS的方式进行流量频控。
-            </div>
-          </el-form-item>
-        </template>
-
-        <!-- 请求量级：请求量级输入框 + 频控方式 -->
-        <template v-if="formData.rate_limit_type === 2">
-          <el-form-item label="" prop="request_volume_limit" required>
-            <div style="display: flex; align-items: center; width: 100%">
-              <el-input-number
-                v-model="formData.request_volume_limit"
-                :min="1"
-                :precision="0"
-                placeholder="请输入接收请求量级"
-                :controls-position="'right'"
-                style="flex: 1"
-              />
-              <span style="margin-left: 8px; white-space: nowrap">万次</span>
-            </div>
-            <div class="form-tip">
-              接收SSP广告请求时，采用限制请求量级的方式进行流量频控，到达量级后，不再填充广告
-            </div>
-          </el-form-item>
-          <el-form-item label="频控方式" prop="freq_control_type" required>
-            <div style="display: flex; align-items: center; width: 100%">
-              <el-radio-group v-model="formData.freq_control_type">
-                <el-radio :label="1">均匀接收</el-radio>
-                <el-radio :label="2">全量接收</el-radio>
-              </el-radio-group>
-            </div>
-            <div class="form-tip" style="display: block;">
-              <template v-if="formData.freq_control_type === 1">
-                流量请求按24h均匀接收，底层为QPS限制，QPS=接收请求量级/24/60/60
-              </template>
-              <template v-else-if="formData.freq_control_type === 2">
-                限制QPS峰值，按QPS 1000设定
-              </template>
-            </div>
-          </el-form-item>
         </template>
 
         <!-- 接收请求时间 -->
@@ -389,19 +321,11 @@ const getCascaderOptionsForIndex = (currentIndex: number) => {
 const formData = reactive<{
   request_dsp_type: number;
   dsp_target_configs: ExtendedDspTargetConfig[];
-  rate_limit_type?: number; // 1-请求QPS，2-请求量级
-  qps_limit?: string | number; // 表单内用字符串便于 el-input maxlength，提交时转 number
-  request_volume_limit?: number;
-  freq_control_type?: number; // 1-均匀接收，2-全量接收
   request_start_time?: string;
   request_end_time?: string;
 }>({
   request_dsp_type: 0,
   dsp_target_configs: [],
-  rate_limit_type: undefined,
-  qps_limit: undefined,
-  request_volume_limit: undefined,
-  freq_control_type: undefined,
   request_start_time: undefined,
   request_end_time: undefined,
 });
@@ -450,94 +374,8 @@ const rules: FormRules = {
   request_dsp_type: [
     { required: true, message: '请选择请求DSP类型', trigger: 'change' },
   ],
-  rate_limit_type: [
-    { required: true, message: '请选择接收请求限流方式', trigger: 'change' },
-  ],
-  qps_limit: [
-    {
-      validator: (_rule: any, value: any, callback: (e?: Error) => void) => {
-        if (formData.rate_limit_type !== 1) {
-          callback();
-          return;
-        }
-        const str = value === undefined || value === null ? '' : String(value).trim();
-        if (str === '') {
-          callback(new Error('请输入QPS限额'));
-          return;
-        }
-        const num = parseInt(str, 10);
-        if (isNaN(num) || num < 1) {
-          callback(new Error('QPS限额必须大于0'));
-          return;
-        }
-        if (str.length > 6) {
-          callback(new Error('QPS限额最多6位'));
-          return;
-        }
-        callback();
-      },
-      trigger: 'blur',
-    },
-  ],
-  request_volume_limit: [
-    {
-      validator: (_rule: any, value: any, callback: (e?: Error) => void) => {
-        if (formData.rate_limit_type !== 2) {
-          callback();
-          return;
-        }
-        if (value === undefined || value === null || value === '') {
-          callback(new Error('请输入接收请求量级'));
-          return;
-        }
-        if (typeof value === 'number' && value < 1) {
-          callback(new Error('接收请求量级必须大于0'));
-          return;
-        }
-        callback();
-      },
-      trigger: 'blur',
-    },
-  ],
-  freq_control_type: [
-    {
-      validator: (_rule: any, value: any, callback: (e?: Error) => void) => {
-        if (formData.rate_limit_type !== 2) {
-          callback();
-          return;
-        }
-        if (value === undefined || value === null) {
-          callback(new Error('请选择频控方式'));
-          return;
-        }
-        callback();
-      },
-      trigger: 'change',
-    },
-  ],
   request_start_time: [
     { required: true, message: '请选择接收请求开始时间', trigger: 'change' },
-    {
-      validator: (_rule, value, callback) => {
-        if (!value) {
-          callback();
-          return;
-        }
-        // 如果是编辑状态且时间值没有变化，不做拦截校验
-        if (originalRequestStartTime.value && value === originalRequestStartTime.value) {
-          callback();
-          return;
-        }
-        const startTime = new Date(value);
-        const now = new Date();
-        if (startTime < now) {
-          callback(new Error('接收请求开始时间不能小于当前时间'));
-          return;
-        }
-        callback();
-      },
-      trigger: 'change',
-    },
   ],
   request_end_time: [
     {
@@ -634,7 +472,7 @@ const addDspConfig = () => {
   formData.dsp_target_configs.push({
     cid: undefined,
     ad_id: undefined,
-    traffic_ratio: undefined,
+    traffic_ratio: 100,
     package_names: '',
     exclude_package_names: '',
     cascader_value: undefined,
@@ -651,12 +489,6 @@ const removeDspConfig = (index: number) => {
   nextTick(() => {
     formRef.value?.validate();
   });
-};
-
-// QPS限额输入处理：仅允许数字，超过6位后不再增加（与 DSP 广告配置一致）
-const handleQpsLimitInput = (value: string) => {
-  const digitsOnly = value.replace(/[^\d]/g, '');
-  formData.qps_limit = digitsOnly.length > 6 ? digitsOnly.substring(0, 6) : digitsOnly;
 };
 
 // 显示/隐藏
@@ -701,6 +533,7 @@ const loadAdSlotDetail = async () => {
         ...config,
         cid: cid,
         ad_id: adId,
+        traffic_ratio: config.traffic_ratio ?? 100,
         cascader_value: cascaderValue,
       };
       return extendedConfig;
@@ -710,10 +543,6 @@ const loadAdSlotDetail = async () => {
     Object.assign(formData, {
       request_dsp_type: detail.request_dsp_type !== undefined ? detail.request_dsp_type : 0,
       dsp_target_configs: processedConfigs,
-      rate_limit_type: detail.rate_limit_type ?? 1,
-      qps_limit: detail.qps_limit != null ? String(detail.qps_limit) : undefined,
-      request_volume_limit: detail.request_volume_limit,
-      freq_control_type: detail.freq_control_type,
       request_start_time: detail.request_start_time,
       request_end_time: detail.request_end_time,
     });
@@ -723,7 +552,7 @@ const loadAdSlotDetail = async () => {
       formData.dsp_target_configs.push({
         cid: undefined,
         ad_id: undefined,
-        traffic_ratio: undefined,
+        traffic_ratio: 100,
         package_names: '',
         exclude_package_names: '',
         cascader_value: undefined,
@@ -752,10 +581,6 @@ const clearForm = () => {
   Object.assign(formData, {
     request_dsp_type: 0,
     dsp_target_configs: [],
-    rate_limit_type: undefined,
-    qps_limit: undefined,
-    request_volume_limit: undefined,
-    freq_control_type: undefined,
     request_start_time: undefined,
     request_end_time: undefined,
   });
@@ -802,6 +627,7 @@ const handleSubmit = async () => {
 
   await formRef.value.validate(async (valid) => {
     if (!valid) {
+      ElMessage.warning('请完善表单信息后再提交');
       return;
     }
 
@@ -812,12 +638,6 @@ const handleSubmit = async () => {
         request_dsp_type: formData.request_dsp_type,
         request_start_time: formData.request_start_time,
         request_end_time: formData.request_end_time !== undefined ? (formData.request_end_time || '') : undefined,
-        rate_limit_type: formData.rate_limit_type,
-        qps_limit: formData.rate_limit_type === 1 && formData.qps_limit !== undefined && formData.qps_limit !== ''
-          ? Number(formData.qps_limit)
-          : undefined,
-        request_volume_limit: formData.rate_limit_type === 2 ? formData.request_volume_limit : undefined,
-        freq_control_type: formData.rate_limit_type === 2 ? formData.freq_control_type : undefined,
       };
 
       if (formData.request_dsp_type === 1) {
@@ -855,7 +675,7 @@ watch(() => formData.request_dsp_type, (newValue) => {
       formData.dsp_target_configs.push({
         cid: undefined,
         ad_id: undefined,
-        traffic_ratio: undefined,
+        traffic_ratio: 100,
         package_names: '',
         exclude_package_names: '',
         cascader_value: undefined,

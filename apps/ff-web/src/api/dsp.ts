@@ -7,7 +7,7 @@ export interface DspListItem {
   company_name: string;
   dsp_id?: string;
   dsp_key?: string;
-  access_status: number; // 0-接入中 1-测试中 2-已上线 3-已下线
+  access_status: number; // 0-已下线 1-已上线
   updated_time: string;
   request_url?: string;
   cid?: string; // 系统自动生成的媒体ID
@@ -16,9 +16,6 @@ export interface DspListItem {
   qps_limit?: number;
   timeout_threshold?: number;
   billing_rule?: number;
-  revenue_share_ratio?: number;
-  callback_config?: string;
-  notice_config?: string;
   /** 该DSP下「开启」状态广告位的请求QPS总量（空/0 显示 -） */
   total_qps_request?: number | null;
   /** 该DSP下「开启」状态广告位的请求量级总量，万（空/0 显示 -） */
@@ -58,9 +55,6 @@ export interface CreateDspRequest {
   qps_limit?: number | null; // QPS限额，非必填
   timeout_threshold?: number | null; // 超时阈值（ms），非必填
   billing_rule: number; // 计费规则：1-最高价计费，2-次高价计费
-  revenue_share_ratio: number; // 分成比例（0-100），必填
-  callback_config?: string; // 回调配置飞书文档地址
-  notice_config?: string; // Notice配置飞书文档地址
 }
 
 // 创建DSP响应
@@ -79,9 +73,6 @@ export interface UpdateDspRequest {
   qps_limit?: number | null;
   timeout_threshold?: number | null;
   billing_rule?: number;
-  revenue_share_ratio?: number;
-  callback_config?: string;
-  notice_config?: string;
   access_status?: number;
 }
 
