@@ -10,7 +10,6 @@
             class="filter-input"
             clearable
             @keyup.enter="handleSearch"
-            @blur="handleInputBlur"
           />
         </el-form-item>
         <el-form-item label="状态:" class="filter-form-item">
@@ -19,12 +18,15 @@
             placeholder="请选择SSP状态"
             class="filter-select"
             clearable
-            @change="handleSelectChange"
           >
             <el-option label="已下线" :value="0" />
             <el-option label="已上线" :value="1" />
           </el-select>
         </el-form-item>
+        <!-- 查询 -->
+        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <!-- 重置 -->
+        <el-button @click="handleReset">重置</el-button>
       </div>
     </div>
 
@@ -124,13 +126,7 @@ const searchForm = reactive<{
 });
 
 // 保存筛选表单的初始值，用于判断值是否变化
-const initialSearchForm = reactive<{
-  ssp_name: string;
-  access_status: number | undefined;
-}>({
-  ssp_name: '',
-  access_status: undefined,
-});
+// （本页面采用显式“查询/重置”，不再依赖 blur/change 自动触发）
 
 // SSP列表数据
 const sspList = ref<SspListItem[]>([]);
@@ -180,24 +176,17 @@ const fetchSspList = async () => {
 // 搜索
 const handleSearch = () => {
   pagination.page = 1;
-  // 更新初始值
-  initialSearchForm.ssp_name = searchForm.ssp_name;
-  initialSearchForm.access_status = searchForm.access_status;
   fetchSspList();
 };
 
-// 输入框失去焦点时检查值是否变化
-const handleInputBlur = () => {
-  if (initialSearchForm.ssp_name !== searchForm.ssp_name) {
-    handleSearch();
-  }
-};
-
-// 选择框值变化时检查值是否变化
-const handleSelectChange = () => {
-  if (initialSearchForm.access_status !== searchForm.access_status) {
-    handleSearch();
-  }
+// 重置筛选条件
+const handleReset = () => {
+  Object.assign(searchForm, {
+    ssp_name: '',
+    access_status: undefined,
+  });
+  pagination.page = 1;
+  fetchSspList();
 };
 
 // 创建SSP
@@ -295,9 +284,6 @@ const handleCurrentChange = (page: number) => {
 
 // 初始化
 onMounted(() => {
-  // 保存初始值
-  initialSearchForm.ssp_name = searchForm.ssp_name;
-  initialSearchForm.access_status = searchForm.access_status;
   fetchSspList();
 });
 </script>

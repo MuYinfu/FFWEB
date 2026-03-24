@@ -11,7 +11,6 @@
             class="filter-input"
             clearable
             @keyup.enter="handleSearch"
-            @blur="handleInputBlur"
           />
         </div>
         <div class="filter-item">
@@ -21,12 +20,15 @@
             placeholder="请选择接入状态"
             class="filter-select"
             clearable
-            @change="handleSelectChange"
           >
             <el-option label="已下线" :value="0" />
             <el-option label="已上线" :value="1" />
           </el-select>
         </div>
+        <!-- 查询 -->
+        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <!-- 重置 -->
+        <el-button @click="handleReset">重置</el-button>
       </div>
     </div>
 
@@ -131,15 +133,6 @@ const searchForm = reactive<{
   access_status: undefined,
 });
 
-// 保存筛选表单的初始值，用于判断值是否变化
-const initialSearchForm = reactive<{
-  dsp_name: string;
-  access_status: number | undefined;
-}>({
-  dsp_name: '',
-  access_status: undefined,
-});
-
 // DSP列表数据
 const dspList = ref<DspListItem[]>([]);
 
@@ -188,24 +181,17 @@ const fetchDspList = async () => {
 // 搜索
 const handleSearch = () => {
   pagination.page = 1;
-  // 更新初始值
-  initialSearchForm.dsp_name = searchForm.dsp_name;
-  initialSearchForm.access_status = searchForm.access_status;
   fetchDspList();
 };
 
-// 输入框失去焦点时检查值是否变化
-const handleInputBlur = () => {
-  if (initialSearchForm.dsp_name !== searchForm.dsp_name) {
-    handleSearch();
-  }
-};
-
-// 选择框值变化时检查值是否变化
-const handleSelectChange = () => {
-  if (initialSearchForm.access_status !== searchForm.access_status) {
-    handleSearch();
-  }
+// 重置筛选条件
+const handleReset = () => {
+  Object.assign(searchForm, {
+    dsp_name: '',
+    access_status: undefined,
+  });
+  pagination.page = 1;
+  fetchDspList();
 };
 
 // 创建DSP
@@ -301,9 +287,6 @@ const handleCurrentChange = (page: number) => {
 
 // 初始化
 onMounted(() => {
-  // 保存初始值
-  initialSearchForm.dsp_name = searchForm.dsp_name;
-  initialSearchForm.access_status = searchForm.access_status;
   fetchDspList();
 });
 </script>
