@@ -45,6 +45,7 @@ export interface GetDspAdslotListRequest {
   ad_id?: string;
   os?: string;
   status?: number;
+  include_rate_limits?: boolean;
 }
 
 // 获取DSP广告位列表响应

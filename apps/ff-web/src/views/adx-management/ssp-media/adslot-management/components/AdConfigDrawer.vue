@@ -234,8 +234,6 @@ const originalRequestEndTime = ref<string | undefined>(undefined);
 
 // 处理后的DSP列表和DSP广告位列表（过滤条件：ad_config_status为1且ad_slot_type与当前SSP广告位类型一致且os匹配）
 const filteredDspAdslotList = computed(() => {
-  console.log('props.dspAdslotList',props.dspAdslotList);
-  console.log('props.adSlotData?.ad_slot_type',props.adSlotData?.ad_slot_type);
   if (!props.adSlotData?.ad_slot_type) return [];
   
   return props.dspAdslotList.filter(

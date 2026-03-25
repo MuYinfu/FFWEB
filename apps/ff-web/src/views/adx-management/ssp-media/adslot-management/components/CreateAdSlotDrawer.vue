@@ -150,7 +150,7 @@
         </el-form-item>
 
         <!-- 扣费时间 -->
-        <el-form-item label="扣费时间" prop="deduction_time" required>
+        <el-form-item label="扣费时间" prop="deduction_time" :required="isManageMode">
           <el-date-picker
             v-model="formData.deduction_time"
             type="datetime"
@@ -284,6 +284,17 @@ const formData = reactive<{
   interaction_types: [],
   ad_slot_name: '',
 });
+
+const DEFAULT_INTERACTION_TYPES_BY_OS: Record<string, number[]> = {
+  android: [1, 2, 3, 5, 6, 7, 9],
+  iOS: [1, 2, 4, 7, 8],
+};
+
+const applyDefaultInteractionTypesByOs = () => {
+  if (isManageMode.value) return;
+  const defaultValues = DEFAULT_INTERACTION_TYPES_BY_OS[formData.os];
+  formData.interaction_types = defaultValues ? [...defaultValues] : [];
+};
 
 // 将 SspMaterialConfig 转换为打平的字段
 const convertMaterialConfigToFlat = (config: SspMaterialConfig | null) => {
@@ -667,6 +678,32 @@ const handleAdSlotNameBlur = async () => {
   }
 };
 
+// 扣费时间校验（仅管理模式校验，且不能早于当前时间）
+const validateDeductionTime = (_rule: any, value: string, callback: any) => {
+  if (!isManageMode.value) {
+    callback();
+    return;
+  }
+
+  if (!value) {
+    callback(new Error('请选择扣费时间'));
+    return;
+  }
+
+  const selectedTime = new Date(value.replace(' ', 'T'));
+  if (Number.isNaN(selectedTime.getTime())) {
+    callback(new Error('扣费时间格式错误'));
+    return;
+  }
+
+  if (selectedTime.getTime() < Date.now()) {
+    callback(new Error('扣费时间不能小于当前时间'));
+    return;
+  }
+
+  callback();
+};
+
 // 表单验证规则
 const rules: FormRules = {
   ad_slot_type: [
@@ -862,7 +899,7 @@ const rules: FormRules = {
     { required: true, validator: validateDeductionRatio, trigger: 'blur' },
   ],
   deduction_time: [
-    { required: true, message: '请选择扣费时间', trigger: 'change' },
+    { validator: validateDeductionTime, trigger: 'change' },
   ],
   interaction_types: [
     { required: true, message: '请至少选择一个交互类型', trigger: 'change' },
@@ -931,6 +968,7 @@ const handleSspChange = () => {
 
 // OS变化
 const handleOsChange = () => {
+  applyDefaultInteractionTypesByOs();
   // 清除广告位名称校验缓存，因为 os 变化了
   lastAdSlotNameCheck = null;
   // 如果广告位名称已填写，重新校验

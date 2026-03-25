@@ -8,7 +8,6 @@ export interface SspListItem {
   mid?: number;
   ssp_key?: string;
   access_status: number; // 0-接入中 1-测试中 2-已上线 3-已下线
-  qps_limit?: number;
   timeout_threshold?: number;
   billing_rule?: number;
   deduction_ratio?: number;
@@ -17,6 +16,12 @@ export interface SspListItem {
   receive_request_qps?: number;
   /** 接收请求量级总量，万（仅当该SSP下开启的广告位限流方式一致且为量级、或混合时统一折成量级展示） */
   receive_request_volume?: number;
+  /** 接收请求QPS总量（新字段） */
+  qps_limit?: number;
+  /** 接收请求量级总量，万（新字段） */
+  request_volume_limit?: number;
+  /** 接收曝光量级总量（新字段） */
+  exposure_limit?: number;
 }
 
 // SSP详情类型
@@ -30,6 +35,7 @@ export interface GetSspListRequest {
   page_size?: number;
   ssp_name?: string;
   access_status?: number;
+  include_rate_limits?: boolean;
 }
 
 // 获取SSP列表响应

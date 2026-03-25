@@ -35,6 +35,7 @@ export interface GetDspListRequest {
   page_size?: number;
   dsp_name?: string;
   access_status?: number;
+  include_rate_limits?: boolean;
 }
 
 // 获取DSP列表响应

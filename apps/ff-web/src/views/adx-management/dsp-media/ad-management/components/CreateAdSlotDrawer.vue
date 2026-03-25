@@ -177,6 +177,17 @@ const formData = reactive<{
   interaction_types: [],
 });
 
+const DEFAULT_INTERACTION_TYPES_BY_OS: Record<string, number[]> = {
+  android: [1, 2, 3, 5, 6, 7, 9],
+  iOS: [1, 2, 4, 7, 8],
+};
+
+const applyDefaultInteractionTypesByOs = () => {
+  if (isEditMode.value) return;
+  const defaultValues = DEFAULT_INTERACTION_TYPES_BY_OS[formData.os];
+  formData.interaction_types = defaultValues ? [...defaultValues] : [];
+};
+
 // 将 MaterialConfig 转换为打平的字段
 const convertMaterialConfigToFlat = (config: MaterialConfig | null) => {
   if (!config) {
@@ -643,7 +654,7 @@ const rules: FormRules = {
 // 获取DSP列表
 const fetchDspList = async () => {
   try {
-    const response = await getDspList({ page_size: 1000 });
+    const response = await getDspList({ page_size: 1000,include_rate_limits: false });
     dspList.value = response.list;
   } catch (error: any) {
     console.error('获取DSP列表失败:', error);
@@ -737,6 +748,7 @@ const handleDspChange = () => {
 
 // OS变化
 const handleOsChange = () => {
+  applyDefaultInteractionTypesByOs();
   // 清除广告位名称和ID校验缓存，因为 os 变化了
   lastAdSlotNameCheck = null;
   lastAdSlotIdCheck = null;

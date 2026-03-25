@@ -52,12 +52,17 @@
         <el-table-column prop="ssp_key" label="SSP_KEY" min-width="150" align="center" />
         <el-table-column label="接收请求QPS" min-width="120" align="center">
           <template #default="{ row }">
-            {{ row.receive_request_qps != null && row.receive_request_qps > 0 ? row.receive_request_qps : '-' }}
+            {{ row.qps_limit != null && row.qps_limit > 0 ? row.qps_limit : '-' }}
           </template>
         </el-table-column>
         <el-table-column label="接收请求量级" min-width="120" align="center">
           <template #default="{ row }">
-            {{ row.receive_request_volume != null && row.receive_request_volume > 0 ? row.receive_request_volume + ' 万' : '-' }}
+            {{ row.request_volume_limit != null && row.request_volume_limit > 0 ? row.request_volume_limit + ' 万' : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="接收曝光量级" min-width="120" align="center">
+          <template #default="{ row }">
+            {{ row.exposure_limit != null && row.exposure_limit > 0 ? row.exposure_limit : '-' }}
           </template>
         </el-table-column>
         <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />

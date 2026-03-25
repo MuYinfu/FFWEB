@@ -62,6 +62,7 @@ export interface AdSlotListItem {
   request_end_time?: string; // 接收请求结束时间
   rate_limit_type?: number; // 限流方式：1-请求QPS，2-请求量级
   request_volume_limit?: number; // 请求量级，万次
+  exposure_limit?: number; // 曝光量级
   freq_control_type?: number; // 频控方式：1-均匀接收，2-全量接收
   qps_limit?: number; // QPS限额
   ad_config_status?: number; // 广告配置状态：0-未配置，1-已配置

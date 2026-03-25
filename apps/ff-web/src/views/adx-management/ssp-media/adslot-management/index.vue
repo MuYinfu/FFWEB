@@ -101,12 +101,17 @@
         <el-table-column prop="os" label="OS" min-width="100" align="center" />
         <el-table-column label="接收请求QPS" min-width="120" align="center">
           <template #default="{ row }">
-            {{ row.rate_limit_type === 1 && row.qps_limit != null ? row.qps_limit : '-' }}
+            {{ row.qps_limit != null && row.qps_limit > 0 ? row.qps_limit : '-' }}
           </template>
         </el-table-column>
         <el-table-column label="接收请求量级" min-width="120" align="center">
           <template #default="{ row }">
-            {{ row.rate_limit_type === 2 && row.request_volume_limit != null ? row.request_volume_limit + '万' : '-' }}
+            {{ row.request_volume_limit != null && row.request_volume_limit > 0 ? row.request_volume_limit + ' 万' : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="接收曝光量级" min-width="120" align="center">
+          <template #default="{ row }">
+            {{ row.exposure_limit != null && row.exposure_limit > 0 ? row.exposure_limit : '-' }}
           </template>
         </el-table-column>
         <el-table-column label="请求DSP" min-width="220" align="center">
@@ -327,10 +332,10 @@ const fetchAdSlotList = async () => {
   }
 };
 
-// 搜索
+// 搜索（同步刷新列表与抽屉依赖的 DSP / SSP 下拉数据）
 const handleSearch = () => {
   pagination.page = 1;
-  fetchAdSlotList();
+  void Promise.all([fetchAdSlotList(), loadDspData(), loadSspList()]);
 };
 
 // 重置筛选条件
@@ -344,7 +349,7 @@ const handleReset = () => {
     status: undefined,
   });
   pagination.page = 1;
-  fetchAdSlotList();
+  void Promise.all([fetchAdSlotList(), loadDspData(), loadSspList()]);
 };
 
 // 创建广告位
@@ -487,8 +492,8 @@ const loadDspData = async () => {
   try {
     // 并行获取DSP列表和DSP广告位列表（各1000条）
     const [dspResponse, dspAdslotResponse] = await Promise.all([
-      getDspList({ page: 1, page_size: 1000 }),
-      getDspAdslotList({ page: 1, page_size: 1000 }),
+      getDspList({ page: 1, page_size: 1000, include_rate_limits: false }),
+      getDspAdslotList({ page: 1, page_size: 1000, include_rate_limits: false }),
     ]);
     
     dspList.value = dspResponse.list || [];
@@ -502,7 +507,7 @@ const loadDspData = async () => {
 // 加载SSP列表
 const loadSspList = async () => {
   try {
-    const response = await getSspList({ page: 1, page_size: 1000 });
+    const response = await getSspList({ page: 1, page_size: 1000, include_rate_limits: false });
     sspList.value = response.list || [];
   } catch (error: any) {
     console.error('加载SSP列表失败:', error);
@@ -543,10 +548,9 @@ onMounted(() => {
     }
     handleSearch();
   } else {
-    fetchAdSlotList();
+    pagination.page = 1;
+    void Promise.all([fetchAdSlotList(), loadDspData(), loadSspList()]);
   }
-  loadDspData();
-  loadSspList();
 });
 </script>
 
