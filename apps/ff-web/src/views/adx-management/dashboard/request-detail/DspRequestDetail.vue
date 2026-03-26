@@ -135,7 +135,16 @@
                   v-loading="row.loading"
                 >
                   <el-table-column prop="created_time" label="时间" min-width="100" :formatter="fmtTime" />
-                  <el-table-column prop="ad_id" label="广告主广告位ID" min-width="120" :formatter="fmtId" />
+                  <el-table-column prop="ad_id" label="广告主广告位ID" min-width="180">
+                    <template #default="{ row: childRow }">
+                      <div class="ad-id-with-name">
+                        <div>{{ formatIdValue(childRow.ad_id) }}</div>
+                        <div v-if="getDspAdslotNameByRow(childRow)">
+                          ({{ getDspAdslotNameByRow(childRow) }})
+                        </div>
+                      </div>
+                    </template>
+                  </el-table-column>
                   <el-table-column prop="dsp_request" label="请求量DSP" min-width="120" :formatter="fmtInt" />
                   <el-table-column prop="dsp_fill" label="填充量DSP" min-width="120" :formatter="fmtInt" />
                   <el-table-column prop="dsp_fill_rate" label="填充率DSP" min-width="120" :formatter="fmtPct" />
@@ -199,6 +208,7 @@ import {
   getDspRequestDataAggregatedByCidHourOnly,
   getDspRequestDataAggregatedByCidHourAdId,
 } from '@/api/adx-dashboard';
+import { getDspAdslotList, type DspAdslotListItem } from '@/api/dsp-adslot';
 import type {
   DspRequestDataAggregatedByCidHourOnlyItem,
   DspRequestDataAggregatedByCidHourItem,
@@ -240,6 +250,7 @@ const pageSize = ref(50);
 const timeError = ref('');
 const advertiserOptions = ref<Array<{ label: string; value: string }>>([]);
 const advertiserSlotOptions = ref<Array<{ label: string; value: string }>>([]);
+const dspAdslotNameMap = ref<Record<string, string>>({});
 
 const requiredColumns = ['date', 'time', 'cid'];
 const columnOptions = [
@@ -430,6 +441,37 @@ async function loadDspChildTableData(row: DspRequestDetailRow) {
   }
 }
 
+function getDspAdslotMapKey(cid?: string, adId?: string) {
+  if (!cid || !adId) return '';
+  return `${cid}_${adId}`;
+}
+
+function formatIdValue(value?: string | number) {
+  if (value == null || value === '') return '/';
+  return String(value);
+}
+
+function getDspAdslotNameByRow(row: DspRequestDataAggregatedByCidHourItem) {
+  const key = getDspAdslotMapKey(row.cid, row.ad_id);
+  return key ? dspAdslotNameMap.value[key] ?? '' : '';
+}
+
+async function fetchDspAdslotNameMap() {
+  try {
+    const response = await getDspAdslotList({ page: 1, page_size: 1000 });
+    const list = response?.list ?? [];
+    const nextMap = list.reduce<Record<string, string>>((acc, item: DspAdslotListItem) => {
+      const key = getDspAdslotMapKey(item.cid, item.ad_id);
+      if (key && item.ad_slot_name) acc[key] = item.ad_slot_name;
+      return acc;
+    }, {});
+    dspAdslotNameMap.value = nextMap;
+  } catch (e) {
+    console.error('获取 DSP 广告位映射失败:', e);
+    dspAdslotNameMap.value = {};
+  }
+}
+
 function handleDspExpandChange(row: DspRequestDetailRow, expandedRows: DspRequestDetailRow[]) {
   if (Array.isArray(expandedRows)) {
     dspExpandRowKeys.value = expandedRows.map((r) => r.rowKey || '').filter(Boolean);
@@ -469,6 +511,7 @@ async function handleCurrentChange(page: number) {
 }
 
 onMounted(async () => {
+  await fetchDspAdslotNameMap();
   try {
     const res = await getCidList();
     if (res?.data) advertiserOptions.value = res.data.map((item) => ({ label: item, value: item }));
@@ -509,4 +552,8 @@ onMounted(async () => {
 .request-table { font-size: 14px; border-radius: $border-radius-xs; :deep(.el-table__cell) { text-align: center; .cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; } } :deep(.el-table__header-wrapper .el-table__header th .cell) { text-align: center; } }
 .pagination-section { @include area-padding; display: flex; justify-content: center; border-top: 1px solid $border-color-app; background: $bg-white; }
 .child-table-wrapper { padding: 16px; background: #f5f7fa; .child-table { background: $bg-white; font-size: 14px; :deep(.el-table__cell) { text-align: center; .cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; } } :deep(.el-table__header-wrapper .el-table__header th .cell) { text-align: center; } } }
+.ad-id-with-name {
+  line-height: 1.5;
+  white-space: normal;
+}
 </style>

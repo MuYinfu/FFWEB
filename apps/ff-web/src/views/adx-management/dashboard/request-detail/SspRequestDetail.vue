@@ -136,7 +136,16 @@
                   v-loading="row.loading"
                 >
                   <el-table-column prop="created_time" label="时间" min-width="100" :formatter="fmtTime" />
-                  <el-table-column prop="imp_id" label="媒体广告位ID" min-width="120" :formatter="fmtId" />
+                  <el-table-column prop="imp_id" label="媒体广告位ID" min-width="120">
+                    <template #default="{ row: childRow }">
+                      <div class="imp-id-cell">
+                        <div>{{ childRow.imp_id ?? '-' }}</div>
+                        <div v-if="getSspAdslotNameByRow(childRow)">
+                          ({{ getSspAdslotNameByRow(childRow) }})
+                        </div>
+                      </div>
+                    </template>
+                  </el-table-column>
                   <el-table-column v-if="visibleColumns.count" prop="count" label="请求量-SSP" min-width="120" :formatter="fmtInt" />
                   <el-table-column v-if="visibleColumns.dspRequest" prop="dspRequest" label="请求量-DSP" min-width="120" :formatter="fmtInt" />
                   <el-table-column v-if="visibleColumns.dspFill" prop="dspFill" label="填充量-DSP" min-width="120" :formatter="fmtInt" />
@@ -242,6 +251,7 @@ import {
   getAdTitleDataAggregatedByMidHour,
   getAdTitleDataAggregatedByMidHourImpId,
 } from '@/api/adx-dashboard';
+import { getAdSlotList, type AdSlotListItem } from '@/api/adslot';
 import type { AdTitleDataAggregatedByMidHourImpIdParams } from '@/types/adx-dashboard';
 import {
   hourOptions,
@@ -292,6 +302,8 @@ interface RequestDetailRow {
   children?: RequestDetailRow[];
   loading?: boolean;
   rowKey?: string;
+  imp_id?: number | string;
+  ad_slot_name?: string;
 }
 
 const tableData = ref<RequestDetailRow[]>([]);
@@ -351,6 +363,7 @@ const showColumnDialog = ref(false);
 const COLUMN_SETTINGS_KEY = 'request-detail-ssp-column-settings';
 const total = ref(0);
 const displayData = computed(() => tableData.value);
+const sspAdslotNameMap = ref<Record<string, string>>({});
 
 function validateTimeSelection() {
   const hasTime = filterForm.value.timeStart || filterForm.value.timeEnd;
@@ -369,6 +382,28 @@ function handleTimeStartChange(value: string | null) {
   }
   validateTimeSelection();
 }
+
+function getSspAdslotNameByRow(row: RequestDetailRow) {
+  const key = String(row.imp_id);
+  return key ? sspAdslotNameMap.value[key] ?? '' : '';
+}
+
+
+async function fetchSspAdslotNameMap() {
+  try {
+    const response = await getAdSlotList({ page: 1, page_size: 1000, include_rate_limits: false } as Record<string, unknown>);
+    const list = response?.list ?? [];
+    const nextMap = list.reduce<Record<string, string>>((acc, item: AdSlotListItem) => {
+      if (item.imp_id && item.ad_slot_name) acc[item.imp_id] = item.ad_slot_name;
+      return acc;
+    }, {});
+    sspAdslotNameMap.value = nextMap;
+  } catch (e) {
+    console.error('获取 SSP 广告位映射失败:', e);
+    sspAdslotNameMap.value = {};
+  }
+}
+
 function handleTimeEndChange(value: string | null) {
   if (value && filterForm.value.timeStart) {
     const startHour = parseInt(filterForm.value.timeStart, 10);
@@ -501,7 +536,7 @@ async function loadChildTableData(row: RequestDetailRow) {
       hour: row.hour,
     };
     if (filterForm.value.imp_id) params.imp_id = toNumber(filterForm.value.imp_id);
-    const response = await getAdTitleDataAggregatedByMidHourImpId(params);
+    const response = await getAdTitleDataAggregatedByMidHourImpId(params)
     if (response?.list) {
       row.children = response.list.map((item) => {
         const hourStr = String(item.hour).padStart(2, '0');
@@ -556,6 +591,7 @@ async function handleCurrentChange(page: number) {
 }
 
 onMounted(async () => {
+  await fetchSspAdslotNameMap();
   try {
     const res = await getMidList();
     if (res?.data) mediaOptions.value = res.data.map((item) => ({ label: item, value: item }));
@@ -596,4 +632,5 @@ onMounted(async () => {
 .request-table { font-size: 14px; border-radius: $border-radius-xs; :deep(.el-table__cell) { text-align: center; .cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; } } :deep(.el-table__header-wrapper .el-table__header th .cell) { text-align: center; } }
 .pagination-section { @include area-padding; display: flex; justify-content: center; border-top: 1px solid $border-color-app; background: $bg-white; }
 .child-table-wrapper { padding: 16px; background: #f5f7fa; .child-table { background: $bg-white; font-size: 14px; :deep(.el-table__cell) { text-align: center; .cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; } } :deep(.el-table__header-wrapper .el-table__header th .cell) { text-align: center; } } }
+.imp-id-cell { line-height: 1.4; .imp-id-name { color: #909399; } }
 </style>
