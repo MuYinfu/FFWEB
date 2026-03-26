@@ -63,6 +63,10 @@ import MaterialSizeSelector from './components/MaterialSizeSelector.vue';
 import CustomSizeInput from './components/CustomSizeInput.vue';
 import VideoDurationInput from './components/VideoDurationInput.vue';
 
+/** 与 ImageTypeSelector / VideoTypeSelector 选项保持一致 */
+const ALL_IMAGE_FILE_TYPES = ['JPG', 'PNG', 'GIF', 'JPEG'] as const;
+const ALL_VIDEO_FILE_TYPES = ['MP4', 'MOV', 'AVI', 'MKV'] as const;
+
 const props = defineProps<{
   modelValue: MaterialConfig | null;
   adSlotType: string;
@@ -175,9 +179,48 @@ const showCustomSize = computed(() => {
   return adSlotConfig.value.allowCustomSize ?? false;
 });
 
+// 新建：首次选中图片/视频类素材类型时，默认全选图片类型、素材尺寸或视频类型、素材尺寸（不含「其他」，避免未填自定义尺寸）
+const applyCreateModeMaterialDefaults = () => {
+  if (props.isEditMode) return;
+
+  const cfg = adSlotConfig.value;
+  const types = localConfig.value.material_types || [];
+  const hasImg = types.some((t: string) => IMAGE_MATERIAL_TYPE_VALUES.includes(t as any));
+  const hasVid = types.some((t: string) => VIDEO_MATERIAL_TYPE_VALUES.includes(t as any));
+
+  const imageSizesPreset = (cfg.imageSizes || []).filter((s) => s !== '其他');
+  const videoSizesPreset = [...(cfg.videoSizes || [])];
+
+  if (
+    hasImg &&
+    (cfg.materialType === 'image-only' || cfg.materialType === 'both') &&
+    !localConfig.value.image_types?.length
+  ) {
+    localConfig.value.image_types = [...ALL_IMAGE_FILE_TYPES];
+    if (imageSizesPreset.length > 0) {
+      localConfig.value.material_sizes = [...imageSizesPreset];
+    }
+    localConfig.value.custom_sizes = '';
+    return;
+  }
+
+  if (
+    hasVid &&
+    (cfg.materialType === 'video-only' || cfg.materialType === 'both') &&
+    !localConfig.value.video_types?.length
+  ) {
+    localConfig.value.video_types = [...ALL_VIDEO_FILE_TYPES];
+    if (videoSizesPreset.length > 0) {
+      localConfig.value.material_sizes = [...videoSizesPreset];
+    }
+    localConfig.value.custom_sizes = '';
+  }
+};
+
 // 处理素材类型变化（增强版）
 const handleMaterialTypeChange = () => {
   baseHandleMaterialTypeChange(hasImage.value, hasVideo.value, props.adSlotType);
+  applyCreateModeMaterialDefaults();
 };
 
 // 暴露给父组件的方法和状态
