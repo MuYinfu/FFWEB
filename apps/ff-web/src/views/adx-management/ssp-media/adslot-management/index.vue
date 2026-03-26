@@ -95,7 +95,11 @@
             {{ getAdSlotTypeName(row.ad_slot_type) }}
           </template>
         </el-table-column>
-        <el-table-column prop="ssp_name" label="SSP" min-width="120" align="center" />
+        <el-table-column label="SSP" min-width="120" align="center">
+          <template #default="{ row }">
+            <span class="ssp-name-cell">{{ formatSspNameWithMid(row) }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="imp_id" label="广告位ID" min-width="150" align="center" />
         <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
         <el-table-column prop="os" label="OS" min-width="100" align="center" />
@@ -291,6 +295,10 @@ const dspAdslotList = ref<DspAdslotListItem[]>([]);
 
 // SSP列表（传递给子组件）
 const sspList = ref<SspListItem[]>([]);
+
+// SSP 显示用：ssp_id/ssp_name -> mid
+const sspIdMidMap = ref<Map<number, number>>(new Map());
+const sspNameMidMap = ref<Map<string, number>>(new Map());
 
 // 获取广告位列表
 const fetchAdSlotList = async () => {
@@ -509,11 +517,35 @@ const loadSspList = async () => {
   try {
     const response = await getSspList({ page: 1, page_size: 1000, include_rate_limits: false });
     sspList.value = response.list || [];
+
+    // 预构建映射表，避免在表格每一行里反复 find
+    const idToMid = new Map<number, number>();
+    const nameToMid = new Map<string, number>();
+    (sspList.value || []).forEach((item) => {
+      if (item.mid != null) {
+        idToMid.set(item.id, item.mid);
+        nameToMid.set(item.ssp_name, item.mid);
+      }
+    });
+    sspIdMidMap.value = idToMid;
+    sspNameMidMap.value = nameToMid;
   } catch (error: any) {
     console.error('加载SSP列表失败:', error);
     ElMessage.error(error?.message || '加载SSP列表失败');
+    sspIdMidMap.value = new Map();
+    sspNameMidMap.value = new Map();
   }
 };
+
+function formatSspNameWithMid(row: AdSlotListItem): string {
+  const byId = row.ssp_id != null ? sspIdMidMap.value.get(row.ssp_id) : undefined;
+  const byName = row.ssp_name ? sspNameMidMap.value.get(row.ssp_name) : undefined;
+  const mid = byId ?? byName;
+  if (mid != null) {
+    return `${row.ssp_name}\n(${mid})`;
+  }
+  return row.ssp_name;
+}
 
 // 请求DSP 展示格式：DSP名称：DSP广告位名称(DSP广告位id)
 function formatRequestDspItem(item: RequestDspItem): string {
@@ -598,6 +630,10 @@ onMounted(() => {
 
 .table-section {
   padding: $spacing-xl;
+  .adslot-table .ssp-name-cell {
+    white-space: pre-line;
+    line-height: 1.4;
+  }
   .adslot-table .request-dsp-cell {
     .request-dsp-link,
     .request-dsp-more {

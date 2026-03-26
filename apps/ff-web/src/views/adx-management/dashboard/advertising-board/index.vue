@@ -29,9 +29,10 @@
           <label class="filter-label">媒体:</label>
           <el-select
             v-model="mid"
-            placeholder="请选择媒体ID"
+            placeholder="请选择或输入媒体ID"
             class="filter-select"
             clearable
+            filterable
           >
             <el-option
               v-for="m in midOptions"
@@ -45,9 +46,10 @@
           <label class="filter-label">媒体广告位:</label>
           <el-select
             v-model="imp_id"
-            placeholder="请选择媒体广告位ID"
+            placeholder="请选择或输入媒体广告位ID"
             class="filter-select"
             clearable
+            filterable
           >
             <el-option
               v-for="s in impIdOptions"
@@ -61,9 +63,10 @@
           <label class="filter-label">广告主ID:</label>
           <el-select
             v-model="cid"
-            placeholder="请选择广告主ID"
+            placeholder="请选择或输入广告主ID"
             class="filter-select"
             clearable
+            filterable
           >
             <el-option
               v-for="a in cidOptions"
@@ -77,9 +80,10 @@
           <label class="filter-label">广告主广告位ID:</label>
           <el-select
             v-model="ad_id"
-            placeholder="请选择广告主广告位ID"
+            placeholder="请选择或输入广告主广告位ID"
             class="filter-select"
             clearable
+            filterable
           >
             <el-option
               v-for="sa in adIdOptions"

@@ -53,9 +53,10 @@
           <label class="filter-label">广告主ID:</label>
           <el-select
             v-model="filterForm.cid"
-            placeholder="请选择广告主ID"
+            placeholder="请选择或输入广告主ID"
             class="filter-select"
             clearable
+            filterable
           >
             <el-option
               v-for="a in advertiserOptions"
@@ -69,9 +70,10 @@
           <label class="filter-label">广告主广告位ID:</label>
           <el-select
             v-model="filterForm.adid"
-            placeholder="请选择广告主广告位ID"
+            placeholder="请选择或输入广告主广告位ID"
             class="filter-select"
             clearable
+            filterable
           >
             <el-option
               v-for="sa in advertiserSlotOptions"
@@ -408,6 +410,8 @@ async function loadDspChildTableData(row: DspRequestDetailRow) {
     const response = await getDspRequestDataAggregatedByCidHourAdId({
       date: row.date_int,
       cid: row.cid,
+      ad_id: filterForm.value.adid,
+      os: filterForm.value.os,
       hour: row.hour,
     });
     if (response?.list) {

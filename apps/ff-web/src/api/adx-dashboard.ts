@@ -98,6 +98,8 @@ export function getDspRequestDataAggregatedByCidHourOnly(params: DspRequestDataA
 export function getDspRequestDataAggregatedByCidHourAdId(params: {
   date: number;
   cid: string;
+  ad_id?: string | null;
+  os?: string | null;
   hour: number;
 }) {
   return httpAd.get<DspRequestDataAggregatedByCidHourResponse>('/ad/v1/dsp_request_data/aggregated_by_cid_hour_ad_id', { params });

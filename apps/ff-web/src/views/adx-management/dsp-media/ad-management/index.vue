@@ -93,7 +93,11 @@
             {{ getAdSlotTypeName(row.ad_slot_type) }}
           </template>
         </el-table-column>
-        <el-table-column prop="dsp_name" label="DSP" min-width="120" align="center" />
+        <el-table-column label="DSP" min-width="120" align="center">
+          <template #default="{ row }">
+            <span class="dsp-name-cell">{{ formatDspNameWithCid(row) }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="ad_id" label="广告位ID" min-width="120" align="center" />
         <el-table-column prop="ad_slot_name" label="广告位名称" min-width="150" align="center" />
         <el-table-column prop="os" label="OS" min-width="80" align="center" />
@@ -428,6 +432,14 @@ const handleCurrentChange = (page: number) => {
 };
 
 // 请求SSP 展示格式：SSP名称：SSP广告位名称(SSP广告位id)
+function formatDspNameWithCid(row: DspAdslotListItem): string {
+  const cid = row.cid;
+  if (cid != null && String(cid).trim() !== '') {
+    return `${row.dsp_name}\n(${cid})`;
+  }
+  return row.dsp_name;
+}
+
 function formatRequestSspItem(item: RequestSspItem): string {
   return `${item.ssp_name}：${item.ssp_ad_slot_name}(${item.ssp_ad_slot_id})`;
 }
@@ -510,6 +522,10 @@ onMounted(() => {
 .table-section {
   padding: $spacing-xl;
   .adslot-table {
+    .dsp-name-cell {
+      white-space: pre-line;
+      line-height: 1.4;
+    }
     .status-text {
       margin-left: $spacing-xs;
       font-size: 14px;

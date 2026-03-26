@@ -53,9 +53,10 @@
           <label class="filter-label">媒体ID:</label>
           <el-select
             v-model="filterForm.mid"
-            placeholder="请选择媒体ID"
+            placeholder="请选择或输入媒体ID"
             class="filter-select"
             clearable
+            filterable
           >
             <el-option
               v-for="m in mediaOptions"
@@ -69,9 +70,10 @@
           <label class="filter-label">媒体广告位ID:</label>
           <el-select
             v-model="filterForm.imp_id"
-            placeholder="请选择媒体广告位ID"
+            placeholder="请选择或输入媒体广告位ID"
             class="filter-select"
             clearable
+            filterable
           >
             <el-option
               v-for="s in mediaSlotOptions"
