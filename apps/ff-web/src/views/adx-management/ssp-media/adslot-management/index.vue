@@ -105,17 +105,17 @@
         <el-table-column prop="os" label="OS" min-width="100" align="center" />
         <el-table-column label="接收请求QPS" min-width="120" align="center">
           <template #default="{ row }">
-            {{ row.qps_limit != null && row.qps_limit > 0 ? row.qps_limit : '-' }}
+            {{ row.qps_limit != null && row.qps_limit > 0 && row.status === 1 ? row.qps_limit : '-' }}
           </template>
         </el-table-column>
         <el-table-column label="接收请求量级" min-width="120" align="center">
           <template #default="{ row }">
-            {{ row.request_volume_limit != null && row.request_volume_limit > 0 ? row.request_volume_limit + ' 万' : '-' }}
+            {{ row.request_volume_limit != null && row.request_volume_limit > 0 && row.status === 1 ? row.request_volume_limit + ' 万' : '-' }}
           </template>
         </el-table-column>
         <el-table-column label="接收曝光量级" min-width="120" align="center">
           <template #default="{ row }">
-            {{ row.exposure_limit != null && row.exposure_limit > 0 ? row.exposure_limit : '-' }}
+            {{ row.exposure_limit != null && row.exposure_limit > 0 && row.status === 1  ? row.exposure_limit : '-' }}
           </template>
         </el-table-column>
         <el-table-column label="请求DSP" min-width="220" align="center">
