@@ -251,6 +251,8 @@ export interface DspListItem {
   dsp_name: string;
   cid?: string; // DSP CID（系统自动生成的媒体ID）
   ad_slots?: DspAdSlotItem[]; // DSP对应的广告位列表
+  /** 接入状态：0-已下线 1-已上线（与媒体侧 DSP 列表一致时由接口返回） */
+  access_status?: number;
 }
 
 // DSP广告位项类型

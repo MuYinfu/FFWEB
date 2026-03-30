@@ -73,7 +73,17 @@
                       popper-class="ad-config-cascader-dropdown"
                       :props="{ expandTrigger: 'hover' }"
                       @change="(value: any) => handleCascaderChange(index, value)"
-                    />
+                    >
+                      <template #default="{ data }">
+                        <span class="ad-config-cascader-node">
+                          <span
+                            class="ad-config-cascader-status-dot"
+                            :style="{ backgroundColor: cascaderStatusDotColor(data.statusValue) }"
+                          />
+                          <span>{{ data.label }}</span>
+                        </span>
+                      </template>
+                    </el-cascader>
                   </el-form-item>
                   <el-form-item label="占比" class="dsp-config-field">
                     <div style="display: flex; align-items: center; width: 100%">
@@ -249,21 +259,27 @@ const filteredDspList = computed(() => {
   return props.dspList.filter(dsp => dsp.cid && dspCids.has(dsp.cid));
 });
 
+/** 级联项状态圆点：1 为 #409eff，否则 #dcdfe6 */
+const cascaderStatusDotColor = (statusValue: unknown) =>
+  statusValue === 1 ? '#409eff' : '#dcdfe6';
+
 // 级联选择器的数据格式（基础版本，不包含禁用逻辑）
 const baseCascaderOptions = computed(() => {
-  console.log(filteredDspList.value);
-  console.log(filteredDspAdslotList.value);
   return filteredDspList.value.map(dsp => {
     const children = filteredDspAdslotList.value
       .filter(slot => slot.cid === dsp.cid)
       .map(slot => ({
         value: slot.ad_id,
         label: slot.ad_slot_name,
+        // 广告位：用 status（0 关闭 / 1 启用）
+        statusValue: slot.status,
       }));
     
     return {
       value: dsp.cid || '',
       label: dsp.dsp_name,
+      // DSP：用 access_status（0 已下线 / 1 已上线）
+      statusValue: dsp.access_status,
       children: children.length > 0 ? children : undefined,
     };
   }).filter(option => option.children && option.children.length > 0);
@@ -818,6 +834,20 @@ watch(() => formData.dsp_target_configs, () => {
   }
   .el-cascader-menu {
     min-width: 180px;
+  }
+
+  .ad-config-cascader-node {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  .ad-config-cascader-status-dot {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
   }
 }
 </style>
