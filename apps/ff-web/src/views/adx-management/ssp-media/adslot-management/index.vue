@@ -131,7 +131,14 @@
                   href="javascript:void(0)"
                   @click.prevent="openDspAdSlotPage(row.request_dsp[0])"
                 >
-                  {{ formatRequestDspItem(row.request_dsp[0]) }}
+                  <span class="request-dsp-item">
+                    <span class="request-dsp-name">{{ row.request_dsp[0].dsp_name }}：</span>
+                    <span
+                      class="request-dsp-status-dot"
+                      :style="{ backgroundColor: getRequestDspDotColor(row.request_dsp[0]) }"
+                    />
+                    <span>{{ formatRequestDspItem(row.request_dsp[0]) }}</span>
+                  </span>
                 </a>
                 <template v-if="row.request_dsp.length > 1">
                   <el-popover
@@ -155,7 +162,14 @@
                         href="javascript:void(0)"
                         @click.prevent="openDspAdSlotPage(item)"
                       >
-                        {{ formatRequestDspItem(item) }}
+                        <span class="request-dsp-item">
+                          <span>{{ item.dsp_name }}：</span>
+                          <span
+                            class="request-dsp-status-dot"
+                            :style="{ backgroundColor: getRequestDspDotColor(item) }"
+                          />
+                          <span>{{ formatRequestDspItem(item) }}</span>
+                        </span>
                       </a>
                     </div>
                   </el-popover>
@@ -549,7 +563,11 @@ function formatSspNameWithMid(row: AdSlotListItem): string {
 
 // 请求DSP 展示格式：DSP名称：DSP广告位名称(DSP广告位id)
 function formatRequestDspItem(item: RequestDspItem): string {
-  return `${item.dsp_name}：${item.dsp_ad_slot_name}(${item.dsp_ad_slot_id})`;
+  return `${item.dsp_ad_slot_name}(${item.dsp_ad_slot_id})`;
+}
+
+function getRequestDspDotColor(item: RequestDspItem): string {
+  return item.dsp_ad_id_status === 1 ? '#409eff' : '#dcdfe6';
 }
 
 // 新 tab 打开 DSP 广告位管理页，并带入广告位ID、DSP 筛选项并搜索
@@ -634,7 +652,24 @@ onMounted(() => {
     white-space: pre-line;
     line-height: 1.4;
   }
+  .request-dsp-cell{
+    display: inline-flex;
+    align-items: left;
+  }
   .adslot-table .request-dsp-cell {
+    width: 100%;
+    .request-dsp-link {
+      width: calc(100% - 36px);
+      text-align: left;
+    }
+    .request-dsp-status-dot {
+      margin-top: -2px;
+      display: inline-block;
+      margin-right: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
     .request-dsp-link,
     .request-dsp-more {
       color: var(--el-color-primary);
@@ -642,7 +677,7 @@ onMounted(() => {
       font-size: 14px;
     }
     .request-dsp-more {
-      margin-left: 4px;
+      width: 36px;
     }
   }
 }
@@ -659,6 +694,17 @@ onMounted(() => {
 .request-dsp-popover .request-dsp-list {
   max-height: 160px;
   overflow-y: auto;
+  .request-dsp-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .request-dsp-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
   .request-dsp-list-item {
     display: block;
     color: var(--el-color-primary);

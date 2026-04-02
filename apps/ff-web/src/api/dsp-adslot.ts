@@ -5,6 +5,7 @@ export interface RequestSspItem {
   ssp_name: string;
   ssp_ad_slot_name: string;
   ssp_ad_slot_id: string;
+  ssp_ad_id_status: number;
 }
 
 // DSP广告位列表项类型

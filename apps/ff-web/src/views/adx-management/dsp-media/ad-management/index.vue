@@ -129,7 +129,14 @@
                   href="javascript:void(0)"
                   @click.prevent="openSspAdSlotPage(row.request_ssp[0])"
                 >
-                  {{ formatRequestSspItem(row.request_ssp[0]) }}
+                  <span class="request-ssp-item">
+                    <span class="request-ssp-name">{{ row.request_ssp[0].ssp_name }}：</span>
+                    <span
+                      class="request-ssp-status-dot"
+                      :style="{ backgroundColor: getRequestSspDotColor(row.request_ssp[0]) }"
+                    />
+                    <span>{{ formatRequestSspItem(row.request_ssp[0]) }}</span>
+                  </span>
                 </a>
                 <template v-if="row.request_ssp.length > 1">
                   <el-popover
@@ -153,7 +160,14 @@
                         href="javascript:void(0)"
                         @click.prevent="openSspAdSlotPage(item)"
                       >
-                        {{ formatRequestSspItem(item) }}
+                        <span class="request-ssp-item">
+                          <span>{{ item.ssp_name }}：</span>
+                          <span
+                            class="request-ssp-status-dot"
+                            :style="{ backgroundColor: getRequestSspDotColor(item) }"
+                          />
+                          <span>{{ formatRequestSspItem(item) }}</span>
+                        </span>
                       </a>
                     </div>
                   </el-popover>
@@ -441,7 +455,11 @@ function formatDspNameWithCid(row: DspAdslotListItem): string {
 }
 
 function formatRequestSspItem(item: RequestSspItem): string {
-  return `${item.ssp_name}：${item.ssp_ad_slot_name}(${item.ssp_ad_slot_id})`;
+  return `${item.ssp_ad_slot_name}(${item.ssp_ad_slot_id})`;
+}
+
+function getRequestSspDotColor(item: RequestSspItem): string {
+  return item.ssp_ad_id_status === 1 ? '#409eff' : '#dcdfe6';
 }
 
 // 新 tab 打开 SSP 广告位管理页，并带入广告位ID、SSP 筛选项并搜索
@@ -531,14 +549,31 @@ onMounted(() => {
       font-size: 14px;
     }
     .request-ssp-cell {
+      display: inline-flex;
+      align-items: left;
+      width: 100%;
       .request-ssp-link,
       .request-ssp-more {
         color: var(--el-color-primary);
         text-decoration: none;
         font-size: 14px;
       }
+      .request-ssp-link {
+        width: calc(100% - 36px);
+        text-align: left;
+      }
       .request-ssp-more {
         margin-left: 4px;
+        width: 36px;
+      }
+      .request-ssp-status-dot {
+        display: inline-block;
+        margin-top: -2px;
+        margin-right: 4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
       }
     }
   }
@@ -556,6 +591,15 @@ onMounted(() => {
 .request-ssp-popover .request-ssp-list {
   max-height: 160px;
   overflow-y: auto;
+  .request-ssp-status-dot {
+    margin-top: -2px;
+    display: inline-block;
+    margin-right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
   .request-ssp-list-item {
     display: block;
     color: var(--el-color-primary);

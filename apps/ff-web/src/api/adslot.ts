@@ -78,6 +78,7 @@ export interface RequestDspItem {
   dsp_name: string;
   dsp_ad_slot_name: string;
   dsp_ad_slot_id: string;
+  dsp_ad_id_status: number;
 }
 
 // 获取广告位列表请求参数
