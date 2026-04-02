@@ -6,20 +6,13 @@ import {
   DataAnalysis,
   Setting,
   User,
-  Filter,
   Management,
   Monitor,
   Avatar,
   Key,
   Cpu,
-  Iphone,
-  Bell,
   Document,
   List,
-  Files,
-  Shop,
-  Promotion,
-  Tools,
 } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
 
