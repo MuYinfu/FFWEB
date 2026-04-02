@@ -84,6 +84,22 @@
           </el-checkbox-group>
         </el-form-item>
 
+        <!-- 应用编号（根据所属 DSP.need_split_media 决定是否展示/必填） -->
+        <el-form-item
+          v-if="selectedDspNeedSplitMedia === 1"
+          label="应用编号"
+          prop="app_id"
+          required
+        >
+          <el-input
+            v-model="formData.app_id"
+            placeholder="请输入应用编号"
+            :maxlength="20"
+            show-word-limit
+            clearable
+          />
+        </el-form-item>
+
         <!-- 广告位ID和名称 -->
         <el-form-item label="广告位ID" prop="ad_id" required>
           <el-input
@@ -164,6 +180,7 @@ const formData = reactive<{
   ad_slot_type: string;
   ad_slot_name: string;
   ad_id: string;
+  app_id: string;
   os: string;
   material_config: MaterialConfig | null;
   interaction_types: number[];
@@ -172,9 +189,16 @@ const formData = reactive<{
   ad_slot_type: '',
   ad_slot_name: '',
   ad_id: '',
+  app_id: '',
   os: '',
   material_config: null,
   interaction_types: [],
+});
+
+// 根据当前选中的 DSP（cid）决定“应用编号”表单是否展示/必填
+const selectedDspNeedSplitMedia = computed(() => {
+  const dsp = dspList.value.find((d) => d.cid === formData.cid);
+  return dsp?.need_split_media ?? 0;
 });
 
 const DEFAULT_INTERACTION_TYPES_BY_OS: Record<string, number[]> = {
@@ -533,6 +557,27 @@ const rules: FormRules = {
     { max: 20, message: '广告位ID最多20个字符', trigger: 'blur' },
     { validator: validateAdId as any, trigger: 'manual' }, // 改为 manual，避免提交时重复调用
   ],
+  app_id: [
+    {
+      validator: (_rule: any, value: any, callback: any) => {
+        // 仅当当前 DSP.need_split_media=1 时校验必填
+        if (selectedDspNeedSplitMedia.value !== 1) {
+          callback();
+          return;
+        }
+        if (!value || value.trim() === '') {
+          callback(new Error('请输入应用编号'));
+          return;
+        }
+        if (value.length > 20) {
+          callback(new Error('应用编号最多20个字符'));
+          return;
+        }
+        callback();
+      },
+      trigger: 'blur',
+    },
+  ],
   ad_slot_name: [
     { required: true, message: '请输入广告位名称', trigger: 'blur' },
     { max: 50, message: '广告位名称最多50个字符', trigger: 'blur' },
@@ -675,6 +720,7 @@ const loadEditData = async () => {
     formData.ad_slot_type = data.ad_slot_type;
     formData.ad_slot_name = data.ad_slot_name;
     formData.ad_id = data.ad_id;
+    formData.app_id = data.app_id ?? '';
     formData.os = data.os;
     // 传入 ad_slot_type 以便正确处理自定义尺寸的回显
     formData.material_config = convertFlatToMaterialConfig(data, data.ad_slot_type);
@@ -705,6 +751,7 @@ const resetForm = () => {
   formData.ad_slot_type = '';
   formData.ad_slot_name = '';
   formData.ad_id = '';
+  formData.app_id = '';
   formData.os = '';
   formData.material_config = null;
   formData.interaction_types = [];
@@ -738,6 +785,8 @@ const handleAdSlotTypeChange = () => {
 const handleDspChange = () => {
   // 清除广告位ID校验缓存，因为 cid 变化了
   lastAdSlotIdCheck = null;
+  // 切换 DSP 后，“应用编号”展示/必填状态可能变化，需要清理校验状态
+  formRef.value?.clearValidate(['app_id']);
   // 如果广告位ID已填写，重新校验
   if (formData.ad_id && formData.ad_slot_type && formData.os) {
     nextTick(() => {
@@ -804,6 +853,7 @@ const handleSubmit = async () => {
       await updateDspAdslot(props.editData.id, {
         ad_slot_name: formData.ad_slot_name,
         ad_id: formData.ad_id,
+        app_id: formData.app_id,
         material_types: flatConfig.material_types,
         image_types: flatConfig.image_types,
         video_types: flatConfig.video_types,
@@ -819,6 +869,7 @@ const handleSubmit = async () => {
         ad_slot_type: formData.ad_slot_type,
         ad_slot_name: formData.ad_slot_name,
         ad_id: formData.ad_id,
+        app_id: formData.app_id,
         os: formData.os,
         material_types: flatConfig.material_types,
         image_types: flatConfig.image_types,

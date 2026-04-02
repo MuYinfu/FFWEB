@@ -49,7 +49,13 @@
           clearable
         />
       </el-form-item>
-
+      <!-- 拆分媒体投放单选框 默认选中否-->
+      <el-form-item label="拆分媒体投放" prop="need_split_media" required>
+        <el-radio-group v-model="formData.need_split_media">
+          <el-radio :label="0">否</el-radio>
+          <el-radio :label="1">是</el-radio>
+        </el-radio-group>
+      </el-form-item>
       <el-form-item label="鉴权参数" prop="auth_params">
         <el-input
           v-model="formData.auth_params"
@@ -151,6 +157,7 @@ interface FormDataType {
   company_name: string;
   request_url: string;
   m_cid?: string | null;
+  need_split_media: number;
   auth_params?: string | null;
   timeout_threshold?: string | number | null;
   billing_rule: number;
@@ -161,6 +168,7 @@ const formData = reactive<FormDataType>({
   company_name: '',
   request_url: '',
   m_cid: null,
+  need_split_media: 0, // 默认选中“否”
   auth_params: null,
   timeout_threshold: null,
   billing_rule: 1, // 默认最高价计费
@@ -205,6 +213,15 @@ const validateCid = (_rule: any, value: any, callback: any) => {
     }
   }
   callback();
+};
+
+// 拆分媒体投放：必选，且只允许 0/1
+const validateNeedSplitMedia = (_rule: any, value: any, callback: any) => {
+  if (value === 0 || value === 1) {
+    callback();
+    return;
+  }
+  callback(new Error('请选择拆分媒体投放（否/是）'));
 };
 
 // 校验DSP名称是否已存在
@@ -331,6 +348,9 @@ const rules: FormRules = {
     { validator: validateCid, trigger: 'blur' },
     { max: 10, message: '最多10个字符', trigger: 'blur' },
   ],
+  need_split_media: [
+    { validator: validateNeedSplitMedia, trigger: 'change' },
+  ],
   auth_params: [
     { max: 30, message: '最多30个字符', trigger: 'blur' },
   ],
@@ -358,6 +378,7 @@ const resetForm = () => {
       company_name: props.editData.company_name || '',
       request_url: props.editData.request_url || '',
       m_cid: props.editData.m_cid ?? null,
+      need_split_media: props.editData.need_split_media ?? 0,
       auth_params: props.editData.auth_params ?? null,
       timeout_threshold: props.editData.timeout_threshold ?? null,
       billing_rule: props.editData.billing_rule ?? 1,
@@ -379,6 +400,7 @@ const clearForm = () => {
     company_name: '',
     request_url: '',
     m_cid: null,
+    need_split_media: 0,
     auth_params: null,
     timeout_threshold: null,
     billing_rule: 1,
@@ -490,6 +512,7 @@ const handleSubmit = async () => {
           company_name: formData.company_name,
           request_url: formData.request_url,
           billing_rule: formData.billing_rule,
+          need_split_media: formData.need_split_media,
         };
 
         // 可选字段：如果为空则显式传递 null

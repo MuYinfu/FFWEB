@@ -12,6 +12,7 @@ export interface DspListItem {
   request_url?: string;
   cid?: string; // 系统自动生成的媒体ID
   m_cid?: string; // DSP给到的媒体ID
+  need_split_media?: number; // 拆分媒体投放：0-否 1-是
   auth_params?: string;
   qps_limit?: number;
   timeout_threshold?: number;
@@ -51,6 +52,7 @@ export interface CreateDspRequest {
   dsp_name: string;
   company_name: string;
   request_url: string;
+  need_split_media: number; // 拆分媒体投放：0-否 1-是
   m_cid?: string | null; // 媒体ID（非必填）
   auth_params?: string | null; // 鉴权参数（非必填）
   qps_limit?: number | null; // QPS限额，非必填
@@ -69,6 +71,7 @@ export interface UpdateDspRequest {
   dsp_name?: string;
   company_name?: string;
   request_url?: string;
+  need_split_media?: number;
   m_cid?: string | null;
   auth_params?: string | null;
   qps_limit?: number | null;

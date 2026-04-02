@@ -74,6 +74,7 @@ export interface CreateDspAdslotRequest {
   ad_slot_type: string;
   ad_slot_name: string;
   ad_id: string;
+  app_id?: string; // 应用编号（条件字段：仅当 DSP.need_split_media=1 时必填）
   os: string;
   material_types: string[];
   image_types?: string[];
@@ -95,6 +96,7 @@ export interface UpdateDspAdslotRequest {
   id: number;
   ad_slot_name?: string;
   ad_id?: string; // 广告位ID（DSP给到的广告位ID），支持修改
+  app_id?: string | null; // 应用编号（允许为 null，表示不拆分媒体时不生效）
   material_types?: string[];
   image_types?: string[];
   video_types?: string[];
@@ -176,6 +178,7 @@ export interface DspAdslotDetail {
   ad_slot_type: string;
   ad_slot_name: string;
   ad_id: string;
+  app_id?: string | null;
   os: string;
   status: number;
   material_types: string[];
