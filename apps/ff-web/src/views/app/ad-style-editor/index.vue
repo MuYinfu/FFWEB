@@ -194,7 +194,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import AdStyleSection from './components/AdStyleSection.vue';
 import SplashAdStyleSection from './components/SplashAdStyleSection.vue';
+// @ts-ignore vue-tsc cannot infer this SFC module in current setup.
 import InterstitialAdStyleSection from './components/InterstitialAdStyleSection.vue';
+// @ts-ignore vue-tsc cannot infer this SFC module in current setup.
 import BannerAdStyleSection from './components/BannerAdStyleSection.vue';
 import RewardAdStyleSection from './components/RewardAdStyleSection.vue';
 

@@ -296,7 +296,6 @@ const searchForm = reactive<AppSearchForm>({
 
 // 应用列表数据
 const appList = ref<AppDetail[]>([]);
-const loading = ref(false);
 // 选中的应用ID列表
 const selectedAppIds = ref<number[]>([]);
 

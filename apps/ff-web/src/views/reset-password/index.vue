@@ -356,11 +356,6 @@ const resetPassword = async () => {
   });
 };
 
-// 跳转到登录页面
-const toLogin = () => {
-  router.push('/login');
-};
-
 // 跳转到注册页面
 const toRegister = () => {
   router.push('/register');
