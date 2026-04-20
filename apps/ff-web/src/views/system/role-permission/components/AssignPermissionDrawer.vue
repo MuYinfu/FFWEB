@@ -137,7 +137,12 @@ watch(
 const onSubmit = () => {
   // 仅提交叶子节点，避免把目录型父节点权限码（如 system）写入后端
   const checkedLeafCodes = (treeRef.value?.getCheckedKeys(true) || []) as string[];
-  emit('submit', Array.from(new Set(checkedLeafCodes)));
+  // 若勾选按钮权限（如 system.user:list:query），自动补齐其上级路由权限（如 system.user:list）
+  const parentRouteCodes = checkedLeafCodes
+    .filter((code) => code.includes(':'))
+    .map((code) => code.split(':')[0])
+    .filter(Boolean);
+  emit('submit', Array.from(new Set([...checkedLeafCodes, ...parentRouteCodes])));
 };
 </script>
 

@@ -315,7 +315,6 @@ router = createRouter({
                     title: '密码管理',
                     icon: Key,
                     showInNav: true,
-                    loginGranted: true,
                     permissionActions: ['query', 'edit'],
                   },
                   path: '/system/profile/password',

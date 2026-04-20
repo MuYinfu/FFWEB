@@ -99,6 +99,9 @@ const snapshot = reactive<AccountFormData>({
 const PHONE_PATTERN = /^1[3-9]\d{9}$/;
 
 const formRules: FormRules<AccountFormData> = {
+  companyName: [{ required: true, message: '公司名称不能为空', trigger: 'blur' }],
+  accountName: [{ required: true, message: '请填写账号名称', trigger: 'blur' }],
+  email: [{ required: true, message: '登录邮箱不能为空', trigger: 'blur' }],
   phone: [
     { required: true, message: '请输入联系电话', trigger: 'blur' },
     {
@@ -144,23 +147,13 @@ const cancelEdit = () => {
 };
 
 const saveChanges = async () => {
-  const name = formData.accountName.trim();
-  if (!name) {
-    ElMessage.warning('请填写账号名称');
-    return;
-  }
-  if ([...name].length > 10) {
-    ElMessage.warning('账号名称最多 10 个字符');
-    return;
-  }
-
   if (!formRef.value) return;
   try {
-    await formRef.value.validateField('phone');
+    await formRef.value.validate();
   } catch {
     return;
   }
-
+  const name = formData.accountName.trim();
   saving.value = true;
   try {
     await updatePortalProfile({

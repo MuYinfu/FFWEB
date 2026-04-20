@@ -12,7 +12,7 @@
         label-width="120px"
         class="password-form"
       >
-        <el-form-item label="当前密码" prop="currentPassword">
+        <el-form-item label="当前密码" prop="currentPassword" required>
           <el-input
             v-model="formData.currentPassword"
             type="password"
@@ -24,7 +24,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="新密码" prop="newPassword">
+        <el-form-item label="新密码" prop="newPassword" required>
           <el-tooltip placement="right" effect="light" trigger="hover">
             <template #content>
               <div class="password-tooltip-content">
@@ -48,7 +48,7 @@
           </el-tooltip>
         </el-form-item>
 
-        <el-form-item label="确认密码" prop="confirmPassword">
+        <el-form-item label="确认密码" prop="confirmPassword" required>
           <el-tooltip placement="right" effect="light" trigger="hover">
             <template #content>
               <div class="password-tooltip-content">
@@ -175,11 +175,6 @@ const validateCurrentPassword = (
     callback(new Error('密码不能为空！'));
     return;
   }
-  const len = [...v].length;
-  if (len < 8 || len > 20) {
-    callback(new Error('密码长度为8-20个字符！'));
-    return;
-  }
   verifyPortalCurrentPassword(v)
     .then(({ valid }) => {
       if (!valid) {
@@ -237,9 +232,18 @@ const validateConfirmPassword = (
 };
 
 const rules: FormRules<PasswordFormData> = {
-  currentPassword: [{ validator: validateCurrentPassword, trigger: 'blur' }],
-  newPassword: [{ validator: validateNewPassword, trigger: 'blur' }],
-  confirmPassword: [{ validator: validateConfirmPassword, trigger: 'blur' }],
+  currentPassword: [
+    { required: true, message: '请输入当前密码', trigger: 'blur' },
+    { validator: validateCurrentPassword, trigger: 'blur' },
+  ],
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { validator: validateNewPassword, trigger: 'blur' },
+  ],
+  confirmPassword: [
+    { required: true, message: '请再次输入新密码', trigger: 'blur' },
+    { validator: validateConfirmPassword, trigger: 'blur' },
+  ],
 };
 
 watch(

@@ -396,6 +396,7 @@ const onRegister = async () => {
           phone_number: parseInt(form.value.phone),
           password: form.value.password,
           email_code: form.value.captcha,
+          agree: form.value.agree ? 1 : 0,
         },
       }).then(() => {
         ElMessage.success('注册成功！');

@@ -55,6 +55,7 @@ export interface UserRegistrationInfo {
   email: string;
   password: string;
   email_code: string;
+  agree?: number;
 }
 
 /**
