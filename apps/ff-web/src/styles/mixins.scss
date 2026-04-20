@@ -259,7 +259,7 @@
 
 // 主题色渐变
 @mixin gradient-primary {
-  background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+  background: linear-gradient(135deg, $primary-dark 0%, $primary-light 100%);
 }
 
 // 页面布局混合器

@@ -1,14 +1,25 @@
 // 登录相关
-export { login, verifyToken } from './login';
+export { login, refreshToken, verifyToken } from './login';
 
 // 注册相关
-export { register, resetPassword, sendVerificationCode } from './register';
+export {
+  register,
+  resetPassword,
+  sendVerificationCode,
+  checkCompanyRegistration,
+  checkEmailRegistration,
+} from './register';
 
 // 用户信息相关
 export {
   getCurrentUser,
   updateProfile,
+  getPortalProfile,
+  updatePortalProfile,
+  type PortalProfile,
   changePassword,
+  verifyPortalCurrentPassword,
+  changePortalPassword,
   getUserPermissions,
   getUserRoles,
 } from './profile';

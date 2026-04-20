@@ -256,7 +256,9 @@ import InputAppDrawer from './components/InputAppDrawer.vue';
 import VerifyAppDrawer from './components/VerifyAppDrawer.vue';
 import AdManagementDrawer from './components/AdManagementDrawer.vue';
 import ExternalAdManagementDrawer from './components/ExternalAdManagementDrawer.vue';
-import { getAppList, downloadApp, createApp } from '@/api/app';
+import { 
+  // getAppList, 
+  downloadApp, createApp } from '@/api/app';
 import { handleDownloadResponse } from '@/utils/download';
 import { useUserStore } from '@ai/store/src/modules/user';
 
@@ -267,7 +269,7 @@ import type {
   AppIdFormData,
   VerifyAppFormData,
   AppDetail,
-  AppListRequest,
+  // AppListRequest,
 } from '@/types/app';
 
 const userStore = useUserStore();
@@ -299,31 +301,31 @@ const loading = ref(false);
 const selectedAppIds = ref<number[]>([]);
 
 // 获取应用列表的方法
-const fetchAppList = async () => {
-  try {
-    loading.value = true;
+// const fetchAppList = async () => {
+//   try {
+//     loading.value = true;
 
-    // 构建请求参数
-    const requestData: AppListRequest = {
-      region: activeTab.value === RegionTab.CHINA ? ['中国'] : ['海外'],
-      os: searchForm.os ? [searchForm.os === 'ios' ? 1 : 2] : [1, 2],
-      app_search: searchForm.appName ? [searchForm.appName] : [],
-      app_type: searchForm.appType ? [searchForm.appType] : [],
-      page_size: pageSize.value,
-      page_num: currentPage.value,
-      no_page: false,
-    };
+//     // 构建请求参数
+//     const requestData: AppListRequest = {
+//       region: activeTab.value === RegionTab.CHINA ? ['中国'] : ['海外'],
+//       os: searchForm.os ? [searchForm.os === 'ios' ? 1 : 2] : [1, 2],
+//       app_search: searchForm.appName ? [searchForm.appName] : [],
+//       app_type: searchForm.appType ? [searchForm.appType] : [],
+//       page_size: pageSize.value,
+//       page_num: currentPage.value,
+//       no_page: false,
+//     };
 
-    const response = await getAppList(requestData);
-    appList.value = response.app_list;
-    total.value = response.total_count;
-  } catch (error) {
-    console.error('获取应用列表失败:', error);
-    ElMessage.error('获取应用列表失败');
-  } finally {
-    loading.value = false;
-  }
-};
+//     const response = await getAppList(requestData);
+//     appList.value = response.app_list;
+//     total.value = response.total_count;
+//   } catch (error) {
+//     console.error('获取应用列表失败:', error);
+//     ElMessage.error('获取应用列表失败');
+//   } finally {
+//     loading.value = false;
+//   }
+// };
 
 // // 转换OS类型显示
 // const getOSDisplay = (os: number) => {
@@ -349,7 +351,7 @@ const fetchAppList = async () => {
 
 const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
-  fetchAppList(); // 切换tab时重新获取数据
+  // fetchAppList(); // 切换tab时重新获取数据
 };
 
 const viewApp = (app: AppDetail) => {
@@ -386,7 +388,7 @@ const deleteApp = (app: AppDetail) => {
       },
     }).then(() => {
       ElMessage.success(`删除应用: ${app.app_name}`);
-      fetchAppList();
+      // fetchAppList();
     });
   });
 };
@@ -445,7 +447,7 @@ const downloadAppList = () => {
 // 处理创建应用成功
 const handleCreateAppSuccess = (appData: CreateAppFormData) => {
   // 重新获取应用列表
-  fetchAppList();
+  // fetchAppList();
   ElMessage.success(`应用 "${appData.appName}" 创建成功`);
 };
 
@@ -506,7 +508,7 @@ const handleExternalAdManagementConfirm = (data: Record<string, unknown>) => {
 
 onMounted(() => {
   // 在组件挂载后获取应用列表数据
-  fetchAppList();
+  // fetchAppList();
 });
 </script>
 

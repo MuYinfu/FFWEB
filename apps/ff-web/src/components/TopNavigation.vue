@@ -2,6 +2,7 @@
   <div class="top-navigation">
     <div class="nav-left">
       <el-button
+        v-if="showSideMenuToggle"
         class="menu-toggle"
         :icon="Menu"
         @click="toggleSideNav"
@@ -27,22 +28,56 @@
       </div>
     </div>
     <div class="nav-right">
+      <el-select
+        v-if="mediaScopeOptions.length > 1"
+        v-model="selectedMediaId"
+        class="media-switcher"
+        size="small"
+        @change="handleMediaChange"
+      >
+        <el-option
+          v-for="item in mediaScopeOptions"
+          :key="item.media_id"
+          :label="item.media_name"
+          :value="item.media_id"
+        />
+      </el-select>
       <UserProfile />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { useRouter, useRoute, type RouteRecordRaw } from 'vue-router';
 import { Menu } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
 import UserProfile from './UserProfile.vue';
+import { authManager } from '@/utils/auth';
+import {
+  canAccessRouteTree,
+  getFirstAccessibleChildPath,
+} from '@/utils/route-permission';
 
 // 定义事件
 const emit = defineEmits(['toggle-side-nav', 'primary-route-change']);
 
 const router = useRouter();
 const route = useRoute();
+
+/** 欢迎页无侧栏，不展示展开/收起按钮 */
+const showSideMenuToggle = computed(
+  () => route.path !== '/welcome' && route.name !== 'Welcome'
+);
+const selectedMediaId = ref<number | undefined>(
+  authManager.getUserInfo()?.current_media_id
+);
+
+const mediaScopeOptions = computed(() => {
+  return authManager.getUserInfo()?.media_scope || [];
+});
+const userPermissions = computed(() => authManager.getUserInfo()?.permissions || []);
+const asNavRoute = (route: RouteRecordRaw) => route;
 
 // 获取一级路由
 const primaryRoutes = computed(() => {
@@ -52,7 +87,10 @@ const primaryRoutes = computed(() => {
       .find((r) => r.path === '/')
       ?.children?.filter(
         (child) =>
-          child.meta?.showInNav && child.children && child.children?.length > 0
+          child.meta?.showInNav &&
+          child.children &&
+          child.children?.length > 0 &&
+          canAccessRouteTree(asNavRoute(child), userPermissions.value)
       ) || []
   );
 });
@@ -64,13 +102,44 @@ const isActiveRoute = (routePath: string) => {
 
 // 导航到指定路由
 const navigateToRoute = (routePath: string) => {
-  router.push(routePath);
+  const primaryRoute = primaryRoutes.value.find((item) => item.path === routePath);
+  if (!primaryRoute) {
+    return;
+  }
+  const targetPath =
+    getFirstAccessibleChildPath(asNavRoute(primaryRoute), userPermissions.value) ||
+    routePath;
+  router.push(targetPath);
   emit('primary-route-change', routePath);
 };
 
 const toggleSideNav = () => {
   emit('toggle-side-nav');
 };
+
+const handleMediaChange = (mediaId: number) => {
+  const ok = authManager.setCurrentMediaId?.(mediaId);
+  if (!ok) {
+    ElMessage.error('切换媒体失败，请重新登录');
+    return;
+  }
+  ElMessage.success('媒体上下文已切换');
+  router.replace({
+    path: route.fullPath,
+    query: {
+      ...route.query,
+      _media_switch_ts: String(Date.now()),
+    },
+  });
+};
+
+watch(
+  () => authManager.getUserInfo()?.current_media_id,
+  (mediaId) => {
+    selectedMediaId.value = mediaId;
+  },
+  { immediate: true }
+);
 </script>
 
 <style scoped lang="scss">
@@ -156,6 +225,10 @@ const toggleSideNav = () => {
 .nav-right {
   @include flex-center;
   gap: $spacing-large;
+}
+
+.media-switcher {
+  width: 180px;
 }
 
 .user-info {

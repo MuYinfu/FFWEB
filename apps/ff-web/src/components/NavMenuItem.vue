@@ -119,6 +119,8 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute, type RouteRecordNormalized } from 'vue-router';
 import { ArrowRight } from '@element-plus/icons-vue';
+import { authManager } from '@/utils/auth';
+import { canAccessRouteTree, getFirstAccessibleChildPath } from '@/utils/route-permission';
 
 interface Props {
   menu: RouteRecordNormalized;
@@ -130,6 +132,7 @@ const props = defineProps<Props>();
 const router = useRouter();
 const route = useRoute();
 const isExpanded = ref(false);
+const userPermissions = computed(() => authManager.getUserInfo()?.permissions || []);
 
 // 检查是否有子菜单
 const hasChildren = computed(() => {
@@ -139,7 +142,10 @@ const hasChildren = computed(() => {
 // 获取显示在导航中的子菜单
 const children = computed(() => {
   if (!props.menu.children) return [];
-  return props.menu.children.filter((child) => child.meta?.showInNav);
+  return props.menu.children.filter(
+    (child) =>
+      child.meta?.showInNav && canAccessRouteTree(child, userPermissions.value)
+  );
 });
 
 // 检查当前路由是否激活（只有最后一级路由才显示active样式）
@@ -164,9 +170,12 @@ const isParentActive = (path: string) => {
 const navigateTo = (path: string) => {
   if (hasChildren.value) {
     // 如果有子菜单，导航到第一个子菜单
-    const firstChild = children.value[0];
-    if (firstChild) {
-      router.push(firstChild.path);
+    const firstChildPath = getFirstAccessibleChildPath(
+      props.menu,
+      userPermissions.value
+    );
+    if (firstChildPath) {
+      router.push(firstChildPath);
     }
   } else {
     router.push(path);
@@ -212,7 +221,7 @@ watch(() => route.path, checkAndExpand);
     cursor: pointer;
     @include transition-smooth;
     position: relative;
-    color: rgba(0, 0, 0, 0.6);
+    color: rgba(0, 0, 0, 0.65);
 
     &:hover {
       background: $bg-hover;
@@ -220,7 +229,7 @@ watch(() => route.path, checkAndExpand);
 
     &.active {
       background: rgba(102, 126, 234, 0.15);
-      color: #667eea;
+      color: #2196F3;
       position: relative;
 
       &::before {
@@ -230,7 +239,7 @@ watch(() => route.path, checkAndExpand);
         top: 0;
         bottom: 0;
         width: 3px;
-        background: #667eea;
+        background: #2196F3;
       }
 
       .menu-icon {

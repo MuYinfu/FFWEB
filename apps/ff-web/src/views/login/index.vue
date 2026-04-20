@@ -4,20 +4,50 @@
       <div class="login-container">
         <!-- 登录表单 -->
         <div class="form-section">
-          <h2 class="form-title">邮箱登录</h2>
+          <div class="login-mode-tabs" role="tablist" aria-label="登录方式">
+            <h2 
+              class="form-title"
+              :aria-selected="loginMode === 'email'"
+              :class="['login-mode-tab', { active: loginMode === 'email' }]"
+              @click="setLoginMode('email')"
+            >邮箱登录</h2>
+            <h2 
+              class="form-title"
+              :aria-selected="loginMode === 'account'"
+              :class="['login-mode-tab', { active: loginMode === 'account' }]"
+              @click="setLoginMode('account')"
+            >账密登录</h2>
+          </div>
 
           <el-form
             :model="form"
             ref="formRef"
             class="login-form"
             :rules="rules"
+            autocomplete="off"
           >
-            <el-form-item prop="email">
+            <el-form-item v-show="loginMode === 'email'" prop="email">
               <el-input
                 v-model="form.email"
                 placeholder="请输入注册邮箱"
                 size="large"
                 maxlength="30"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+              />
+            </el-form-item>
+
+            <el-form-item v-show="loginMode === 'account'" prop="username">
+              <el-input
+                v-model="form.username"
+                placeholder="请输入账号"
+                size="large"
+                maxlength="30"
+                clearable
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
               />
             </el-form-item>
 
@@ -29,6 +59,9 @@
                 size="large"
                 show-password
                 maxlength="30"
+                clearable
+                autocomplete="new-password"
+                spellcheck="false"
               />
             </el-form-item>
 
@@ -40,6 +73,7 @@
                 class="forgot-link"
                 href="javascript:void(0)"
                 @click="toResetPassword"
+                v-if="loginMode === 'email'"
                 >忘记密码？</a
               >
             </div>
@@ -74,18 +108,6 @@
               {{ auth.isLoading ? '登录中...' : '登录' }}
             </el-button>
 
-            <!-- 开发环境下的模拟登录按钮 -->
-            <div>
-              <el-button
-                v-if="isDev"
-                type="success"
-                size="large"
-                class="simulate-login-btn"
-                @click="onSimulateLogin"
-              >
-                🚀 模拟登录（开发用）
-              </el-button>
-            </div>
           </el-form>
 
           <div class="register-section">
@@ -104,26 +126,41 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, toRef } from 'vue';
+import { ref, computed, toRef, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUserStore } from '@ai/store/src/modules/user';
 import { useAuth } from '@/composables';
 import { ElMessage } from 'element-plus';
-import { simulateLogin } from '@/utils/auth';
 import { login } from '@/api';
 
 const router = useRouter();
 const auth = toRef(useAuth());
 
-// 检测是否为开发环境
-const isDev = true || import.meta.env.DEV;
+type LoginMode = 'account' | 'email';
+
+const loginMode = ref<LoginMode>('email');
 
 const form = ref({
-  email: 'admin@163.com',
-  password: 'qwer1234',
-  autoLogin: true,
-  agree: true,
+  email: '',
+  username: '',
+  password: '',
+  autoLogin: false,
+  agree: false,
 });
+
+const setLoginMode = (mode: LoginMode) => {
+  if (loginMode.value === mode) return;
+  loginMode.value = mode;
+  if (mode === 'account' && !form.value.username.trim() && form.value.email.trim()) {
+    form.value.username = form.value.email.trim();
+  }
+  if (mode === 'email' && !form.value.email.trim() && form.value.username.trim()) {
+    form.value.email = form.value.username.trim();
+  }
+  nextTick(() => {
+    formRef.value?.clearValidate?.(['email', 'username', 'password']);
+  });
+};
 
 const formRef = ref();
 const userStore = useUserStore();
@@ -134,6 +171,10 @@ const rules = {
     { required: true, message: '请输入邮箱地址', trigger: 'blur' },
     { type: 'email', message: '请确认邮箱格式是否正确', trigger: 'blur' },
   ],
+  username: [
+    { required: true, message: '请输入账号', trigger: 'blur' },
+    { max: 30, message: '账号长度不能超过30个字符', trigger: 'blur' },
+  ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, message: '密码长度不能少于6位', trigger: 'blur' },
@@ -142,119 +183,77 @@ const rules = {
 
 // 计算是否可以登录
 const canLogin = computed(() => {
-  return form.value.email && form.value.password && form.value.agree;
+  const idOk =
+    loginMode.value === 'email'
+      ? !!form.value.email.trim()
+      : !!form.value.username.trim();
+  return idOk && !!form.value.password && form.value.agree;
 });
 
 // 登录处理
 const onLogin = async () => {
   if (!formRef.value) return;
 
-  formRef.value.validate(async (valid: boolean) => {
-    if (valid) {
-      await login({
-        email: form.value.email,
-        password: form.value.password,
-        password_free: form.value.autoLogin,
-      }).then(async (res) => {
-        const loginResponse = {
-          token: res?.user_info?.cookie || '',
-          user_info: {
-            id: res?.user_info?.id || '',
-            username: res?.user_info?.email?.split('@')[0] || '',
-            email: res?.user_info?.email || '',
-            phone_number: res?.user_info?.phone_number || 0,
-            role: 'external', //  || res?.user_info?.role || '',
-            permissions: [],
-            cookie: res?.user_info?.cookie || '',
-          },
-        };
-        const success = await auth.value.login(
-          loginResponse,
-          form.value.autoLogin
-        );
-        if (success) {
-          // 同时更新旧的store（保持兼容性）
-          userStore.setToken(loginResponse.token);
-          // 设置用户角色
-          const userRole = loginResponse.user_info?.role;
-          if (userRole === 'internal' || userRole === 'external') {
-            userStore.setRole(userRole);
-          } else {
-            // 如果角色信息不明确，默认设置为外部用户
-            userStore.setRole('external');
-          }
-          ElMessage.success('登录成功！');
-          // 跳转到首页或之前的页面
-          const redirect = router.currentRoute.value.query.redirect as string;
-          router.push(redirect || '/');
-        } else {
-          ElMessage.error('登录失败，请重试');
-        }
-      });
+  const fields =
+    loginMode.value === 'email' ? (['email', 'password'] as const) : (['username', 'password'] as const);
+
+  try {
+    await formRef.value.validateField([...fields]);
+  } catch {
+    return;
+  }
+
+  if (!canLogin.value) {
+    ElMessage.warning('请完善表单信息');
+    return;
+  }
+
+  const payloadData = loginMode.value === 'email' ? {
+    email: form.value.email,
+  } : {
+    username: form.value.username,
+  }
+
+  await login({
+    ...payloadData,
+    password: form.value.password,
+    password_free: form.value.autoLogin ? 1 : 0,
+    agree: form.value.agree ? 1 : 0
+  }).then(async (res) => {
+    const loginResponse = {
+      token: res?.token || res?.user_info?.cookie || '',
+      refresh_token: res?.refresh_token || '',
+      current_media_id: res?.current_media_id,
+      media_scope: res?.media_scope || [],
+      user_info: {
+        id: res?.user_info?.id || '',
+        username: res?.user_info?.username || res?.user_info?.email?.split('@')[0] || '',
+        account_name: res?.user_info?.account_name || '',
+        email: res?.user_info?.email || '',
+        phone_number: res?.user_info?.phone_number || 0,
+        role: res?.user_info?.role || 'external',
+        permissions: res?.user_info?.permissions || [],
+        cookie: res?.user_info?.cookie || '',
+        current_media_id: res?.current_media_id,
+        media_scope: res?.media_scope || [],
+      },
+    };
+    const success = await auth.value.login(loginResponse, form.value.autoLogin);
+    if (success) {
+      userStore.setToken(loginResponse.token);
+      const userRole = loginResponse.user_info?.role;
+      if (userRole === 'internal' || userRole === 'external') {
+        userStore.setRole(userRole);
+      } else {
+        userStore.setRole('external');
+      }
+      ElMessage.success('登录成功！');
+      const redirect = router.currentRoute.value.query.redirect as string;
+      router.push(redirect || '/');
+    } else {
+      ElMessage.error('登录失败，请重试');
     }
   });
-
-  // try {
-  //   // 使用 el-form 的验证方法
-  //   await formRef.value.validate();
-  //
-  //   if (!canLogin.value) {
-  //     ElMessage.warning('请完善表单信息');
-  //     return;
-  //   }
-  //
-  //   login({
-  //     email: form.value.email,
-  //     password: form.value.password,
-  //     password_free: form.value.autoLogin,
-  //   }).then((res) => {
-  //     console.log(res);
-  //   });
-  //
-  //   return;
-  //   // 这里应该调用实际的登录API
-  //   // const response = await loginApi({
-  //   //   email: form.value.email,
-  //   //   password: form.value.password
-  //   // });
-  //
-  //   // 模拟登录响应数据
-  //   const mockLoginResponse = {
-  //     token: 'mock-jwt-token-' + Date.now(),
-  //
-  //     user: {
-  //       id: '1',
-  //       username: form.value.email.split('@')[0],
-  //       email: form.value.email,
-  //       avatar: '',
-  //       roles: ['user'],
-  //       permissions: ['read', 'write'],
-  //     },
-  //     expiresIn: 7 * 24 * 60 * 60, // 7天
-  //   };
-  //
-  //   // 使用新的认证系统登录
-  //   const success = await auth.value.login(
-  //     mockLoginResponse,
-  //     form.value.autoLogin
-  //   );
-  //
-  //   if (success) {
-  //     // 同时更新旧的store（保持兼容性）
-  //     userStore.setToken(mockLoginResponse.token);
-  //
-  //     ElMessage.success('登录成功！');
-  //
-  //     // 跳转到首页或之前的页面
-  //     const redirect = router.currentRoute.value.query.redirect as string;
-  //     await router.push(redirect || '/');
-  //   } else {
-  //     ElMessage.error('登录失败，请重试');
-  //   }
-  // } catch (error) {
-  //   console.log('登录失败:', error);
-  //   ElMessage.error('登录过程中发生错误');
-  // }
 };
 
 const toRegister = () => {
@@ -274,35 +273,6 @@ const toPrivacy = (tag: string = 'userAgreement') => {
   );
 };
 
-// 模拟登录处理
-const onSimulateLogin = async () => {
-  try {
-    // 调用混合存储的模拟登录函数，传递记住登录参数
-    const success = simulateLogin(
-      {
-        username: 'testuser',
-        email: 'test@example.com',
-      },
-      form.value.autoLogin
-    );
-
-    if (success) {
-      // 同时更新旧的store（保持兼容性）
-      userStore.setToken('mock_token_' + Date.now());
-
-      ElMessage.success('🎉 模拟登录成功！（使用混合存储策略）');
-
-      // 跳转到首页或之前的页面
-      const redirect = router.currentRoute.value.query.redirect as string;
-      await router.push(redirect || '/');
-    } else {
-      ElMessage.error('模拟登录失败');
-    }
-  } catch (error) {
-    console.error('模拟登录失败:', error);
-    ElMessage.error('模拟登录失败，请检查控制台');
-  }
-};
 </script>
 
 <style scoped lang="scss">
@@ -355,24 +325,32 @@ const onSimulateLogin = async () => {
   padding: $spacing-xl;
 }
 
-.form-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: $text-dark;
-  margin: 0 0 $spacing-xxl;
+.login-mode-tabs {
+  display: flex;
   text-align: center;
-  position: relative;
+  margin: 0 120px;
+}
 
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -12px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 60px;
-    height: 3px;
-    background: linear-gradient(90deg, $primary-color, $secondary-color);
-    border-radius: 2px;
+.login-mode-tab {
+  flex: 1;
+  // border: none;
+  // background: transparent;
+  // padding: 10px 16px;
+  // color: $text-medium;
+  // border-radius: $border-radius-small;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    color: $text-dark;
+  }
+
+  &.active {
+    background: $bg-white;
+    color: $primary-color;
+    // box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
 }
 
@@ -463,7 +441,7 @@ const onSimulateLogin = async () => {
 
 .forgot-link {
   font-size: 14px;
-  color: $primary-color;
+  color: $primary-text-color;
   text-decoration: none;
   font-weight: 500;
   transition: all 0.2s;
@@ -495,7 +473,7 @@ const onSimulateLogin = async () => {
   animation: fadeInUp 0.6s ease-out 0.4s both;
 
   .link {
-    color: $primary-color;
+    color: $primary-text-color;
     text-decoration: none;
     font-weight: 500;
     transition: color 0.2s;
@@ -528,6 +506,26 @@ const onSimulateLogin = async () => {
     font-weight: 500;
     margin-left: $spacing-small;
   }
+}
+
+.form-title {
+  font-weight: 600;
+    color: $text-dark;
+    margin: 0 0 $spacing-xxl;
+    text-align: center;
+    position: relative;
+
+    &.active::after {
+      content: '';
+      position: absolute;
+      bottom: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 3px;
+      background-color: $primary-color;
+      border-radius: 2px;
+    }
 }
 
 .login-button {
@@ -585,23 +583,6 @@ const onSimulateLogin = async () => {
   }
 }
 
-.simulate-login-btn {
-  width: 100%;
-  height: 48px;
-  font-size: 16px;
-  font-weight: 500;
-  border-radius: 8px;
-  margin-top: 12px;
-  background: linear-gradient(135deg, #67c23a, #85ce61);
-  border: none;
-
-  &:hover {
-    background: linear-gradient(135deg, #85ce61, #67c23a);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(103, 194, 58, 0.3);
-  }
-}
-
 .register-section {
   text-align: center;
   font-size: 15px;
@@ -611,7 +592,7 @@ const onSimulateLogin = async () => {
 }
 
 .register-link {
-  color: $primary-color;
+  color: $primary-text-color;
   text-decoration: none;
   font-weight: 600;
   margin-left: 6px;

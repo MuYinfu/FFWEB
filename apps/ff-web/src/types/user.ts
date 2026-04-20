@@ -4,6 +4,8 @@
 export interface UserInfo {
   id: string | number;
   username: string;
+  /** 门户账号名称（个人中心）；与 username 同步维护 */
+  account_name?: string;
   email: string;
   phone_number: number;
   password?: string;
@@ -12,27 +14,24 @@ export interface UserInfo {
   avatar?: string;
   role: string;
   permissions: string[];
+  current_media_id?: number;
+  media_scope?: MediaScope[];
 }
 
-/**
- *
- *
- *
- * {
- *     "id": 3,
- *     "email": "admin@163.com",
- *     "phone_number": 15097386441,
- *     "password": "",
- *     "company": "追觅科技",
- *     "cookie": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoibXV5aW5mdUAxNjMuY29tIiwiZXhwIjoxNzUyMTE0NzMzLCJpYXQiOjE3NTE4NTU1MzN9.zlyqISvgVf9HXA_mGnrVAjkE-PTAkCYrj9didpifiUM"
- * }
- */
+export interface MediaScope {
+  media_id: number;
+  media_name: string;
+  role: string;
+}
 
 /**
  * 登录响应接口
  */
 export interface LoginResponse {
   token: string;
+  refresh_token?: string;
+  current_media_id?: number;
+  media_scope?: MediaScope[];
   user_info: UserInfo;
 }
 
@@ -40,19 +39,21 @@ export interface LoginResponse {
  * 登录请求参数
  */
 export interface LoginRequest {
-  email: string;
+  email?: string;
+  username?: string;
   password: string;
-  password_free?: boolean; // 7天免登录
+  password_free?: number; // 7天免登录
+  agree?: number;
 }
 
 /**
  * 注册用户信息
  */
 export interface UserRegistrationInfo {
+  company_name: string;
   phone_number: number;
   email: string;
   password: string;
-  company: string;
   email_code: string;
 }
 
@@ -61,6 +62,16 @@ export interface UserRegistrationInfo {
  */
 export interface RegisterRequest {
   user_info: UserRegistrationInfo;
+}
+
+export interface CompanyRegistrationCheckResponse {
+  registered: boolean;
+  company_name?: string;
+  admin_email?: string;
+}
+
+export interface EmailRegistrationCheckResponse {
+  registered: boolean;
 }
 
 /**
@@ -74,7 +85,6 @@ export interface RegisterFormData {
   company: string;
   captcha: string;
   agree: boolean;
-  countryCode: string;
 }
 
 /**

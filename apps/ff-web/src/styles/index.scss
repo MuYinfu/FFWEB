@@ -1,5 +1,9 @@
 @use "normalize.css";
 
+html:root {
+  --el-color-primary: #2196F3;
+}
+
 // 全局样式重置
 * {
   box-sizing: border-box;
@@ -22,4 +26,13 @@ body {
 
 .el-drawer__header {
   margin-bottom: 0px !important;
+}
+
+.el-table thead {
+  color: #101827 !important;
+}
+
+.el-table thead th.el-table__cell {
+  color: #101827 !important;
+  background-color: #ECEEF5 !important;
 }

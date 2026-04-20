@@ -1,13 +1,17 @@
 <template>
   <div
     class="main-layout"
-    :class="{ collapsed: sideNavCollapsed, mobile: isMobile }"
+    :class="{
+      collapsed: sideNavCollapsed && !hideSideNav,
+      mobile: isMobile,
+      'no-sidebar': hideSideNav,
+    }"
   >
     <TopNavigation
       @toggle-side-nav="handleToggleSideNav"
       @primary-route-change="handlePrimaryRouteChange"
     />
-    <SideNavigation ref="sideNavRef" />
+    <SideNavigation v-if="!hideSideNav" ref="sideNavRef" />
     <div class="main-content">
       <!--      <div class="content-header">-->
       <!--        <div class="breadcrumb">-->
@@ -20,7 +24,7 @@
     </div>
     <!-- 移动端遮罩层 -->
     <div
-      v-if="isMobile && !sideNavCollapsed"
+      v-if="isMobile && !sideNavCollapsed && !hideSideNav"
       class="mobile-overlay"
       @click="handleCloseSideNav"
     ></div>
@@ -29,11 +33,16 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-// import { useRoute } from 'vue-router';
+import { useRoute } from 'vue-router';
 import TopNavigation from './TopNavigation.vue';
 import SideNavigation from './SideNavigation.vue';
 
-// const route = useRoute();
+const route = useRoute();
+
+/** 欢迎页：无左侧菜单，主区全宽 */
+const hideSideNav = computed(
+  () => route.path === '/welcome' || route.name === 'Welcome'
+);
 
 const sideNavRef = ref();
 const isMobile = ref(false);
@@ -61,9 +70,10 @@ const sideNavCollapsed = computed(() => {
 // });
 
 const handleToggleSideNav = () => {
-  if (sideNavRef.value) {
-    sideNavRef.value.setCollapsed(!sideNavRef.value.isCollapsed);
+  if (hideSideNav.value || !sideNavRef.value) {
+    return;
   }
+  sideNavRef.value.setCollapsed(!sideNavRef.value.isCollapsed);
 };
 
 const handleCloseSideNav = () => {
@@ -98,6 +108,14 @@ onUnmounted(() => {
 
   &.collapsed {
     padding-left: $sidebar-collapsed-width;
+  }
+
+  &.no-sidebar {
+    padding-left: 0;
+
+    &.collapsed {
+      padding-left: 0;
+    }
   }
 }
 

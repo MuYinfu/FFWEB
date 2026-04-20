@@ -1,30 +1,124 @@
 // 路由
-import { createRouter, createWebHistory } from 'vue-router';
 import {
+  createRouter,
+  createWebHistory,
+  type Router,
+} from 'vue-router';
+import {
+  Menu,
   Grid,
   TrendCharts,
-  DataAnalysis,
+  DataLine,
   Setting,
   User,
+  Tools,
+  UserFilled,
   Management,
   Monitor,
-  Avatar,
+  HomeFilled,
   Key,
   Cpu,
   Document,
   List,
 } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
+import {
+  hasPermissionForPath,
+  isLoginGrantedMeta,
+} from '@/utils/route-permission';
+
+/** 首个在导航中可见且有权限的路由；无则返回 null（应进入 /welcome） */
+let router: Router;
+
+const findFirstPermittedPath = (): string | null => {
+  const permissions = authManager.getUserInfo()?.permissions || [];
+  const root = router.getRoutes().find((item) => item.path === '/');
+  if (!root?.children?.length) {
+    return null;
+  }
+
+  const walk = (routes: typeof root.children): string | null => {
+    for (const route of routes) {
+      if (!route.meta?.showInNav) {
+        continue;
+      }
+      if (
+        isLoginGrantedMeta(route.meta) ||
+        hasPermissionForPath(route.path, permissions)
+      ) {
+        return route.path;
+      }
+      if (route.children?.length) {
+        const childPath = walk(route.children);
+        if (childPath) {
+          return childPath;
+        }
+      }
+    }
+    return null;
+  };
+
+  return walk(root.children);
+};
+
+/**
+ * 在除「系统管理」以外的导航树中，是否存在任一 showInNav 路由可通过 RBAC 访问
+ *（不含 meta.loginGranted）。用于判断用户是否仅有 system 侧能力：是则默认进欢迎页。
+ */
+const hasNonSystemNavRBACAccess = (): boolean => {
+  const permissions = authManager.getUserInfo()?.permissions || [];
+  const root = router.getRoutes().find((item) => item.path === '/');
+  if (!root?.children?.length) {
+    return false;
+  }
+
+  const walk = (routes: typeof root.children): boolean => {
+    for (const route of routes) {
+      const p = route.path || '';
+      if (p === '/welcome' || p.startsWith('/system')) {
+        continue;
+      }
+      if (
+        route.meta?.showInNav &&
+        hasPermissionForPath(route.path, permissions)
+      ) {
+        return true;
+      }
+      if (route.children?.length && walk(route.children)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  return walk(root.children);
+};
+
+const resolveDefaultRootRedirect = (): string => {
+  if (!hasNonSystemNavRBACAccess()) {
+    return '/welcome';
+  }
+  return findFirstPermittedPath() ?? '/welcome';
+};
 
 // 删除 lazyLoad 函数和 preloadRoutes 函数
-const router = createRouter({
+router = createRouter({
   history: createWebHistory(import.meta.env.VITE_APP_BASE_PATH || '/'),
   routes: [
     {
       path: '/',
-      redirect: '/app/app-management',
+      redirect: () => resolveDefaultRootRedirect(),
       component: () => import('../components/MainLayout.vue'),
       children: [
+        {
+          path: '/welcome',
+          name: 'Welcome',
+          meta: {
+            title: '欢迎',
+            showInNav: false,
+          },
+          component: () => import('../views/welcome/index.vue'),
+        },
         {
           meta: {
             title: '应用',
@@ -80,7 +174,7 @@ const router = createRouter({
             {
               meta: {
                 title: 'DSP媒体',
-                icon: Grid,
+                icon: Menu,
                 showInNav: true,
               },
               path: '/adx-management/dsp',
@@ -136,7 +230,7 @@ const router = createRouter({
             {
               meta: {
                 title: '数据看板',
-                icon: DataAnalysis,
+                icon: DataLine,
                 showInNav: true,
               },
               path: '/adx-management/dashboard',
@@ -156,28 +250,6 @@ const router = createRouter({
                       '../views/adx-management/dashboard/request-detail/index.vue'
                     ),
                 },
-                // {
-                //   meta: {
-                //     title: '竞价参与率',
-                //     icon: TrendCharts,
-                //     showInNav: true,
-                //   },
-                //   path: '/adx-management/dashboard/bid-participation-rate',
-                //   name: 'AdxBidParticipationRate',
-                //   component: () =>
-                //     import(
-                //       '../views/adx-management/dashboard/bid-participation-rate/index.vue'
-                //     ),
-                // },
-                // {
-                //   meta: { title: '广告主响应数', icon: List, showInNav: true },
-                //   path: '/adx-management/dashboard/advertiser-response-count',
-                //   name: 'AdxAdvertiserResponseCount',
-                //   component: () =>
-                //     import(
-                //       '../views/adx-management/dashboard/advertiser-response-count/index.vue'
-                //     ),
-                // },
                 {
                   meta: {
                     title: '广告看板',
@@ -191,24 +263,6 @@ const router = createRouter({
                       '../views/adx-management/dashboard/advertising-board/index.vue'
                     ),
                 },
-                // {
-                //   meta: { title: '竞价有效性', icon: Monitor, showInNav: true },
-                //   path: '/adx-management/dashboard/bid-validity',
-                //   name: 'AdxBidValidity',
-                //   component: () =>
-                //     import(
-                //       '../views/adx-management/dashboard/bid-validity/index.vue'
-                //     ),
-                // },
-                // {
-                //   meta: { title: '响应稳定性', icon: Bell, showInNav: true },
-                //   path: '/adx-management/dashboard/response-stability',
-                //   name: 'AdxResponseStability',
-                //   component: () =>
-                //     import(
-                //       '../views/adx-management/dashboard/response-stability/index.vue'
-                //     ),
-                // },
                 {
                   meta: { title: '监控', icon: Monitor, showInNav: true },
                   path: '/adx-management/dashboard/monitor',
@@ -235,8 +289,9 @@ const router = createRouter({
             {
               meta: {
                 title: '个人中心',
-                icon: Avatar,
+                icon: HomeFilled,
                 showInNav: true,
+                loginGranted: true,
               },
               path: '/system/profile',
               name: 'UserProfile',
@@ -247,6 +302,8 @@ const router = createRouter({
                     title: '账号信息',
                     icon: User,
                     showInNav: true,
+                    loginGranted: true,
+                    permissionActions: ['query', 'edit'],
                   },
                   path: '/system/profile/account',
                   name: 'AccountInfo',
@@ -258,6 +315,8 @@ const router = createRouter({
                     title: '密码管理',
                     icon: Key,
                     showInNav: true,
+                    loginGranted: true,
+                    permissionActions: ['query', 'edit'],
                   },
                   path: '/system/profile/password',
                   name: 'PasswordManagement',
@@ -271,13 +330,26 @@ const router = createRouter({
             {
               meta: {
                 title: '团队管理',
-                icon: User,
+                icon: UserFilled,
                 showInNav: true,
+                permissionActions: ['query', 'create', 'edit', 'delete'],
               },
               path: '/system/team',
               name: 'TeamManagement',
               component: () =>
                 import('../views/system/team-management/index.vue'),
+            },
+            {
+              meta: {
+                title: '角色权限',
+                icon: Tools,
+                showInNav: true,
+                permissionActions: ['query', 'edit'],
+              },
+              path: '/system/role-permission',
+              name: 'RolePermission',
+              component: () =>
+                import('../views/system/role-permission/index.vue'),
             },
           ],
         },
@@ -305,6 +377,7 @@ const router = createRouter({
 // 路由导航守卫 - 检测用户登录状态
 router.beforeEach(async (to, _from, next) => {
   const isLoggedIn = authManager.isLoggedIn();
+  const userInfo = authManager.getUserInfo();
   const isAuthPage = ['Login', 'Register', 'ResetPassword'].includes(
     to.name as string
   );
@@ -319,10 +392,40 @@ router.beforeEach(async (to, _from, next) => {
     return;
   }
 
-  // 如果用户已登录且访问认证页面，重定向到应用列表
+  // 如果用户已登录且访问认证页面，重定向到首页（根路径会解析为首个有权限路由或欢迎页）
   if (isLoggedIn && isAuthPage) {
     next({ path: '/' });
     return;
+  }
+
+  // 已登录但缺少媒体上下文：仅当 current_media_id 未设置（null/undefined）时拦截；0 表示无 SSP 绑定的内部账号等合法场景
+  const mediaId = userInfo?.current_media_id;
+  if (
+    isLoggedIn &&
+    !isAuthPage &&
+    (mediaId === undefined || mediaId === null)
+  ) {
+    authManager.clearLoginState();
+    next({
+      name: 'Login',
+      query: { redirect: to.fullPath, reason: 'missing_media_context' },
+    });
+    return;
+  }
+
+  // RBAC：无 meta.loginGranted 且无权限码时不可访问（loginGranted 见路由表）
+  if (isLoggedIn && !isAuthPage && to.path !== '/') {
+    const permissions = userInfo?.permissions || [];
+    const loginGranted = to.matched.some((r) => isLoginGrantedMeta(r.meta));
+    if (!loginGranted && !hasPermissionForPath(to.path, permissions)) {
+      const fallbackPath = findFirstPermittedPath();
+      if (fallbackPath && fallbackPath !== to.path) {
+        next({ path: fallbackPath, replace: true });
+      } else {
+        next({ path: '/welcome', replace: true });
+      }
+      return;
+    }
   }
 
   // 检查token是否即将过期

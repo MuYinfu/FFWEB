@@ -21,6 +21,7 @@ interface HybridStorageConfig {
 class HybridAuthManager {
   private config: HybridStorageConfig;
   private readonly TOKEN_KEY = 'token';
+  private readonly REFRESH_TOKEN_KEY = 'refresh_token';
   private readonly USER_INFO_KEY = 'user_info';
   private readonly LOGIN_TIME_KEY = 'login_time';
   private readonly REMEMBER_LOGIN_KEY = 'remember_login';
@@ -128,6 +129,12 @@ class HybridAuthManager {
       encrypt: this.config.enableEncryption,
       expires: tokenExpires,
     });
+    const refreshTokenSuccess = loginData.refresh_token
+      ? this.setDualStorage(this.REFRESH_TOKEN_KEY, loginData.refresh_token, {
+          encrypt: this.config.enableEncryption,
+          expires: tokenExpires,
+        })
+      : true;
 
     // 存储用户信息（不加密，便于前端使用）
     const userInfoSuccess = this.setDualStorage(
@@ -149,7 +156,7 @@ class HybridAuthManager {
       }
     );
 
-    return tokenSuccess && userInfoSuccess && loginTimeSuccess;
+    return tokenSuccess && refreshTokenSuccess && userInfoSuccess && loginTimeSuccess;
   }
 
   /**
@@ -158,6 +165,16 @@ class HybridAuthManager {
   getToken(): string | null {
     return this.getDualStorage<string>(
       this.TOKEN_KEY,
+      this.config.enableEncryption
+    );
+  }
+
+  /**
+   * 获取refresh token
+   */
+  getRefreshToken(): string | null {
+    return this.getDualStorage<string>(
+      this.REFRESH_TOKEN_KEY,
       this.config.enableEncryption
     );
   }
@@ -224,14 +241,38 @@ class HybridAuthManager {
   }
 
   /**
+   * 更新refresh token
+   */
+  updateRefreshToken(refreshToken: string): boolean {
+    return this.setDualStorage(this.REFRESH_TOKEN_KEY, refreshToken, {
+      encrypt: this.config.enableEncryption,
+    });
+  }
+
+  /**
+   * 切换当前媒体上下文
+   */
+  setCurrentMediaId(mediaId: number): boolean {
+    if (!mediaId || mediaId <= 0) {
+      return false;
+    }
+    const userInfo = this.getUserInfo();
+    if (!userInfo) {
+      return false;
+    }
+    return this.updateUserInfo({ current_media_id: mediaId });
+  }
+
+  /**
    * 清除登录状态
    */
   clearLoginState(): boolean {
     const tokenSuccess = this.removeDualStorage(this.TOKEN_KEY);
+    const refreshTokenSuccess = this.removeDualStorage(this.REFRESH_TOKEN_KEY);
     const userInfoSuccess = this.removeDualStorage(this.USER_INFO_KEY);
     const loginTimeSuccess = this.removeDualStorage(this.LOGIN_TIME_KEY);
 
-    return tokenSuccess && userInfoSuccess && loginTimeSuccess;
+    return tokenSuccess && refreshTokenSuccess && userInfoSuccess && loginTimeSuccess;
   }
 
   /**
@@ -239,7 +280,7 @@ class HybridAuthManager {
    */
   getAuthHeader(): Record<string, string> | null {
     const token = this.getToken();
-    return token ? { Authorization: `${token}` } : null;
+    return token ? { Authorization: `Bearer ${token}` } : null;
   }
 
   /**

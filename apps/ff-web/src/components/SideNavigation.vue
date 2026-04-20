@@ -25,11 +25,14 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { type RouteRecordNormalized, useRouter, useRoute } from 'vue-router';
 import { Fold, Expand } from '@element-plus/icons-vue';
 import NavMenuItem from './NavMenuItem.vue';
+import { authManager } from '@/utils/auth';
+import { canAccessRouteTree } from '@/utils/route-permission';
 
 const router = useRouter();
 const route = useRoute();
 const isCollapsed = ref(false);
 const isMobile = ref(false);
+const userPermissions = computed(() => authManager.getUserInfo()?.permissions || []);
 
 // 检测屏幕尺寸
 const checkScreenSize = () => {
@@ -53,7 +56,10 @@ const currentPrimaryRoute = computed(() => {
 const allPrimaryRoutes = computed(() => {
   const mainRoute = router.getRoutes().find((r) => r.path === '/');
   if (mainRoute && mainRoute.children) {
-    return mainRoute.children.filter((child) => child.meta?.showInNav);
+    return mainRoute.children.filter(
+      (child) =>
+        child.meta?.showInNav && canAccessRouteTree(child, userPermissions.value)
+    );
   }
   return [];
 });
@@ -66,7 +72,11 @@ const navMenus = computed(() => {
   } else {
     // 桌面端只显示当前选中一级路由的子菜单
     if (currentPrimaryRoute.value && currentPrimaryRoute.value.children) {
-      return currentPrimaryRoute.value.children.filter((child) => child.meta?.showInNav);
+      return currentPrimaryRoute.value.children.filter(
+        (child) =>
+          child.meta?.showInNav &&
+          canAccessRouteTree(child, userPermissions.value)
+      );
     }
     return [];
   }

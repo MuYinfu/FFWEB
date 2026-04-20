@@ -12,8 +12,8 @@
             <el-icon><User /></el-icon>
           </el-avatar>
           <div class="user-details">
-            <div class="user-name">{{ userName || userEmail }}</div>
-            <div class="user-status">在线</div>
+            <div class="user-name">{{ headerDisplayName }}</div>
+            <div class="user-email">{{ emailPrefix }}</div>
           </div>
           <el-icon class="dropdown-icon"><ArrowDown /></el-icon>
         </div>
@@ -24,7 +24,7 @@
               <el-icon><User /></el-icon>
               个人中心
             </el-dropdown-item>
-            <el-dropdown-item command="team">
+            <el-dropdown-item v-if="canAccessTeam" command="team">
               <el-icon><Setting /></el-icon>
               团队管理
             </el-dropdown-item>
@@ -48,6 +48,7 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '@/composables';
+import { hasPermissionForPath } from '@/utils/route-permission';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   User,
@@ -57,10 +58,36 @@ import {
 } from '@element-plus/icons-vue';
 
 const router = useRouter();
-const { isAuthenticated, userName, userEmail, userInfo, logout } = useAuth();
+const { isAuthenticated, userInfo, logout } = useAuth();
+
+/** 邮箱 @ 前本地部分 */
+const emailPrefix = computed(() => {
+  const email = (userInfo.value?.email || '').trim();
+  const i = email.indexOf('@');
+  return i > 0 ? email.slice(0, i) : email;
+});
+
+/**
+ * 主标题：有 account_name 用 account_name；否则若 username 不是邮箱形态则用 username；
+ * 再否则用邮箱前缀（与登录态、账号信息保存逻辑对齐）
+ */
+const headerDisplayName = computed(() => {
+  const acct = (userInfo.value?.account_name || '').trim();
+  if (acct) return acct;
+  const un = (userInfo.value?.username || '').trim();
+  if (un && !un.includes('@')) return un;
+  return emailPrefix.value;
+});
 
 // 计算头像
 const userAvatar = computed(() => userInfo.value?.avatar || '');
+
+const canAccessTeam = computed(() =>
+  hasPermissionForPath(
+    '/system/team',
+    userInfo.value?.permissions || []
+  )
+);
 
 // 处理下拉菜单命令
 const handleCommand = async (command: string) => {
@@ -152,9 +179,19 @@ const goToLogin = () => {
   max-width: 120px;
 }
 
+.user-email {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
 .user-status {
   font-size: 12px;
-  color: var(--el-color-success);
+  color: $primary-color;
   line-height: 1;
   margin-top: 5px;
 }

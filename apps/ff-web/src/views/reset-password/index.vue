@@ -6,11 +6,7 @@
         <div class="form-section">
           <div class="form-header">
             <h2 class="form-title">找回密码</h2>
-            <div class="back-link">
-              <a href="javascript:void(0)" class="link" @click="toLogin"
-                >返回登录</a
-              >
-            </div>
+            <div class="tips-info" v-if="currentStep === 2">邮箱验证码已发送，请至邮箱查收</div>
           </div>
 
           <!-- 步骤一：输入邮箱 -->
@@ -55,17 +51,22 @@
 
           <!-- 步骤二：验证邮箱和设置新密码 -->
           <div v-if="currentStep === 2" class="step-content">
-            <div class="step-info">
-              <p class="info-text">邮箱验证码已发送，请至邮箱查收</p>
-              <p class="email-display">{{ emailForm.email }}</p>
-            </div>
-
             <el-form
               :model="resetForm"
               ref="resetFormRef"
               class="reset-form"
               :rules="resetRules"
             >
+              <el-form-item prop="email">
+                <el-input
+                  class="disabled-input"
+                  v-model="emailForm.email"
+                  placeholder="请输入邮箱"
+                  size="large"
+                  maxlength="30"
+                  disabled
+                />
+              </el-form-item>
               <el-form-item prop="captcha">
                 <el-input
                   v-model="resetForm.captcha"
@@ -81,21 +82,33 @@
                       type="primary"
                       :loading="captchaSending"
                     >
-                      {{ captchaSent ? `${countdown}s后重新发送` : '重新发送' }}
+                      {{ captchaSending ? '' : ((captchaSent ? `${countdown}s` : '重新发送')) }}
                     </el-button>
                   </template>
                 </el-input>
               </el-form-item>
 
               <el-form-item prop="password">
-                <el-input
-                  v-model="resetForm.password"
-                  type="password"
-                  placeholder="请输入新密码"
-                  size="large"
-                  show-password
-                  maxlength="20"
-                />
+                <el-tooltip placement="right" effect="light" trigger="hover">
+                  <template #content>
+                    <div class="password-tooltip-content">
+                      <p
+                        v-for="tip in passwordRulesTips"
+                        :key="`reset-password-tip-${tip}`"
+                      >
+                        - {{ tip }}
+                      </p>
+                    </div>
+                  </template>
+                  <el-input
+                    v-model="resetForm.password"
+                    type="password"
+                    placeholder="请输入新密码"
+                    size="large"
+                    show-password
+                    maxlength="20"
+                  />
+                </el-tooltip>
               </el-form-item>
 
               <el-form-item prop="confirmPassword">
@@ -167,6 +180,12 @@ const resetting = ref(false);
 const captchaSent = ref(false);
 const captchaSending = ref(false);
 const countdown = ref(60);
+
+const passwordRulesTips = [
+  '8-20个字符，不可包含用户名',
+  '只能包含大小写字母、数字以及标点符号（空格除外）',
+  '字母、数字、标点符号，至少包含2种',
+];
 
 // 邮箱验证规则
 const emailRules = {
@@ -241,7 +260,11 @@ const validateConfirmPassword = (
 const resetRules = {
   captcha: [
     { required: true, message: '请输入验证码', trigger: 'blur' },
-    { len: 6, message: '验证码为6位数字', trigger: 'blur' },
+    {
+      pattern: /^[A-Za-z0-9]{6}$/,
+      message: '验证码为6位字母或数字',
+      trigger: 'blur',
+    },
   ],
   password: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
@@ -272,7 +295,7 @@ const sendResetCode = async () => {
     sending.value = true;
 
     // 调用发送验证码的API
-    await sendVerificationCode(emailForm.value.email);
+    await sendVerificationCode(emailForm.value.email, 'reset_password');
 
     sending.value = false;
     currentStep.value = 2;
@@ -286,7 +309,7 @@ const sendResetCode = async () => {
 
 // 重新发送验证码
 const resendCaptcha = async () => {
-  await sendVerificationCode(emailForm.value.email)
+  await sendVerificationCode(emailForm.value.email, 'reset_password')
     .then(() => {
       startCountdown();
       ElMessage.success('验证码已重新发送');
@@ -397,23 +420,32 @@ const toRegister = () => {
   color: $text-dark;
   margin: 0;
   position: relative;
+  text-align: center;
 
   &::after {
     content: '';
     position: absolute;
     bottom: -12px;
     left: 0;
+    right: 0;
+    margin: 0 auto;
     width: 60px;
     height: 3px;
-    background: linear-gradient(90deg, $primary-color, $secondary-color);
+    background-color: $primary-color;
     border-radius: 2px;
   }
+}
+
+.tips-info {
+  font-size: 15px;
+  color: $text-medium;
+  margin: 0;
 }
 
 .back-link {
   .link {
     font-size: 14px;
-    color: $primary-color;
+    color: $primary-text-color;
     text-decoration: none;
     font-weight: 500;
     transition: all 0.2s;
@@ -466,6 +498,26 @@ const toRegister = () => {
   margin: 0;
 }
 
+:deep(.el-input__wrapper) {
+    border: 1px solid $border-color;
+    box-shadow: none;
+    padding: $spacing-small 10px;
+    background: $bg-white;
+    @include transition-smooth;
+
+    &:hover {
+      border-color: $primary-color;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      transform: translateY(-1px);
+    }
+
+    &.is-focus {
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+      transform: translateY(-1px);
+    }
+  }
+
 .reset-form {
   :deep(.el-form-item) {
     margin-bottom: $spacing-large;
@@ -492,27 +544,16 @@ const toRegister = () => {
         }
       }
     }
-  }
 
-  :deep(.el-input__wrapper) {
-    border: 1px solid $border-color;
-    box-shadow: none;
-    padding: $spacing-small 10px;
-    background: $bg-white;
-    @include transition-smooth;
-
-    &:hover {
-      border-color: $primary-color;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-      transform: translateY(-1px);
-    }
-
-    &.is-focus {
-      border-color: $primary-color;
-      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-      transform: translateY(-1px);
+    &.is-disabled {
+      .el-input__wrapper {
+        background: $bg-disabled !important;
+        color: $text-disabled !important;
+        cursor: not-allowed !important;
+      }
     }
   }
+
 
   :deep(.el-input__inner) {
     font-size: 16px;
@@ -526,7 +567,16 @@ const toRegister = () => {
   }
 }
 
+.password-tooltip-content {
+  p {
+    margin: 0;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+}
+
 .captcha-btn {
+  width: 102px;
   border-radius: 0;
   border: none;
   background: $primary-color;
@@ -610,7 +660,7 @@ const toRegister = () => {
 }
 
 .register-link {
-  color: $primary-color;
+  color: $primary-text-color;
   text-decoration: none;
   font-weight: 600;
   margin-left: $spacing-xs;

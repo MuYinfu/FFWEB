@@ -2,7 +2,6 @@
   <div class="password-management-container">
     <div class="page-header">
       <h2 class="page-title">密码管理</h2>
-      <!--      <p class="page-description">修改您的登录密码，确保账号安全</p>-->
     </div>
 
     <div class="content-wrapper">
@@ -20,62 +19,57 @@
             placeholder="请输入当前密码"
             show-password
             autocomplete="current-password"
+            maxlength="20"
+            clearable
           />
         </el-form-item>
 
         <el-form-item label="新密码" prop="newPassword">
-          <el-input
-            v-model="formData.newPassword"
-            type="password"
-            placeholder="请输入新密码"
-            show-password
-            autocomplete="new-password"
-          />
-          <div class="password-tips">
-            <div class="tip-item" :class="{ valid: passwordValidation.length }">
-              <el-icon
-                ><Check v-if="passwordValidation.length" /><Close v-else
-              /></el-icon>
-              密码长度至少8位
-            </div>
-            <div
-              class="tip-item"
-              :class="{ valid: passwordValidation.hasLetter }"
-            >
-              <el-icon
-                ><Check v-if="passwordValidation.hasLetter" /><Close v-else
-              /></el-icon>
-              包含字母
-            </div>
-            <div
-              class="tip-item"
-              :class="{ valid: passwordValidation.hasNumber }"
-            >
-              <el-icon
-                ><Check v-if="passwordValidation.hasNumber" /><Close v-else
-              /></el-icon>
-              包含数字
-            </div>
-            <div
-              class="tip-item"
-              :class="{ valid: passwordValidation.hasSpecial }"
-            >
-              <el-icon
-                ><Check v-if="passwordValidation.hasSpecial" /><Close v-else
-              /></el-icon>
-              包含特殊字符
-            </div>
-          </div>
+          <el-tooltip placement="right" effect="light" trigger="hover">
+            <template #content>
+              <div class="password-tooltip-content">
+                <p
+                  v-for="tip in passwordRulesTips"
+                  :key="`new-tip-${tip}`"
+                >
+                  - {{ tip }}
+                </p>
+              </div>
+            </template>
+            <el-input
+              v-model="formData.newPassword"
+              type="password"
+              placeholder="请输入新密码（8-20位）"
+              show-password
+              autocomplete="new-password"
+              maxlength="20"
+              clearable
+            />
+          </el-tooltip>
         </el-form-item>
 
         <el-form-item label="确认密码" prop="confirmPassword">
-          <el-input
-            v-model="formData.confirmPassword"
-            type="password"
-            placeholder="请再次输入新密码"
-            show-password
-            autocomplete="new-password"
-          />
+          <el-tooltip placement="right" effect="light" trigger="hover">
+            <template #content>
+              <div class="password-tooltip-content">
+                <p
+                  v-for="tip in passwordRulesTips"
+                  :key="`confirm-tip-${tip}`"
+                >
+                  - {{ tip }}
+                </p>
+              </div>
+            </template>
+            <el-input
+              v-model="formData.confirmPassword"
+              type="password"
+              placeholder="请确认新密码（8-20位）"
+              show-password
+              autocomplete="new-password"
+              maxlength="20"
+              clearable
+            />
+          </el-tooltip>
         </el-form-item>
 
         <el-form-item>
@@ -83,8 +77,8 @@
             <el-button @click="resetForm">重置</el-button>
             <el-button
               type="primary"
-              @click="changePassword"
               :loading="changing"
+              @click="changePassword"
             >
               修改密码
             </el-button>
@@ -96,9 +90,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue';
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
-import { Check, Close } from '@element-plus/icons-vue';
+import { ref, reactive, watch, onMounted } from 'vue';
+import {
+  ElMessage,
+  type FormInstance,
+  type FormRules,
+} from 'element-plus';
+import { useAuth } from '@/composables/useAuth';
+import {
+  getPortalProfile,
+  verifyPortalCurrentPassword,
+  changePortalPassword,
+} from '@/api';
 
 interface PasswordFormData {
   currentPassword: string;
@@ -106,8 +109,16 @@ interface PasswordFormData {
   confirmPassword: string;
 }
 
+const { logout } = useAuth();
 const formRef = ref<FormInstance>();
 const changing = ref(false);
+const userEmail = ref('');
+
+const passwordRulesTips = [
+  '8-20个字符，不可包含用户名',
+  '只能包含大小写字母、数字以及标点符号（空格除外）',
+  '字母、数字、标点符号，至少包含2种',
+];
 
 const formData = reactive<PasswordFormData>({
   currentPassword: '',
@@ -115,32 +126,71 @@ const formData = reactive<PasswordFormData>({
   confirmPassword: '',
 });
 
-// 密码强度验证
-const passwordValidation = computed(() => {
-  const password = formData.newPassword;
-  return {
-    length: password.length >= 8,
-    hasLetter: /[a-zA-Z]/.test(password),
-    hasNumber: /\d/.test(password),
-    hasSpecial: /[!@#$%^&*(),.?":{}|<>]/.test(password),
-  };
-});
+/** 与 ad_admin ValidatePortalNewPassword 对齐（Unicode 长度、字符集、至少 2 类） */
+function validatePortalNewPassword(
+  password: string,
+  email: string
+): string | null {
+  const p = password.trim();
+  const n = [...p].length;
+  if (n < 8 || n > 20) {
+    return '密码长度为8-20个字符，且不可包含用户名！';
+  }
+  const em = email.trim();
+  const at = em.indexOf('@');
+  if (at > 0) {
+    const prefix = em.slice(0, at).toLowerCase();
+    if (prefix && p.toLowerCase().includes(prefix)) {
+      return '密码不能包含用户名';
+    }
+  }
+  let hasLower = false;
+  let hasUpper = false;
+  let hasDigit = false;
+  let hasPunct = false;
+  for (const ch of p) {
+    if (/\s/.test(ch)) {
+      return '只能包含大小写字母、数字以及标点符号（空格除外）';
+    }
+    if (ch >= 'a' && ch <= 'z') hasLower = true;
+    else if (ch >= 'A' && ch <= 'Z') hasUpper = true;
+    else if (ch >= '0' && ch <= '9') hasDigit = true;
+    else if (/[\p{P}]/u.test(ch)) hasPunct = true;
+    else return '只能包含大小写字母、数字以及标点符号（空格除外）';
+  }
+  const tc = [hasLower, hasUpper, hasDigit, hasPunct].filter(Boolean).length;
+  if (tc < 2) {
+    return '密码至少包含字母、数字、标点符号中的2种';
+  }
+  return null;
+}
 
-const isPasswordValid = computed(() => {
-  return Object.values(passwordValidation.value).every(Boolean);
-});
-
-// 自定义验证规则
 const validateCurrentPassword = (
   _rule: unknown,
   value: string,
   callback: (error?: Error) => void
 ) => {
-  if (!value) {
-    callback(new Error('请输入当前密码'));
-  } else {
-    callback();
+  const v = (value ?? '').trim();
+  if (!v) {
+    callback(new Error('密码不能为空！'));
+    return;
   }
+  const len = [...v].length;
+  if (len < 8 || len > 20) {
+    callback(new Error('密码长度为8-20个字符！'));
+    return;
+  }
+  verifyPortalCurrentPassword(v)
+    .then(({ valid }) => {
+      if (!valid) {
+        callback(new Error('当前密码不正确！'));
+      } else {
+        callback();
+      }
+    })
+    .catch(() => {
+      callback(new Error('校验失败，请稍后重试'));
+    });
 };
 
 const validateNewPassword = (
@@ -148,19 +198,20 @@ const validateNewPassword = (
   value: string,
   callback: (error?: Error) => void
 ) => {
-  if (!value) {
-    callback(new Error('请输入新密码'));
-  } else if (!isPasswordValid.value) {
-    callback(new Error('密码不符合安全要求'));
-  } else if (value === formData.currentPassword) {
-    callback(new Error('新密码不能与当前密码相同'));
-  } else {
-    // 如果确认密码已输入，重新验证确认密码
-    if (formData.confirmPassword) {
-      formRef.value?.validateField('confirmPassword');
-    }
-    callback();
+  const v = value ?? '';
+  const err = validatePortalNewPassword(v, userEmail.value);
+  if (err) {
+    callback(new Error(err));
+    return;
   }
+  if (v.trim() === (formData.currentPassword ?? '').trim()) {
+    callback(new Error('新密码不能与当前密码相同'));
+    return;
+  }
+  if (formData.confirmPassword) {
+    formRef.value?.validateField('confirmPassword');
+  }
+  callback();
 };
 
 const validateConfirmPassword = (
@@ -168,13 +219,21 @@ const validateConfirmPassword = (
   value: string,
   callback: (error?: Error) => void
 ) => {
-  if (!value) {
-    callback(new Error('请确认新密码'));
-  } else if (value !== formData.newPassword) {
-    callback(new Error('两次输入的密码不一致'));
-  } else {
-    callback();
+  const v = (value ?? '').trim();
+  if (!v) {
+    callback(new Error('请再次输入新密码'));
+    return;
   }
+  if (v !== formData.newPassword.trim()) {
+    callback(new Error('请确认两次输入的密码是否一致'));
+    return;
+  }
+  const err = validatePortalNewPassword(formData.newPassword, userEmail.value);
+  if (err) {
+    callback(new Error(err));
+    return;
+  }
+  callback();
 };
 
 const rules: FormRules<PasswordFormData> = {
@@ -183,7 +242,6 @@ const rules: FormRules<PasswordFormData> = {
   confirmPassword: [{ validator: validateConfirmPassword, trigger: 'blur' }],
 };
 
-// 监听新密码变化，实时验证确认密码
 watch(
   () => formData.newPassword,
   () => {
@@ -192,6 +250,25 @@ watch(
     }
   }
 );
+
+watch(
+  () => formData.currentPassword,
+  () => {
+    if (formData.newPassword) {
+      formRef.value?.validateField('newPassword');
+    }
+  }
+);
+
+onMounted(() => {
+  getPortalProfile()
+    .then((p) => {
+      userEmail.value = p.email ?? '';
+    })
+    .catch(() => {
+      /* 错误由拦截器处理；邮箱为空时新密码规则仍可做长度与字符集校验 */
+    });
+});
 
 const resetForm = () => {
   formRef.value?.resetFields();
@@ -204,21 +281,18 @@ const resetForm = () => {
 
 const changePassword = async () => {
   if (!formRef.value) return;
-
   try {
     await formRef.value.validate();
     changing.value = true;
-
-    // 模拟API调用
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    ElMessage.success('密码修改成功，请重新登录');
+    await changePortalPassword({
+      old_password: formData.currentPassword.trim(),
+      new_password: formData.newPassword.trim(),
+    });
+    ElMessage.success('密码修改成功');
     resetForm();
-
-    // 这里可以添加跳转到登录页的逻辑
-    // router.push('/login');
-  } catch (error) {
-    ElMessage.error('密码修改失败，请检查当前密码是否正确');
+    await logout(true);
+  } catch {
+    /* 校验失败或接口错误：校验无 message；接口由 http 提示 */
   } finally {
     changing.value = false;
   }
@@ -246,12 +320,6 @@ const changePassword = async () => {
     color: $text-dark;
     margin: 0 0 $spacing-small 0;
   }
-
-  .page-description {
-    color: $text-medium;
-    margin: 0;
-    font-size: 14px;
-  }
 }
 
 .content-wrapper {
@@ -273,24 +341,11 @@ const changePassword = async () => {
   }
 }
 
-.password-tips {
-  margin-top: $spacing-small;
-
-  .tip-item {
-    @include display-flex;
-    align-items: center;
-    gap: $spacing-tiny;
-    font-size: 12px;
-    color: $text-light;
-    margin-bottom: $spacing-tiny;
-
-    &.valid {
-      color: $color-success;
-    }
-
-    .el-icon {
-      font-size: 14px;
-    }
+.password-tooltip-content {
+  p {
+    margin: 0;
+    line-height: 1.6;
+    white-space: nowrap;
   }
 }
 
@@ -303,7 +358,6 @@ const changePassword = async () => {
   }
 }
 
-// 响应式设计
 @include mobile {
   .password-management-container {
     padding: $spacing-large;

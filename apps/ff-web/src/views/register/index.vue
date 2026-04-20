@@ -44,20 +44,37 @@
                 placeholder="请输入手机号"
                 size="large"
                 maxlength="11"
+                @input="onPhoneInput"
+                autocomplete="off"
+                clearable
               >
                 <template #prepend> +86 </template>
               </el-input>
             </el-form-item>
 
             <el-form-item prop="password">
-              <el-input
-                v-model="form.password"
-                type="password"
-                placeholder="请输入密码"
-                size="large"
-                show-password
-                maxlength="20"
-              />
+              <el-tooltip placement="right" effect="light" trigger="hover">
+                <template #content>
+                  <div class="password-tooltip-content">
+                    <p
+                      v-for="tip in passwordRulesTips"
+                      :key="`password-tip-${tip}`"
+                    >
+                      - {{ tip }}
+                    </p>
+                  </div>
+                </template>
+                <el-input
+                  v-model="form.password"
+                  type="password"
+                  placeholder="请输入密码"
+                  size="large"
+                  show-password
+                  autocomplete="off"
+                  maxlength="20"
+                  clearable
+                />
+              </el-tooltip>
             </el-form-item>
 
             <el-form-item prop="confirmPassword">
@@ -86,7 +103,7 @@
                     type="primary"
                     :loading="captchaSending"
                   >
-                    {{ captchaSent ? `${countdown}s` : '发送验证码' }}
+                    {{ captchaSending ? '' : (captchaSent ? `${countdown}s` : '发送验证码') }}
                   </el-button>
                 </template>
               </el-input>
@@ -124,29 +141,6 @@
         </div>
       </div>
 
-      <!-- 注册公司已存在弹窗 -->
-      <el-dialog
-        v-model="companyExists"
-        title="公司已注册"
-        width="400px"
-        :show-close="false"
-        class="company-dialog"
-      >
-        <div class="dialog-content">
-          "{{ form.company }}"已注册本平台，请联系管理员{{
-            adminEmail
-          }}进行授权。
-        </div>
-        <template #footer>
-          <el-button
-            type="primary"
-            @click="companyExists = false"
-            class="dialog-btn"
-          >
-            确定
-          </el-button>
-        </template>
-      </el-dialog>
     </div>
   </auth-background>
 </template>
@@ -155,7 +149,12 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { sendVerificationCode, register } from '@/api';
+import {
+  sendVerificationCode,
+  register,
+  checkCompanyRegistration,
+  checkEmailRegistration,
+} from '@/api';
 import type { RegisterFormData } from '@/types/user';
 
 const router = useRouter();
@@ -167,8 +166,7 @@ const form = ref<RegisterFormData>({
   password: '',
   confirmPassword: '',
   captcha: '',
-  agree: false,
-  countryCode: '+86',
+  agree: false
 });
 
 const captchaSent = ref(false);
@@ -176,8 +174,68 @@ const captchaSending = ref(false);
 const countdown = ref(60);
 let timer: number | undefined;
 
-const companyExists = ref(false);
-const adminEmail = ref('111@163.com');
+const passwordRulesTips = [
+  '8-20个字符，不可包含用户名',
+  '只能包含大小写字母、数字以及标点符号（空格除外）',
+  '字母、数字、标点符号，至少包含2种',
+];
+
+const validateCompanyRegistration = async (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
+  const companyName = value.trim();
+  if (!companyName) {
+    callback();
+    return;
+  }
+  try {
+    const resp = await checkCompanyRegistration(companyName);
+    if (resp?.registered) {
+      const adminEmail = resp.admin_email || '管理员邮箱';
+      callback(
+        new Error(
+          `“${companyName}”已注册本平台，请联系管理员${adminEmail}进行授权`
+        )
+      );
+      return;
+    }
+    callback();
+  } catch {
+    // 校验接口失败时不阻塞注册，避免网络抖动影响提交流程。
+    callback();
+  }
+};
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateEmailRegistration = async (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
+  const email = value.trim();
+  if (!email) {
+    callback(new Error('请输入注册邮箱'));
+    return;
+  }
+  if (!emailPattern.test(email)) {
+    callback(new Error('请确认邮箱格式是否正确'));
+    return;
+  }
+  try {
+    const resp = await checkEmailRegistration(email);
+    if (resp?.registered) {
+      callback(new Error('该邮箱已被使用，请确认后重新输入'));
+      return;
+    }
+    callback();
+  } catch {
+    // 校验接口失败时不阻塞注册，避免偶发网络问题影响流程。
+    callback();
+  }
+};
 
 // 验证密码
 const validatePassword = (
@@ -242,10 +300,12 @@ const validateConfirmPassword = (
 
 // 表单验证规则
 const rules = {
-  company: [{ required: true, message: '请输入公司全称', trigger: 'blur' }],
+  company: [
+    { required: true, message: '请输入公司全称', trigger: 'blur' },
+    { validator: validateCompanyRegistration, trigger: 'blur' },
+  ],
   email: [
-    { required: true, message: '请输入注册邮箱', trigger: 'blur' },
-    { type: 'email', message: '请确认邮箱格式是否正确', trigger: 'blur' },
+    { validator: validateEmailRegistration, trigger: 'blur' },
   ],
   phone: [
     { required: true, message: '请输入手机号', trigger: 'blur' },
@@ -263,7 +323,18 @@ const rules = {
     { required: true, message: '请再次输入密码', trigger: 'blur' },
     { validator: validateConfirmPassword, trigger: 'blur' },
   ],
-  captcha: [{ required: true, message: '请输入邮箱验证码', trigger: 'blur' }],
+  captcha: [
+    { required: true, message: '请输入邮箱验证码', trigger: 'blur' },
+    {
+      pattern: /^[A-Za-z0-9]{6}$/,
+      message: '验证码为6位字母或数字',
+      trigger: 'blur',
+    },
+  ],
+};
+
+const onPhoneInput = (value: string) => {
+  form.value.phone = value.replace(/\D/g, '').slice(0, 11);
 };
 
 // 计算是否可以注册
@@ -285,7 +356,7 @@ const sendCaptcha = async () => {
   try {
     // 只验证邮箱字段
     await formRef.value.validateField('email');
-  } catch (error) {
+  } catch (_error) {
     ElMessage.warning('请先输入正确的注册邮箱');
     return;
   }
@@ -293,7 +364,7 @@ const sendCaptcha = async () => {
   captchaSending.value = true;
 
   // 调用发送验证码的API
-  sendVerificationCode(form.value.email)
+  sendVerificationCode(form.value.email, 'register')
     .then(() => {
       captchaSent.value = true;
       countdown.value = 60;
@@ -304,7 +375,10 @@ const sendCaptcha = async () => {
           clearInterval(timer);
         }
       }, 1000);
-      ElMessage.success('验证码已发送至邮箱');
+      ElMessage.success('验证码已发送');
+    })
+    .catch(() => {
+      /* 错误提示由 http 拦截器统一处理 */
     })
     .finally(() => {
       captchaSending.value = false;
@@ -317,10 +391,10 @@ const onRegister = async () => {
     if (valid) {
       await register({
         user_info: {
-          phone_number: parseInt(form.value.phone),
+          company_name: form.value.company,
           email: form.value.email,
+          phone_number: parseInt(form.value.phone),
           password: form.value.password,
-          company: form.value.company,
           email_code: form.value.captcha,
         },
       }).then(() => {
@@ -405,7 +479,7 @@ const toPrivacy = (tag: string = 'userAgreement') => {
     transform: translateX(-50%);
     width: 60px;
     height: 3px;
-    background: linear-gradient(90deg, $primary-color, $secondary-color);
+    background: $primary-color;
     border-radius: 2px;
   }
 }
@@ -415,7 +489,7 @@ const toPrivacy = (tag: string = 'userAgreement') => {
   color: $text-light;
 
   .link {
-    color: $primary-color;
+    color: $primary-text-color;
     text-decoration: none;
     font-weight: 500;
     position: relative;
@@ -492,6 +566,14 @@ const toPrivacy = (tag: string = 'userAgreement') => {
   }
 }
 
+.password-tooltip-content {
+  p {
+    margin: 0;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+}
+
 .register-button {
   width: 100%;
   height: 52px;
@@ -546,6 +628,10 @@ const toPrivacy = (tag: string = 'userAgreement') => {
     box-shadow: none;
   }
 }
+.captcha-btn{
+  width: 102px;
+  text-align: center;
+}
 
 .agreement {
   margin-bottom: $spacing-medium;
@@ -588,7 +674,7 @@ const toPrivacy = (tag: string = 'userAgreement') => {
   }
 
   .link {
-    color: $primary-color;
+    color: $primary-text-color;
     text-decoration: none;
     font-weight: 500;
     transition: color 0.2s;
@@ -597,44 +683,6 @@ const toPrivacy = (tag: string = 'userAgreement') => {
       color: $primary-dark;
       text-decoration: underline;
     }
-  }
-}
-
-.company-dialog {
-  :deep(.el-dialog) {
-    border-radius: $border-radius-medium;
-    overflow: hidden;
-  }
-
-  :deep(.el-dialog__header) {
-    @include gradient-primary;
-    color: white;
-    padding: 20px $spacing-large;
-  }
-
-  :deep(.el-dialog__title) {
-    color: white;
-    font-weight: 600;
-  }
-}
-
-.dialog-content {
-  padding: $spacing-large;
-  font-size: 16px;
-  line-height: 1.6;
-  color: $text-lighter;
-}
-
-.dialog-btn {
-  @include gradient-primary;
-  border: none;
-  border-radius: $border-radius-xs;
-  padding: 12px $spacing-large;
-  font-weight: 500;
-  transition: all 0.3s ease;
-
-  &:hover {
-    transform: translateY(-1px);
   }
 }
 
