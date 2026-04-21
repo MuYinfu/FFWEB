@@ -438,6 +438,7 @@ const createApp = (options) => {
           });
       },
       jump(type) {
+        const baseUrl = window.location.origin;
         switch (type) {
           case '1':
             window.open('https://beian.miit.gov.cn', '_blank');
@@ -450,22 +451,23 @@ const createApp = (options) => {
             break;
           case '3':
             window.open(
-              'https://www.adloop.cn/website/image/yyzz.jpg',
+              `${baseUrl}/website/image/yyzz.jpg`,
               '_blank'
             );
             break;
           case '4':
-            window.open('./home.html');
+            // 同窗口跳转，保留浏览器 history（返回可回到上一页）
+            window.location.assign('./home.html');
             break;
           case '5':
-            window.open('https://www.adloop.cn/ff-web/register');
+            window.location.assign(`${baseUrl}/ff-web/register`);
             break;
           case '6':
-            window.open('https://www.adloop.cn/ff-web/login');
+            window.location.assign(`${baseUrl}/ff-web/login`);
             break;
           case '7':
             if (!window.location.href.includes('home.html')) {
-              window.open('https://www.adloop.cn', '_self');
+              window.location.assign(baseUrl);
             }
             break;
           default:

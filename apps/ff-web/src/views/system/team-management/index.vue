@@ -55,7 +55,7 @@
     <el-drawer
       v-model="memberDrawerVisible"
       :title="drawerTitle"
-      size="560px"
+      size="780px"
       :close-on-click-modal="true"
       :destroy-on-close="false"
     >
@@ -161,6 +161,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { getRoleList } from '@/api/role-permission';
 import { checkEmailRegistration } from '@/api';
 import { getAppList } from '@/api/app';
+import { authManager } from '@/utils/auth';
 import {
   createTeamMember,
   deleteTeamMember,
@@ -209,11 +210,24 @@ const memberForm = reactive({
 
 const drawerTitle = computed(() => (isEditMode.value ? '编辑成员' : '新增成员'));
 
-const roleDisplayOptions = computed(() => {
+const baseRoleDisplayOptions = computed(() => {
   const filtered = roleOptions.value.filter(
     (r) => r.role_name.includes('管理员') || r.role_name.includes('应用负责人')
   );
   return filtered.length ? filtered : roleOptions.value;
+});
+
+const currentOperatorRoleId = computed(() => {
+  const userInfo = authManager.getUserInfo();
+  const roleId = userInfo?.role_id;
+  return typeof roleId === 'number' ? roleId : Number(roleId) || 0;
+});
+
+const roleDisplayOptions = computed(() =>{
+  if (currentOperatorRoleId.value) {
+    return baseRoleDisplayOptions.value.filter((role) => role.role_id > currentOperatorRoleId.value);
+  }
+  return [];
 });
 
 const isAppOwnerRole = computed(() => {

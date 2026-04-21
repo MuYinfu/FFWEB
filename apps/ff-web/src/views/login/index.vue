@@ -229,6 +229,7 @@ const onLogin = async () => {
         id: res?.user_info?.id || '',
         username: res?.user_info?.username || res?.user_info?.email?.split('@')[0] || '',
         account_name: res?.user_info?.account_name || '',
+        role_id: Number(res?.user_info?.role_id) || 0,
         email: res?.user_info?.email || '',
         phone_number: res?.user_info?.phone_number || 0,
         role: res?.user_info?.role || 'external',

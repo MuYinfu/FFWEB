@@ -6,6 +6,7 @@ export interface UserInfo {
   username: string;
   /** 门户账号名称（个人中心）；与 username 同步维护 */
   account_name?: string;
+  role_id?: number;
   email: string;
   phone_number: number;
   password?: string;
