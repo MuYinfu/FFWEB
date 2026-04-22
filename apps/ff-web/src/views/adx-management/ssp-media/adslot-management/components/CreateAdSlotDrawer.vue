@@ -84,7 +84,7 @@
                 <el-input
                   v-model="formData.deduction_ratio"
                   placeholder="请输入扣费比例"
-                  :maxlength="3"
+                  :maxlength="4"
                   clearable
                   @input="handleDeductionInput"
                 >
@@ -117,7 +117,7 @@
                       v-model="range.ratio"
                       placeholder="扣费比例"
                       class="ratio-input"
-                      maxlength="3"
+                      maxlength="4"
                       @input="(v: string) => handleTieredRatioInput(v, index)"
                     >
                       <template #append>%</template>
@@ -442,7 +442,7 @@ const convertFlatToMaterialConfig = (data: any, adSlotType?: string): SspMateria
   return config;
 };
 
-// 自定义验证器：扣费比例（0-20的正整数，仅统一扣费时校验）
+// 自定义验证器：扣费比例（-20到100的整数，仅统一扣费时校验）
 const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
   if (formData.deduction_type !== 'unified') {
     callback();
@@ -453,21 +453,35 @@ const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
     return;
   }
   const numValue = Number(value);
-  if (isNaN(numValue) || numValue < 0 || numValue > 20 || !Number.isInteger(numValue)) {
-    callback(new Error('请输入0-20之间的整数'));
+  if (isNaN(numValue) || numValue < -20 || numValue > 100 || !Number.isInteger(numValue)) {
+    callback(new Error('请输入-20到100之间的整数'));
   } else {
     callback();
   }
 };
 
-// 处理扣费比例输入（只允许0-20的整数）
+// 处理扣费比例输入（只允许-20到100的整数）
 const handleDeductionInput = (value: string) => {
-  const numericValue = value.replace(/[^\d]/g, '');
-  if (numericValue !== value) {
-    formData.deduction_ratio = numericValue || undefined;
+  const cleanedValue = value.replace(/[^\d-]/g, '');
+  const normalizedValue = `${cleanedValue.startsWith('-') ? '-' : ''}${cleanedValue.replace(/-/g, '')}`;
+
+  if (!normalizedValue) {
+    formData.deduction_ratio = undefined;
+    return;
   }
-  if (numericValue && Number(numericValue) > 20) {
-    formData.deduction_ratio = '20';
+
+  if (normalizedValue === '-') {
+    formData.deduction_ratio = normalizedValue;
+    return;
+  }
+
+  const numericValue = Number(normalizedValue);
+  if (Number.isNaN(numericValue)) return;
+
+  const boundedValue = Math.min(100, Math.max(-20, numericValue));
+  const nextValue = String(boundedValue);
+  if (nextValue !== value) {
+    formData.deduction_ratio = nextValue;
   }
 };
 
@@ -511,10 +525,25 @@ const formatTieredBid = (index: number, field: 'min' | 'max') => {
   else r.max_bid = formatted;
 };
 
-// 阶梯扣费比例输入：仅允许正整数
+// 阶梯扣费比例输入：仅允许 -20 到 100 的整数
 const handleTieredRatioInput = (value: string, index: number) => {
-  const v = value.replace(/[^\d]/g, '');
-  formData.tiered_deduction_ranges[index].ratio = v;
+  const cleanedValue = value.replace(/[^\d-]/g, '');
+  const normalizedValue = `${cleanedValue.startsWith('-') ? '-' : ''}${cleanedValue.replace(/-/g, '')}`;
+  if (!normalizedValue) {
+    formData.tiered_deduction_ranges[index].ratio = '';
+    return;
+  }
+
+  if (normalizedValue === '-') {
+    formData.tiered_deduction_ranges[index].ratio = normalizedValue;
+    return;
+  }
+
+  const numericValue = Number(normalizedValue);
+  if (Number.isNaN(numericValue)) return;
+
+  const boundedValue = Math.min(100, Math.max(-20, numericValue));
+  formData.tiered_deduction_ranges[index].ratio = String(boundedValue);
 };
 
 // 阶梯扣费每行校验错误（index -> 错误文案）
@@ -548,9 +577,9 @@ const tieredDeductionErrors = computed(() => {
         errs[i] = '请填写扣费比例';
         continue;
       }
-      const ratioNum = parseInt(ratio, 10);
-      if (Number.isNaN(ratioNum) || ratioNum < 1 || !Number.isInteger(Number(ratio))) {
-        errs[i] = '扣费比例须为正整数，单位为 %';
+      const ratioNum = Number(ratio);
+      if (Number.isNaN(ratioNum) || !Number.isInteger(ratioNum) || ratioNum < -20 || ratioNum > 100) {
+        errs[i] = '扣费比例须为-20到100之间的整数，单位为 %';
         continue;
       }
     }
