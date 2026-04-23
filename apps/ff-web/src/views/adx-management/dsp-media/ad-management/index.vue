@@ -176,6 +176,7 @@
             </template>
           </template>
         </el-table-column>
+        <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
             <el-switch
@@ -186,7 +187,6 @@
             />
           </template>
         </el-table-column>
-        <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
         <el-table-column label="操作" width="200" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="handleManage(row)">

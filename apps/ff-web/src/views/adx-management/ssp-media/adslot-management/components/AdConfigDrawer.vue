@@ -211,6 +211,7 @@ import {
 import { 
   type DspAdslotListItem,
 } from '@/api/dsp-adslot';
+import { authManager } from '@/utils/auth';
 
 // Props
 interface Props {
@@ -648,10 +649,16 @@ const handleSubmit = async () => {
     submitting.value = true;
 
     try {
+      const userInfo = authManager.getUserInfo();
+      const operatorAccount = userInfo?.username || userInfo?.email || '';
+      const operatorEmail = userInfo?.email || '';
+
       const submitData: any = {
         request_dsp_type: formData.request_dsp_type,
         request_start_time: formData.request_start_time,
         request_end_time: formData.request_end_time !== undefined ? (formData.request_end_time || '') : undefined,
+        operator_account: operatorAccount,
+        operator_email: operatorEmail,
       };
 
       if (formData.request_dsp_type === 1) {

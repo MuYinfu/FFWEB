@@ -2,7 +2,7 @@
   <el-drawer
     v-model="visible"
     :title="drawerTitle"
-    :size="820"
+    :size="860"
     @close="handleClose"
   >
     <el-scrollbar height="calc(100vh - 120px)">
@@ -72,85 +72,93 @@
         />
 
         <!-- 扣费比例：统一扣费 / 阶梯扣费 二选一 -->
-        <el-form-item label="扣费比例" required>
+        <el-form-item label="扣费方式">
           <div class="deduction-ratio-wrap">
-            <el-radio-group v-model="formData.deduction_type" class="deduction-type-radio">
-              <el-radio value="unified">统一扣费</el-radio>
-              <el-radio value="tiered">阶梯扣费</el-radio>
-            </el-radio-group>
-            <!-- 统一扣费：单输入框 -->
-            <template v-if="formData.deduction_type === 'unified'">
-              <el-form-item prop="deduction_ratio" class="unified-ratio-item">
-                <el-input
-                  v-model="formData.deduction_ratio"
-                  placeholder="请输入扣费比例"
-                  :maxlength="4"
-                  clearable
-                  @input="handleDeductionInput"
-                >
-                  <template #append>%</template>
-                </el-input>
-              </el-form-item>
-            </template>
-            <!-- 阶梯扣费：出价范围 + 扣费比例，可增删行 -->
-            <template v-else>
-              <div v-for="(range, index) in formData.tiered_deduction_ranges" :key="index" class="tiered-range-row">
-                <div class="tiered-range-line">
-                  <div class="tiered-range-fields">
-                    <span class="tiered-label">出价范围</span>
-                    <el-input
-                      v-model="range.min_bid"
-                      placeholder="最低出价"
-                      class="bid-input"
-                      @input="(v: string) => handleTieredBidInput(v, index, 'min')"
-                      @blur="formatTieredBid(index, 'min')"
-                    />
-                    <span class="tiered-sep">至</span>
-                    <el-input
-                      v-model="range.max_bid"
-                      placeholder="最高出价"
-                      class="bid-input"
-                      @input="(v: string) => handleTieredBidInput(v, index, 'max')"
-                      @blur="formatTieredBid(index, 'max')"
-                    />
-                    <el-input
-                      v-model="range.ratio"
-                      placeholder="扣费比例"
-                      class="ratio-input"
-                      maxlength="4"
-                      @input="(v: string) => handleTieredRatioInput(v, index)"
-                    >
-                      <template #append>%</template>
-                    </el-input>
-                  </div>
-                  <div class="tiered-actions">
-                    <el-button
-                      v-if="formData.tiered_deduction_ranges.length > 1"
-                      type="danger"
-                      circle
-                      @click="removeTieredRange(index)"
-                    >
-                      <el-icon><Minus /></el-icon>
-                    </el-button>
-                    <el-button
-                      type="primary"
-                      circle
-                      @click="addTieredRange"
-                    >
-                      <el-icon><Plus /></el-icon>
-                    </el-button>
-                  </div>
-                </div>
-                <div
-                 class="tiered-error"
-                >{{ tieredDeductionErrors[index] }}</div>
-              </div>
-            </template>
+            <el-checkbox-group
+              :model-value="deductionTypeSelection"
+              class="deduction-type-radio"
+              @change="handleDeductionTypeSelectionChange"
+            >
+              <el-checkbox label="unified">统一扣费</el-checkbox>
+              <el-checkbox label="tiered">阶梯扣费</el-checkbox>
+            </el-checkbox-group>
           </div>
         </el-form-item>
+        <template v-if="formData.deduction_type === 'unified'">
+          <el-form-item label="扣费比例" prop="deduction_ratio">
+            <el-input
+              v-model="formData.deduction_ratio"
+              placeholder="请输入扣费比例"
+              :maxlength="4"
+              clearable
+              @input="handleDeductionInput"
+            >
+              <template #append>%</template>
+            </el-input>
+          </el-form-item>
+        </template>
+        <!-- 阶梯扣费：出价范围 + 扣费比例，可增删行 -->
+        <template v-if="formData.deduction_type === 'tiered'">
+          <el-form-item label="出价范围" style="margin-bottom: 18px;">
+            <div v-for="(range, index) in formData.tiered_deduction_ranges" :key="index" class="tiered-range-row">
+              <div class="tiered-range-line">
+                <div class="tiered-range-fields">
+                  <el-input
+                    v-model="range.min_bid"
+                    placeholder="最低出价"
+                    class="bid-input"
+                    @input="(v: string) => handleTieredBidInput(v, index, 'min')"
+                    @blur="formatTieredBid(index, 'min')"
+                  >
+                    <template #append>元</template>
+                  </el-input>
+                  <span class="tiered-sep">至</span>
+                  <el-input
+                    v-model="range.max_bid"
+                    placeholder="最高出价"
+                    class="bid-input"
+                    @input="(v: string) => handleTieredBidInput(v, index, 'max')"
+                    @blur="formatTieredBid(index, 'max')"
+                  >
+                    <template #append>元</template>
+                  </el-input>
+                  <el-input
+                    v-model="range.ratio"
+                    placeholder="扣费比例"
+                    class="ratio-input"
+                    maxlength="4"
+                    @input="(v: string) => handleTieredRatioInput(v, index)"
+                  >
+                    <template #append>%</template>
+                  </el-input>
+                </div>
+                <div class="tiered-actions">
+                  <el-button
+                    v-if="formData.tiered_deduction_ranges.length > 1"
+                    type="danger"
+                    circle
+                    @click="removeTieredRange(index)"
+                  >
+                    <el-icon><Minus /></el-icon>
+                  </el-button>
+                  <el-button
+                    type="primary"
+                    circle
+                    @click="addTieredRange"
+                  >
+                    <el-icon><Plus /></el-icon>
+                  </el-button>
+                </div>
+              </div>
+              <div
+                class="tiered-error"
+              >{{ tieredDeductionErrors[index] }}</div>
+            </div>
+          </el-form-item>
+        </template>
 
         <!-- 扣费时间 -->
-        <el-form-item label="扣费时间" prop="deduction_time" :required="isManageMode">
+        <el-form-item v-if="formData.deduction_type === 'unified' || formData.deduction_type === 'tiered'" label="扣费时间" prop="deduction_time">
           <el-date-picker
             v-model="formData.deduction_time"
             type="datetime"
@@ -216,6 +224,7 @@ import SspMaterialConfigForm from './SspMaterialConfigForm.vue';
 import { useSspAdSlotConfig } from './composables/useAdSlotConfig';
 import { IMAGE_MATERIAL_TYPE_VALUES, VIDEO_MATERIAL_TYPE_VALUES } from '@/constants/materialTypes';
 import { Plus, Minus } from '@element-plus/icons-vue';
+import { authManager } from '@/utils/auth';
 
 // Props
 interface Props {
@@ -260,16 +269,23 @@ export interface TieredDeductionRange {
   ratio: string;
 }
 
+interface DeductionFieldSnapshot {
+  deduction_type: 'unified' | 'tiered' | 'delete' | undefined;
+  deduction_time: string | undefined;
+  deduction_ratio: number | null;
+  deduction_tiered_ranges: Array<{ min_bid: number; max_bid: number; ratio: number }>;
+}
+
 // 表单数据
 const formData = reactive<{
   ad_slot_type: string;
   ssp_id: number | undefined;
   os: string;
   material_config: SspMaterialConfig | null;
-  deduction_type: 'unified' | 'tiered';
+  deduction_type: 'unified' | 'tiered' | 'delete' | undefined;
   deduction_ratio: string | number | undefined;
   tiered_deduction_ranges: TieredDeductionRange[];
-  deduction_time: string;
+  deduction_time: string | undefined;
   interaction_types: number[];
   ad_slot_name: string;
 }>({
@@ -277,12 +293,48 @@ const formData = reactive<{
   ssp_id: undefined,
   os: '',
   material_config: null,
-  deduction_type: 'unified',
+  deduction_type: 'delete',
   deduction_ratio: undefined,
   tiered_deduction_ranges: [{ min_bid: '', max_bid: '', ratio: '' }],
-  deduction_time: '',
+  deduction_time: undefined,
   interaction_types: [],
   ad_slot_name: '',
+});
+
+const normalizeTieredRanges = (ranges: TieredDeductionRange[]) => {
+  return ranges
+    .filter((r) => r.min_bid !== '' && r.max_bid !== '' && r.ratio !== '')
+    .map((r) => ({
+      min_bid: parseFloat(Number(r.min_bid).toFixed(2)),
+      max_bid: parseFloat(Number(r.max_bid).toFixed(2)),
+      ratio: parseInt(r.ratio, 10),
+    }))
+    .sort((a, b) => (a.min_bid - b.min_bid) || (a.max_bid - b.max_bid) || (a.ratio - b.ratio));
+};
+
+const getCurrentDeductionSnapshot = (): DeductionFieldSnapshot => {
+  return {
+    deduction_type: formData.deduction_type ?? undefined,
+    deduction_time: formData.deduction_time || '',
+    deduction_ratio: formData.deduction_type === 'unified' && formData.deduction_ratio !== '' && formData.deduction_ratio != null
+      ? Number(formData.deduction_ratio)
+      : null,
+    deduction_tiered_ranges: formData.deduction_type === 'tiered' ? normalizeTieredRanges(formData.tiered_deduction_ranges) : [],
+  };
+};
+
+const isDeductionSnapshotEqual = (a: DeductionFieldSnapshot, b: DeductionFieldSnapshot) => {
+  if (a.deduction_type !== b.deduction_type) return false;
+  if (a.deduction_time !== b.deduction_time) return false;
+  if (a.deduction_ratio !== b.deduction_ratio) return false;
+  return JSON.stringify(a.deduction_tiered_ranges) === JSON.stringify(b.deduction_tiered_ranges);
+};
+
+const originalManageDeductionSnapshot = ref<DeductionFieldSnapshot | null>(null);
+const originalManageDetail = ref<any>(null);
+const isManageDeductionChanged = computed(() => {
+  if (!isManageMode.value || !originalManageDeductionSnapshot.value) return true;
+  return !isDeductionSnapshotEqual(getCurrentDeductionSnapshot(), originalManageDeductionSnapshot.value);
 });
 
 const DEFAULT_INTERACTION_TYPES_BY_OS: Record<string, number[]> = {
@@ -458,6 +510,18 @@ const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
   } else {
     callback();
   }
+};
+
+const deductionTypeSelection = computed<Array<'unified' | 'tiered'>>(() => {
+  if (formData.deduction_type === 'unified' || formData.deduction_type === 'tiered') {
+    return [formData.deduction_type];
+  }
+  return [];
+});
+
+const handleDeductionTypeSelectionChange = (values: Array<'unified' | 'tiered'>) => {
+  const nextType = values.at(-1);
+  formData.deduction_type = nextType ?? 'delete';
 };
 
 // 处理扣费比例输入（只允许-20到100的整数）
@@ -709,7 +773,15 @@ const handleAdSlotNameBlur = async () => {
 
 // 扣费时间校验（仅管理模式校验，且不能早于当前时间）
 const validateDeductionTime = (_rule: any, value: string, callback: any) => {
-  if (!isManageMode.value) {
+  console.log('validateDeductionTime', value, formData.deduction_type);
+  console.log('isManageMode', isManageMode.value);
+  console.log('isManageDeductionChanged', isManageDeductionChanged.value);
+  if (formData.deduction_type !== 'unified' && formData.deduction_type !== 'tiered') {
+    callback();
+    return;
+  }
+
+  if (isManageMode.value && !isManageDeductionChanged.value) {
     callback();
     return;
   }
@@ -726,7 +798,7 @@ const validateDeductionTime = (_rule: any, value: string, callback: any) => {
   }
 
   if (selectedTime.getTime() < Date.now()) {
-    callback(new Error('扣费时间不能小于当前时间'));
+    callback(new Error('扣费时间不能早于当前时间'));
     return;
   }
 
@@ -925,10 +997,10 @@ const rules: FormRules = {
     },
   ],
   deduction_ratio: [
-    { required: true, validator: validateDeductionRatio, trigger: 'blur' },
+    { validator: validateDeductionRatio, trigger: 'blur' },
   ],
   deduction_time: [
-    { validator: validateDeductionTime, trigger: 'change' },
+    { validator: validateDeductionTime, trigger: ['change', 'blur'] },
   ],
   interaction_types: [
     { required: true, message: '请至少选择一个交互类型', trigger: 'change' },
@@ -1030,33 +1102,41 @@ const loadManageData = async () => {
   
   try {
     const detail = await getAdSlotById(props.adSlotData.id);
+    originalManageDetail.value = detail;
     
     // 先设置基础字段（但不设置 material_config）
     formData.ad_slot_type = detail.ad_slot_type;
     formData.ssp_id = detail.ssp_id;
     formData.os = detail.os;
     formData.ad_slot_name = detail.ad_slot_name;
-    
-    // 填充扣费相关字段（若后端返回阶梯扣费则回显，否则按统一扣费回显）
-    const tieredRanges = (detail as any).deduction_tiered_ranges;
-    if (tieredRanges && Array.isArray(tieredRanges) && tieredRanges.length > 0) {
+
+    const deductionType = (detail as any).deduction_type ?? null;
+    const deductionRatio = (detail as any).deduction_ratio;
+    const deductionTime = (detail as any).deduction_time || '';
+    const tieredRanges = (detail as any).tiered_deduction || [];
+
+    if (deductionType === 'tiered') {
       formData.deduction_type = 'tiered';
-      formData.tiered_deduction_ranges = tieredRanges.map((r: { min_bid?: number; max_bid?: number; ratio?: number }) => ({
-        min_bid: r.min_bid != null ? Number(r.min_bid).toFixed(2) : '',
-        max_bid: r.max_bid != null ? Number(r.max_bid).toFixed(2) : '',
-        ratio: r.ratio != null ? String(r.ratio) : '',
-      }));
+      formData.tiered_deduction_ranges = Array.isArray(tieredRanges) && tieredRanges.length > 0
+        ? tieredRanges.map((r: { min_bid?: number; max_bid?: number; ratio?: number }) => ({
+          min_bid: r.min_bid != null ? Number(r.min_bid).toFixed(2) : '',
+          max_bid: r.max_bid != null ? Number(r.max_bid).toFixed(2) : '',
+          ratio: r.ratio != null ? String(r.ratio) : '',
+        }))
+        : [{ min_bid: '', max_bid: '', ratio: '' }];
       formData.deduction_ratio = undefined;
-    } else {
+    } else if (deductionType === 'unified') {
       formData.deduction_type = 'unified';
-      formData.deduction_ratio = detail.deduction_ratio;
+      formData.deduction_ratio = deductionRatio ?? undefined;
+      formData.tiered_deduction_ranges = [{ min_bid: '', max_bid: '', ratio: '' }];
+    } else {
+      formData.deduction_type = 'delete';
+      formData.deduction_ratio = undefined;
       formData.tiered_deduction_ranges = [{ min_bid: '', max_bid: '', ratio: '' }];
     }
-    formData.deduction_time = detail.deduction_time || '';
+    formData.deduction_time = deductionTime;
     formData.interaction_types = detail.interaction_types || [];
     
-    // 等待 SspMaterialConfigForm 组件创建完成后再设置 material_config
-    // 这样可以确保组件已经初始化，能够正确接收和处理 material_config 数据
     await nextTick();
     
     // 传入 ad_slot_type 以便正确处理自定义尺寸的回显
@@ -1065,6 +1145,7 @@ const loadManageData = async () => {
     // 再次等待，确保 material_config 已经更新到组件内部
     await nextTick();
     
+    originalManageDeductionSnapshot.value = getCurrentDeductionSnapshot();
     formRef.value?.clearValidate();
   } catch (error: any) {
     console.error('加载广告位详情失败:', error);
@@ -1079,14 +1160,16 @@ const clearForm = () => {
     ssp_id: undefined,
     os: '',
     material_config: null,
-    deduction_type: 'unified',
+    deduction_type: 'delete',
     deduction_ratio: undefined,
     tiered_deduction_ranges: [{ min_bid: '', max_bid: '', ratio: '' }],
-    deduction_time: '',
+    deduction_time: undefined,
     interaction_types: [],
     ad_slot_name: '',
   });
   formRef.value?.resetFields();
+  originalManageDeductionSnapshot.value = null;
+  originalManageDetail.value = null;
 };
 
 // 关闭抽屉
@@ -1118,8 +1201,10 @@ const handleSubmit = async () => {
       return;
     }
 
-    // 阶梯扣费时校验出价范围与比例
-    if (formData.deduction_type === 'tiered') {
+    const shouldValidateDeduction = !isManageMode.value || isManageDeductionChanged.value;
+
+    // 阶梯扣费时校验出价范围与比例（管理模式仅在四字段有变更时校验）
+    if (shouldValidateDeduction && formData.deduction_type === 'tiered') {
       const hasAnyFilled = formData.tiered_deduction_ranges.some(
         (r) => r.min_bid !== '' || r.max_bid !== '' || r.ratio !== ''
       );
@@ -1151,6 +1236,9 @@ const handleSubmit = async () => {
     }
 
     submitting.value = true;
+    const userInfo = authManager.getUserInfo();
+    const operatorAccount = userInfo?.username || userInfo?.email || '';
+    const operatorEmail = userInfo?.email || '';
 
     try {
       // 全量提交 material_config 的所有字段
@@ -1164,31 +1252,68 @@ const handleSubmit = async () => {
           return;
         }
 
-        // 管理模式：更新所有素材配置字段
         const updatePayload: Record<string, any> = {
-          ad_slot_name: formData.ad_slot_name,
+          operator_account: operatorAccount,
+          operator_email: operatorEmail,
+        };
+
+        const detail = originalManageDetail.value || (props.adSlotData as any);
+        const flatConfigUnchanged = JSON.stringify({
           material_types: flatConfig.material_types,
           image_types: flatConfig.image_types,
           video_types: flatConfig.video_types,
           material_sizes: flatConfig.material_sizes,
           video_duration_min: flatConfig.video_duration_min ?? undefined,
           video_duration_max: flatConfig.video_duration_max ?? undefined,
-          deduction_type: formData.deduction_type,
-          deduction_time: formData.deduction_time || undefined,
-          interaction_types: formData.interaction_types,
-        };
-        if (formData.deduction_type === 'unified') {
-          updatePayload.deduction_ratio = formData.deduction_ratio != null && formData.deduction_ratio !== '' ? Number(formData.deduction_ratio) : undefined;
-        } else {
-          updatePayload.deduction_ratio = undefined;
-          updatePayload.deduction_tiered_ranges = formData.tiered_deduction_ranges
-            .filter((r) => r.min_bid !== '' && r.max_bid !== '' && r.ratio !== '')
-            .map((r) => ({
-              min_bid: parseFloat(Number(r.min_bid).toFixed(2)),
-              max_bid: parseFloat(Number(r.max_bid).toFixed(2)),
-              ratio: parseInt(r.ratio, 10),
-            }));
+        }) === JSON.stringify({
+          material_types: detail.material_types || [],
+          image_types: detail.image_types || [],
+          video_types: detail.video_types || [],
+          material_sizes: detail.material_sizes || [],
+          video_duration_min: detail.video_duration_min ?? undefined,
+          video_duration_max: detail.video_duration_max ?? undefined,
+        });
+
+        if (formData.ad_slot_name !== (detail.ad_slot_name || '')) {
+          updatePayload.ad_slot_name = formData.ad_slot_name;
         }
+        if (!flatConfigUnchanged) {
+          updatePayload.material_types = flatConfig.material_types;
+          updatePayload.image_types = flatConfig.image_types;
+          updatePayload.video_types = flatConfig.video_types;
+          updatePayload.material_sizes = flatConfig.material_sizes;
+          updatePayload.video_duration_min = flatConfig.video_duration_min ?? undefined;
+          updatePayload.video_duration_max = flatConfig.video_duration_max ?? undefined;
+        }
+        if (JSON.stringify(formData.interaction_types) !== JSON.stringify(detail.interaction_types || [])) {
+          updatePayload.interaction_types = formData.interaction_types;
+        }
+
+        if (isManageDeductionChanged.value) {
+          // 任一扣费字段有变化时，四个字段全量提交，避免后端局部更新造成脏数据。
+          updatePayload.deduction_type = formData.deduction_type ?? null;
+          updatePayload.deduction_time = formData.deduction_time || null;
+          if (formData.deduction_type === 'unified') {
+            updatePayload.deduction_ratio = formData.deduction_ratio != null && formData.deduction_ratio !== ''
+              ? Number(formData.deduction_ratio)
+              : null;
+            updatePayload.deduction_tiered_ranges = null;
+          } else if (formData.deduction_type === 'tiered') {
+            updatePayload.deduction_ratio = null;
+            updatePayload.deduction_tiered_ranges = normalizeTieredRanges(formData.tiered_deduction_ranges);
+          } else {
+            updatePayload.deduction_ratio = null;
+            updatePayload.deduction_tiered_ranges = null;
+            updatePayload.deduction_time = null;
+          }
+        }
+
+        if (Object.keys(updatePayload).length <= 2) {
+          ElMessage.warning('未检测到修改内容');
+          submitting.value = false;
+          return;
+        }
+
         await updateAdSlot(props.adSlotData.id, updatePayload);
 
         ElMessage.success('更新广告位成功');
@@ -1207,11 +1332,13 @@ const handleSubmit = async () => {
           material_sizes: flatConfig.material_sizes,
           video_duration_min: flatConfig.video_duration_min ?? undefined,
           video_duration_max: flatConfig.video_duration_max ?? undefined,
-          deduction_type: formData.deduction_type,
+          deduction_type: formData.deduction_type ?? undefined,
           deduction_ratio: formData.deduction_type === 'unified' ? Number(formData.deduction_ratio) : undefined,
-          deduction_time: formData.deduction_time,
+          deduction_time: formData.deduction_time ?? undefined,
           interaction_types: formData.interaction_types,
           status: 1, // 新建时默认为启用状态
+          operator_account: operatorAccount,
+          operator_email: operatorEmail,
         };
         if (formData.deduction_type === 'tiered') {
           submitData.deduction_tiered_ranges = formData.tiered_deduction_ranges
@@ -1275,14 +1402,23 @@ watch([visible, () => props.adSlotData], ([newVisible]) => {
 .deduction-ratio-wrap {
   width: 100%;
 }
-.deduction-type-radio {
+.deduction-type-clear-btn {
   margin-bottom: 12px;
+  padding-left: 0;
 }
 .unified-ratio-item {
   margin-bottom: 0;
 }
 .unified-ratio-item :deep(.el-form-item__label) {
-  display: none;
+  width: 80px!important;
+  text-align: left!important;
+  justify-content: flex-start;
+  &::before {
+    content: ''!important;
+    display: block;
+    width: 0px;
+    height: 0px;
+  }
 }
 .unified-ratio-item :deep(.el-form-item__content) {
   margin-left: 0 !important;
@@ -1290,11 +1426,15 @@ watch([visible, () => props.adSlotData], ([newVisible]) => {
 
 /* 阶梯扣费行：第一行出价范围+操作，第二行单独块级展示错误 */
 .tiered-range-row {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
   margin-bottom: 12px;
+}
+.tiered-range-row:last-child {
+  margin-bottom: 0;
 }
 .tiered-range-line {
   display: flex;
@@ -1319,7 +1459,7 @@ watch([visible, () => props.adSlotData], ([newVisible]) => {
   margin: 0 4px;
 }
 .bid-input {
-  width: 120px;
+  width: 170px;
 }
 .ratio-input {
   width: 140px;

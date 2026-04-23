@@ -64,6 +64,8 @@ export interface CreateSspRequest {
   deduction_ratio: number; // 扣费比例（0-100），必填
   /** 扣费时间，YYYY-MM-DD HH:mm:ss，必填 */
   deduction_time: string;
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 创建SSP响应
@@ -84,6 +86,8 @@ export interface UpdateSspRequest {
   billing_rule?: number;
   deduction_ratio?: number;
   timeout_threshold?: number;
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 更新SSP响应

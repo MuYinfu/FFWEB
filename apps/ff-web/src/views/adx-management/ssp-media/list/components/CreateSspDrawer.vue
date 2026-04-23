@@ -56,7 +56,7 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="扣费比例" prop="deduction_ratio">
+      <el-form-item label="扣费比例" prop="deduction_ratio" required>
         <el-input
           v-model="formData.deduction_ratio"
           placeholder="请输入扣费比例"
@@ -107,6 +107,7 @@ import {
   checkCompanyNameExists,
   type SspListItem,
 } from '@/api/ssp';
+import { authManager } from '@/utils/auth';
 
 // Props
 interface Props {
@@ -154,6 +155,37 @@ const formData = reactive<FormDataType>({
   deduction_time: '',
 });
 
+interface EditSnapshot {
+  ssp_name: string;
+  company_name: string;
+  timeout_threshold: number | null;
+  billing_rule: number;
+  deduction_ratio: number | null;
+  deduction_time: string;
+}
+
+const initialEditSnapshot = ref<EditSnapshot | null>(null);
+
+const normalizeTimeout = (value: string | number | undefined): number | null => {
+  if (value === '' || value === undefined || value === null) return null;
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+};
+
+const normalizeDeductionRatio = (value: string | number | undefined): number | null => {
+  if (value === '' || value === undefined || value === null || value === '-') return null;
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+};
+
+const isDeductionChangedInEdit = computed(() => {
+  if (!isEditMode.value || !initialEditSnapshot.value) return true;
+  return (
+    normalizeDeductionRatio(formData.deduction_ratio) !== initialEditSnapshot.value.deduction_ratio
+    || (formData.deduction_time || '') !== initialEditSnapshot.value.deduction_time
+  );
+});
+
 // 自定义验证器：正整数
 const validatePositiveInteger = (_rule: any, value: any, callback: any) => {
   if (value === '' || value === undefined || value === null) {
@@ -183,6 +215,10 @@ const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
 };
 
 const validateDeductionTime = (_rule: any, value: string, callback: any) => {
+  if (isEditMode.value && !isDeductionChangedInEdit.value) {
+    callback();
+    return;
+  }
   if (value === '' || value === undefined || value === null) {
     callback(new Error('请选择扣费时间'));
     return;
@@ -282,12 +318,9 @@ const handleSspNameBlur = async () => {
   
   try {
     const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
-    
-    // 检查缓存，避免重复请求
+
     if (lastSspNameCheck && lastSspNameCheck.name === formData.ssp_name && lastSspNameCheck.excludeId === excludeId) {
       if (lastSspNameCheck.result) {
-        // ElMessage.warning('该SSP名称已存在，请确认');
-        // 同时触发表单验证，显示错误信息
         formRef.value?.validateField('ssp_name');
       }
       return;
@@ -397,10 +430,9 @@ const rules: FormRules = {
     { required: true, message: '请选择计费规则', trigger: 'change' },
   ],
   deduction_ratio: [
-    { required: true, validator: validateDeductionRatio, trigger: 'blur' },
+    { validator: validateDeductionRatio, trigger: ['change', 'blur'] },
   ],
   deduction_time: [
-    { required: true, message: '请选择扣费时间', trigger: ['change', 'blur'] },
     { validator: validateDeductionTime, trigger: ['change', 'blur'] },
   ],
 };
@@ -421,10 +453,17 @@ const resetForm = () => {
       company_name: props.editData.company_name || '',
       timeout_threshold: props.editData.timeout_threshold,
       billing_rule: props.editData.billing_rule ?? 1,
-      // 展示优先级：deduction_* 优先，其次 current_deduction_*
-      deduction_ratio: props.editData.deduction_ratio ?? props.editData.current_deduction_ratio,
-      deduction_time: props.editData.deduction_time || props.editData.current_deduction_time || '',
+      deduction_ratio: props.editData.deduction_ratio ?? undefined,
+      deduction_time: props.editData.deduction_time || '',
     });
+    initialEditSnapshot.value = {
+      ssp_name: props.editData.ssp_name || '',
+      company_name: props.editData.company_name || '',
+      timeout_threshold: normalizeTimeout(props.editData.timeout_threshold),
+      billing_rule: props.editData.billing_rule ?? 1,
+      deduction_ratio: normalizeDeductionRatio(props.editData.deduction_ratio),
+      deduction_time: props.editData.deduction_time || '',
+    };
     // 使用 nextTick 确保数据更新后再清除验证状态
     nextTick(() => {
       formRef.value?.clearValidate();
@@ -445,6 +484,7 @@ const clearForm = () => {
     deduction_ratio: undefined,
     deduction_time: '',
   });
+  initialEditSnapshot.value = null;
   formRef.value?.resetFields();
   // 清空缓存
   lastSspNameCheck = null;
@@ -496,16 +536,13 @@ const handleClose = () => {
 // 提交表单
 const handleSubmit = async () => {
   if (!formRef.value) return;
-
-  // 先进行基础验证（异步验证器已改为 manual，不会在 validate() 时触发）
+  
   await formRef.value.validate(async (valid) => {
     if (!valid) {
       return;
     }
 
-    // 再进行重复性校验（使用验证器，验证器内部有缓存机制，避免重复请求）
     try {
-      // 校验SSP名称（验证器内部会使用缓存，避免重复请求）
       if (formRef.value) {
         try {
           await formRef.value.validateField('ssp_name');
@@ -515,48 +552,74 @@ const handleSubmit = async () => {
         }
       }
 
-      // 校验公司名称（验证器内部会使用缓存，避免重复请求）
       if (formRef.value) {
         try {
           await formRef.value.validateField('company_name');
         } catch (error) {
-          // 验证失败，错误信息已由验证器显示
           return;
         }
       }
 
-      // 扣费时间：提交前再按当前时刻校验一次（避免仅 change 后时间已过期仍可通过）
-      if (formRef.value) {
+      if (formRef.value && (!isEditMode.value || isDeductionChangedInEdit.value)) {
         try {
+          await formRef.value.validateField('deduction_ratio');
           await formRef.value.validateField('deduction_time');
         } catch {
           return;
         }
       }
 
-      // 所有验证通过，提交数据
       submitting.value = true;
+      const userInfo = authManager.getUserInfo();
+      const operatorAccount = userInfo?.username || userInfo?.email || '';
+      const operatorEmail = userInfo?.email || '';
 
       try {
-        const submitData: any = {
-          ssp_name: formData.ssp_name,
-          company_name: formData.company_name,
-          billing_rule: formData.billing_rule,
-          deduction_ratio: Number(formData.deduction_ratio),
-          deduction_time: formData.deduction_time,
-        };
-
-        // 可选字段
-        if (formData.timeout_threshold !== undefined && formData.timeout_threshold !== '' && formData.timeout_threshold !== null) {
-          submitData.timeout_threshold = Number(formData.timeout_threshold);
-        }
-
         if (props.type === 'edit' && props.editData) {
-          // 编辑模式：调用更新接口
+          const submitData: any = {};
+          const snapshot = initialEditSnapshot.value;
+          if (!snapshot) return;
+
+          if (formData.ssp_name !== snapshot.ssp_name) {
+            submitData.ssp_name = formData.ssp_name;
+          }
+          if (formData.company_name !== snapshot.company_name) {
+            submitData.company_name = formData.company_name;
+          }
+          if (formData.billing_rule !== snapshot.billing_rule) {
+            submitData.billing_rule = formData.billing_rule;
+          }
+          const currentTimeout = normalizeTimeout(formData.timeout_threshold);
+          if (currentTimeout !== snapshot.timeout_threshold) {
+            submitData.timeout_threshold = currentTimeout;
+          }
+          if (isDeductionChangedInEdit.value) {
+            submitData.deduction_ratio = Number(formData.deduction_ratio);
+            submitData.deduction_time = formData.deduction_time;
+          }
+
+          if (Object.keys(submitData).length === 0) {
+            ElMessage.info('未检测到变更，无需提交');
+            return;
+          }
+          submitData.operator_account = operatorAccount;
+          submitData.operator_email = operatorEmail;
+
           await updateSsp(props.editData.id, submitData);
           ElMessage.success('更新SSP成功');
         } else {
-          // 创建模式：调用创建接口
+          const submitData: any = {
+            ssp_name: formData.ssp_name,
+            company_name: formData.company_name,
+            billing_rule: formData.billing_rule,
+            deduction_ratio: Number(formData.deduction_ratio),
+            deduction_time: formData.deduction_time,
+            operator_account: operatorAccount,
+            operator_email: operatorEmail,
+          };
+          if (formData.timeout_threshold !== undefined && formData.timeout_threshold !== '' && formData.timeout_threshold !== null) {
+            submitData.timeout_threshold = Number(formData.timeout_threshold);
+          }
           await createSsp(submitData);
           ElMessage.success('创建SSP成功');
         }
