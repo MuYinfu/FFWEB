@@ -1113,7 +1113,7 @@ const loadManageData = async () => {
     const deductionType = (detail as any).deduction_type ?? null;
     const deductionRatio = (detail as any).deduction_ratio;
     const deductionTime = (detail as any).deduction_time || '';
-    const tieredRanges = (detail as any).tiered_deduction || [];
+    const tieredRanges = (detail as any).deduction_tiered_ranges || [];
 
     if (deductionType === 'tiered') {
       formData.deduction_type = 'tiered';
