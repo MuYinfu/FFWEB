@@ -51,7 +51,7 @@ export interface AdSlotListItem {
   video_duration_min?: number; // 视频时长最小值
   video_duration_max?: number; // 视频时长最大值
   deduction_ratio?: number; // 扣费比例（统一扣费时）
-  deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
+  deduction_type?: 'unified' | 'tiered' | 'delete'; // 扣费类型：统一扣费 / 阶梯扣费 / 删除
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time?: string; // 扣费时间
   interaction_types?: number[]; // 交互类型列表（1-9）
@@ -136,9 +136,9 @@ export interface CreateAdSlotRequest {
   video_duration_max?: number; // 视频时长最大值（1-60秒）
   qps_limit?: number; // QPS限额，非必填
   deduction_ratio?: number; // 扣费比例（0-20），统一扣费时必填
-  deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
+  deduction_type?: 'unified' | 'tiered' | 'delete' | undefined; // 扣费类型：统一扣费 / 阶梯扣费 / 删除
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
-  deduction_time: string; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
+  deduction_time: string | undefined; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
   interaction_types: number[]; // 交互类型列表（1-9）
   status: number; // 状态：0-关闭，1-启用
   // 启用状态下的配置
@@ -148,6 +148,8 @@ export interface CreateAdSlotRequest {
   daily_request_limit?: number; // 接收请求量级（CPM），必填
   request_start_time?: string; // 接收请求开始时间，格式：YYYY-MM-DD HH:mm:ss
   request_end_time?: string; // 接收请求结束时间，格式：YYYY-MM-DD HH:mm:ss，非必填
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 创建广告位响应
@@ -168,10 +170,10 @@ export interface UpdateAdSlotRequest {
   custom_material_sizes?: string; // 自定义素材尺寸，格式：宽:高,宽:高
   video_duration_min?: number; // 视频时长最小值（1-60秒）
   video_duration_max?: number; // 视频时长最大值（1-60秒）
-  deduction_ratio?: number; // 扣费比例（0-20），统一扣费时传
-  deduction_type?: 'unified' | 'tiered'; // 扣费类型：统一扣费 / 阶梯扣费
-  deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
-  deduction_time?: string; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
+  deduction_ratio?: number | null; // 扣费比例（0-20），统一扣费时传；非统一时传 null
+  deduction_type?: 'unified' | 'tiered' | 'delete' | null; // 扣费类型：统一扣费 / 阶梯扣费 / 删除；清空时传 null
+  deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[] | null; // 阶梯扣费配置；非阶梯时传 null
+  deduction_time?: string | null; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss；清空时传 null
   interaction_types?: number[]; // 交互类型列表（1-9）
   // 广告配置相关字段
   request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
@@ -182,6 +184,8 @@ export interface UpdateAdSlotRequest {
   request_volume_limit?: number; // 请求量级，万次（仅 rate_limit_type=2 时必填）
   freq_control_type?: number; // 频控方式：1-均匀接收，2-全量接收（仅 rate_limit_type=2 时必填）
   qps_limit?: number; // QPS限额（仅 rate_limit_type=1 时必填）
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 更新广告位状态请求参数

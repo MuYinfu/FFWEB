@@ -11,6 +11,12 @@ export interface SspListItem {
   timeout_threshold?: number;
   billing_rule?: number;
   deduction_ratio?: number;
+  /** 扣费时间，YYYY-MM-DD HH:mm:ss */
+  deduction_time?: string;
+  /** 当前生效扣费比例 */
+  current_deduction_ratio?: number;
+  /** 当前生效扣费时间，YYYY-MM-DD HH:mm:ss */
+  current_deduction_time?: string;
   updated_time: string;
   /** 接收请求QPS总量（仅当该SSP下开启的广告位限流方式一致且为QPS时展示） */
   receive_request_qps?: number;
@@ -56,6 +62,10 @@ export interface CreateSspRequest {
   timeout_threshold?: number; // 超时阈值（ms），非必填
   billing_rule: number; // 计费规则：1-最高价计费，2-次高价计费
   deduction_ratio: number; // 扣费比例（0-100），必填
+  /** 扣费时间，YYYY-MM-DD HH:mm:ss，必填 */
+  deduction_time: string;
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 创建SSP响应
@@ -71,6 +81,13 @@ export interface UpdateSspRequest {
   mid?: number;
   ssp_key?: string;
   access_status?: number;
+  /** 扣费时间；传空字符串可置空（需后端支持） */
+  deduction_time?: string;
+  billing_rule?: number;
+  deduction_ratio?: number;
+  timeout_threshold?: number;
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 更新SSP响应

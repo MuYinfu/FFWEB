@@ -56,16 +56,29 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="扣费比例" prop="deduction_ratio">
+      <el-form-item label="扣费比例" prop="deduction_ratio" required>
         <el-input
           v-model="formData.deduction_ratio"
           placeholder="请输入扣费比例"
-          :maxlength="3"
+          :maxlength="4"
           clearable
           @input="handleDeductionInput"
         >
           <template #append>%</template>
         </el-input>
+      </el-form-item>
+
+      <el-form-item label="扣费时间" prop="deduction_time" required>
+        <el-date-picker
+          v-model="formData.deduction_time"
+          type="datetime"
+          placeholder="请选择扣费时间"
+          format="YYYY-MM-DD HH:mm"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          :disabled-date="disabledDate"
+          :disabled-time="disabledTime"
+          style="width: 100%"
+        />
       </el-form-item>
     </el-form>
 
@@ -94,6 +107,7 @@ import {
   checkCompanyNameExists,
   type SspListItem,
 } from '@/api/ssp';
+import { authManager } from '@/utils/auth';
 
 // Props
 interface Props {
@@ -129,6 +143,7 @@ interface FormDataType {
   timeout_threshold?: string | number;
   billing_rule: number;
   deduction_ratio?: string | number;
+  deduction_time: string;
 }
 
 const formData = reactive<FormDataType>({
@@ -137,6 +152,38 @@ const formData = reactive<FormDataType>({
   timeout_threshold: undefined,
   billing_rule: 1, // 默认最高价计费
   deduction_ratio: undefined,
+  deduction_time: '',
+});
+
+interface EditSnapshot {
+  ssp_name: string;
+  company_name: string;
+  timeout_threshold: number | null;
+  billing_rule: number;
+  deduction_ratio: number | null;
+  deduction_time: string;
+}
+
+const initialEditSnapshot = ref<EditSnapshot | null>(null);
+
+const normalizeTimeout = (value: string | number | undefined): number | null => {
+  if (value === '' || value === undefined || value === null) return null;
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+};
+
+const normalizeDeductionRatio = (value: string | number | undefined): number | null => {
+  if (value === '' || value === undefined || value === null || value === '-') return null;
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+};
+
+const isDeductionChangedInEdit = computed(() => {
+  if (!isEditMode.value || !initialEditSnapshot.value) return true;
+  return (
+    normalizeDeductionRatio(formData.deduction_ratio) !== initialEditSnapshot.value.deduction_ratio
+    || (formData.deduction_time || '') !== initialEditSnapshot.value.deduction_time
+  );
 });
 
 // 自定义验证器：正整数
@@ -153,18 +200,75 @@ const validatePositiveInteger = (_rule: any, value: any, callback: any) => {
   }
 };
 
-// 自定义验证器：扣费比例（0-20的正整数）
+// 自定义验证器：扣费比例（-20到100的整数）
 const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
   if (value === '' || value === undefined || value === null) {
     callback(new Error('请输入扣费比例'));
     return;
   }
   const numValue = Number(value);
-  if (isNaN(numValue) || numValue < 0 || numValue > 20 || !Number.isInteger(numValue)) {
-    callback(new Error('请输入0-20之间的整数'));
+  if (isNaN(numValue) || numValue < -20 || numValue > 100 || !Number.isInteger(numValue)) {
+    callback(new Error('请输入-20到100之间的整数'));
   } else {
     callback();
   }
+};
+
+const validateDeductionTime = (_rule: any, value: string, callback: any) => {
+  if (isEditMode.value && !isDeductionChangedInEdit.value) {
+    callback();
+    return;
+  }
+  if (value === '' || value === undefined || value === null) {
+    callback(new Error('请选择扣费时间'));
+    return;
+  }
+  const selectedTime = new Date(String(value).replace(' ', 'T'));
+  if (Number.isNaN(selectedTime.getTime())) {
+    callback(new Error('扣费时间格式错误'));
+    return;
+  }
+  // 相对「当前时刻」：不得早于提交/校验瞬间（含编辑保存）
+  if (selectedTime.getTime() < Date.now()) {
+    callback(new Error('扣费时间不能早于当前时间'));
+    return;
+  }
+  callback();
+};
+
+// 禁用日期（不能选择今天之前的日期）
+const disabledDate = (time: Date) => {
+  return time.getTime() < Date.now() - 24 * 60 * 60 * 1000;
+};
+
+// 禁用时间（最小粒度半小时，与广告位扣费时间一致）
+const disabledTime = (date: Date) => {
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) {
+    const currentMinute = now.getMinutes();
+    const currentHour = now.getHours();
+    const disabledHours: number[] = [];
+    const disabledMinutes: number[] = [];
+    for (let i = 0; i < currentHour; i++) {
+      disabledHours.push(i);
+    }
+    if (date.getHours() === currentHour) {
+      const halfHour = Math.floor(currentMinute / 30) * 30;
+      for (let i = 0; i < halfHour; i += 30) {
+        disabledMinutes.push(i);
+      }
+    }
+    return {
+      disabledHours: () => disabledHours,
+      disabledMinutes: () => disabledMinutes,
+      disabledSeconds: () => [],
+    };
+  }
+  return {
+    disabledHours: () => [],
+    disabledMinutes: () => [],
+    disabledSeconds: () => [],
+  };
 };
 
 // 缓存最近一次验证结果，避免重复请求
@@ -214,12 +318,9 @@ const handleSspNameBlur = async () => {
   
   try {
     const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
-    
-    // 检查缓存，避免重复请求
+
     if (lastSspNameCheck && lastSspNameCheck.name === formData.ssp_name && lastSspNameCheck.excludeId === excludeId) {
       if (lastSspNameCheck.result) {
-        // ElMessage.warning('该SSP名称已存在，请确认');
-        // 同时触发表单验证，显示错误信息
         formRef.value?.validateField('ssp_name');
       }
       return;
@@ -329,7 +430,10 @@ const rules: FormRules = {
     { required: true, message: '请选择计费规则', trigger: 'change' },
   ],
   deduction_ratio: [
-    { required: true, validator: validateDeductionRatio, trigger: 'blur' },
+    { validator: validateDeductionRatio, trigger: ['change', 'blur'] },
+  ],
+  deduction_time: [
+    { validator: validateDeductionTime, trigger: ['change', 'blur'] },
   ],
 };
 
@@ -349,8 +453,17 @@ const resetForm = () => {
       company_name: props.editData.company_name || '',
       timeout_threshold: props.editData.timeout_threshold,
       billing_rule: props.editData.billing_rule ?? 1,
-      deduction_ratio: props.editData.deduction_ratio,
+      deduction_ratio: props.editData.deduction_ratio ?? undefined,
+      deduction_time: props.editData.deduction_time || '',
     });
+    initialEditSnapshot.value = {
+      ssp_name: props.editData.ssp_name || '',
+      company_name: props.editData.company_name || '',
+      timeout_threshold: normalizeTimeout(props.editData.timeout_threshold),
+      billing_rule: props.editData.billing_rule ?? 1,
+      deduction_ratio: normalizeDeductionRatio(props.editData.deduction_ratio),
+      deduction_time: props.editData.deduction_time || '',
+    };
     // 使用 nextTick 确保数据更新后再清除验证状态
     nextTick(() => {
       formRef.value?.clearValidate();
@@ -369,7 +482,9 @@ const clearForm = () => {
     timeout_threshold: undefined,
     billing_rule: 1,
     deduction_ratio: undefined,
+    deduction_time: '',
   });
+  initialEditSnapshot.value = null;
   formRef.value?.resetFields();
   // 清空缓存
   lastSspNameCheck = null;
@@ -385,16 +500,30 @@ const handleTimeoutInput = (value: string) => {
   }
 };
 
-// 处理扣费比例输入（只允许0-20的整数）
+// 处理扣费比例输入（只允许-20到100的整数）
 const handleDeductionInput = (value: string) => {
-  // 移除非数字字符
-  const numericValue = value.replace(/[^\d]/g, '');
-  if (numericValue !== value) {
-    formData.deduction_ratio = numericValue || undefined;
+  // 仅保留数字和负号，且负号只能在首位
+  const cleanedValue = value.replace(/[^\d-]/g, '');
+  const normalizedValue = `${cleanedValue.startsWith('-') ? '-' : ''}${cleanedValue.replace(/-/g, '')}`;
+
+  if (!normalizedValue) {
+    formData.deduction_ratio = undefined;
+    return;
   }
-  // 限制最大值20
-  if (numericValue && Number(numericValue) > 20) {
-    formData.deduction_ratio = '20';
+
+  // 允许输入过程中的单独负号
+  if (normalizedValue === '-') {
+    formData.deduction_ratio = normalizedValue;
+    return;
+  }
+
+  const numericValue = Number(normalizedValue);
+  if (Number.isNaN(numericValue)) return;
+
+  const boundedValue = Math.min(100, Math.max(-20, numericValue));
+  const nextValue = String(boundedValue);
+  if (nextValue !== value) {
+    formData.deduction_ratio = nextValue;
   }
 };
 
@@ -407,16 +536,13 @@ const handleClose = () => {
 // 提交表单
 const handleSubmit = async () => {
   if (!formRef.value) return;
-
-  // 先进行基础验证（异步验证器已改为 manual，不会在 validate() 时触发）
+  
   await formRef.value.validate(async (valid) => {
     if (!valid) {
       return;
     }
 
-    // 再进行重复性校验（使用验证器，验证器内部有缓存机制，避免重复请求）
     try {
-      // 校验SSP名称（验证器内部会使用缓存，避免重复请求）
       if (formRef.value) {
         try {
           await formRef.value.validateField('ssp_name');
@@ -426,38 +552,74 @@ const handleSubmit = async () => {
         }
       }
 
-      // 校验公司名称（验证器内部会使用缓存，避免重复请求）
       if (formRef.value) {
         try {
           await formRef.value.validateField('company_name');
         } catch (error) {
-          // 验证失败，错误信息已由验证器显示
           return;
         }
       }
 
-      // 所有验证通过，提交数据
+      if (formRef.value && (!isEditMode.value || isDeductionChangedInEdit.value)) {
+        try {
+          await formRef.value.validateField('deduction_ratio');
+          await formRef.value.validateField('deduction_time');
+        } catch {
+          return;
+        }
+      }
+
       submitting.value = true;
+      const userInfo = authManager.getUserInfo();
+      const operatorAccount = userInfo?.username || userInfo?.email || '';
+      const operatorEmail = userInfo?.email || '';
 
       try {
-        const submitData: any = {
-          ssp_name: formData.ssp_name,
-          company_name: formData.company_name,
-          billing_rule: formData.billing_rule,
-          deduction_ratio: Number(formData.deduction_ratio),
-        };
-
-        // 可选字段
-        if (formData.timeout_threshold !== undefined && formData.timeout_threshold !== '' && formData.timeout_threshold !== null) {
-          submitData.timeout_threshold = Number(formData.timeout_threshold);
-        }
-
         if (props.type === 'edit' && props.editData) {
-          // 编辑模式：调用更新接口
+          const submitData: any = {};
+          const snapshot = initialEditSnapshot.value;
+          if (!snapshot) return;
+
+          if (formData.ssp_name !== snapshot.ssp_name) {
+            submitData.ssp_name = formData.ssp_name;
+          }
+          if (formData.company_name !== snapshot.company_name) {
+            submitData.company_name = formData.company_name;
+          }
+          if (formData.billing_rule !== snapshot.billing_rule) {
+            submitData.billing_rule = formData.billing_rule;
+          }
+          const currentTimeout = normalizeTimeout(formData.timeout_threshold);
+          if (currentTimeout !== snapshot.timeout_threshold) {
+            submitData.timeout_threshold = currentTimeout;
+          }
+          if (isDeductionChangedInEdit.value) {
+            submitData.deduction_ratio = Number(formData.deduction_ratio);
+            submitData.deduction_time = formData.deduction_time;
+          }
+
+          if (Object.keys(submitData).length === 0) {
+            ElMessage.info('未检测到变更，无需提交');
+            return;
+          }
+          submitData.operator_account = operatorAccount;
+          submitData.operator_email = operatorEmail;
+
           await updateSsp(props.editData.id, submitData);
           ElMessage.success('更新SSP成功');
         } else {
-          // 创建模式：调用创建接口
+          const submitData: any = {
+            ssp_name: formData.ssp_name,
+            company_name: formData.company_name,
+            billing_rule: formData.billing_rule,
+            deduction_ratio: Number(formData.deduction_ratio),
+            deduction_time: formData.deduction_time,
+            operator_account: operatorAccount,
+            operator_email: operatorEmail,
+          };
+          if (formData.timeout_threshold !== undefined && formData.timeout_threshold !== '' && formData.timeout_threshold !== null) {
+            submitData.timeout_threshold = Number(formData.timeout_threshold);
+          }
           await createSsp(submitData);
           ElMessage.success('创建SSP成功');
         }
