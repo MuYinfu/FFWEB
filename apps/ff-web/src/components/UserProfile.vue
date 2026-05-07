@@ -97,7 +97,7 @@ const handleCommand = async (command: string) => {
       break;
 
     case 'team':
-      await router.push('/system/team');
+      await router.push('/system/team/internal');
       break;
 
     case 'logout':

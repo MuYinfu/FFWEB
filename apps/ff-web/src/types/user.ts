@@ -15,14 +15,8 @@ export interface UserInfo {
   avatar?: string;
   role: string;
   permissions: string[];
-  current_media_id?: number;
-  media_scope?: MediaScope[];
-}
-
-export interface MediaScope {
-  media_id: number;
-  media_name: string;
-  role: string;
+  /** 租户公司主键，内部账号为 0 */
+  company_id?: number;
 }
 
 /**
@@ -31,8 +25,6 @@ export interface MediaScope {
 export interface LoginResponse {
   token: string;
   refresh_token?: string;
-  current_media_id?: number;
-  media_scope?: MediaScope[];
   user_info: UserInfo;
 }
 

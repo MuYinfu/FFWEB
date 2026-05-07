@@ -35,4 +35,6 @@ export interface UpdateTeamMemberRequest {
 export interface TeamSearchForm {
   username: string;
   email: string;
+  /** 与后端 list_kind 一致：internal | ssp */
+  list_kind?: 'internal' | 'ssp';
 }

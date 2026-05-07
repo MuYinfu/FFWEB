@@ -23,7 +23,9 @@
         <el-button type="primary" @click="loadMemberList">查询</el-button>
         <el-button @click="resetSearch">重置</el-button>
       </div>
-      <el-button type="primary" @click="openCreateDrawer">新增成员</el-button>
+        <el-button type="primary" :disabled="!canCreateMember" @click="openCreateDrawer">
+          新增成员
+        </el-button>
     </div>
 
     <div class="table-section">
@@ -66,6 +68,19 @@
             :disabled="isEditMode"
             placeholder="请输入需要授权人的邮箱"
             maxlength="50"
+          />
+        </el-form-item>
+
+        <el-form-item
+          v-if="!isEditMode && isInternalOperator && memberForm.role_id === 6"
+          label="SSP公司全称"
+          prop="company_name"
+        >
+          <el-input
+            v-model="memberForm.company_name"
+            placeholder="与 SSP 合作方签约主体一致"
+            maxlength="100"
+            show-word-limit
           />
         </el-form-item>
 
@@ -156,7 +171,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import { getRoleList } from '@/api/role-permission';
 import { checkEmailRegistration } from '@/api';
@@ -184,6 +200,15 @@ interface AuthorizationItem {
   osList: string[];
 }
 
+const route = useRoute();
+
+const listKindQuery = computed((): 'internal' | 'ssp' | undefined => {
+  const segment = route.meta.teamListKind;
+  if (segment === 'ssp') return 'ssp';
+  if (segment === 'internal') return 'internal';
+  return undefined;
+});
+
 const tableLoading = ref(false);
 const submitLoading = ref(false);
 const memberList = ref<TeamMemberItem[]>([]);
@@ -202,6 +227,7 @@ const searchForm = reactive<TeamSearchForm>({
 
 const memberForm = reactive({
   email: '',
+  company_name: '',
   phone: '',
   role_id: 0,
   password: '',
@@ -211,10 +237,14 @@ const memberForm = reactive({
 const drawerTitle = computed(() => (isEditMode.value ? '编辑成员' : '新增成员'));
 
 const baseRoleDisplayOptions = computed(() => {
-  const filtered = roleOptions.value.filter(
-    (r) => r.role_name.includes('管理员') || r.role_name.includes('应用负责人')
-  );
-  return filtered.length ? filtered : roleOptions.value;
+  const op = currentOperatorRoleId.value;
+  if (op === 1 || op === 2) {
+    return roleOptions.value.filter((r) => r.role_id >= 3 && r.role_id <= 6);
+  }
+  if (op === 3) {
+    return roleOptions.value.filter((r) => r.role_id === 4 || r.role_id === 5);
+  }
+  return [];
 });
 
 const currentOperatorRoleId = computed(() => {
@@ -223,14 +253,29 @@ const currentOperatorRoleId = computed(() => {
   return typeof roleId === 'number' ? roleId : Number(roleId) || 0;
 });
 
-const roleDisplayOptions = computed(() =>{
-  if (currentOperatorRoleId.value) {
-    return baseRoleDisplayOptions.value.filter((role) => role.role_id > currentOperatorRoleId.value);
-  }
-  return [];
+const isInternalOperator = computed(() => {
+  const rid = currentOperatorRoleId.value;
+  return rid === 1 || rid === 2;
 });
 
+const roleDisplayOptions = computed(() => {
+  let list = currentOperatorRoleId.value
+    ? baseRoleDisplayOptions.value.filter((role) => role.role_id > currentOperatorRoleId.value)
+    : [];
+  const op = currentOperatorRoleId.value;
+  const kind = route.meta.teamListKind;
+  if ((op === 1 || op === 2) && kind === 'ssp') {
+    list = list.filter((r) => r.role_id === 6);
+  } else if ((op === 1 || op === 2) && kind === 'internal') {
+    list = list.filter((r) => r.role_id !== 6);
+  }
+  return list;
+});
+
+const canCreateMember = computed(() => roleDisplayOptions.value.length > 0);
+
 const isAppOwnerRole = computed(() => {
+  if (memberForm.role_id === 5) return true;
   const role = roleOptions.value.find((r) => r.role_id === memberForm.role_id);
   return Boolean(role?.role_name.includes('应用负责人'));
 });
@@ -309,10 +354,28 @@ const validateAuthorizations = (
   callback();
 };
 
+const validateCompanyNameForSsp = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
+  if (!isInternalOperator.value || memberForm.role_id !== 6) {
+    callback();
+    return;
+  }
+  const v = (value || '').trim();
+  if (!v) {
+    callback(new Error('请填写 SSP 合作方公司全称'));
+    return;
+  }
+  callback();
+};
+
 const formRules: FormRules = {
   email: [{ validator: validateEmailForCreate, trigger: 'blur' }],
   phone: [{ validator: validatePhone, trigger: 'blur' }],
   role_id: [{ required: true, message: '请选择角色', trigger: 'change' }],
+  company_name: [{ validator: validateCompanyNameForSsp, trigger: 'blur' }],
   authorizations: [{ validator: validateAuthorizations, trigger: 'change' }],
 };
 
@@ -333,6 +396,7 @@ const createAuthorizationItem = (): AuthorizationItem => ({
 
 const resetMemberForm = () => {
   memberForm.email = '';
+  memberForm.company_name = '';
   memberForm.phone = '';
   memberForm.role_id = roleDisplayOptions.value[0]?.role_id || 0;
   memberForm.password = randomInitPassword();
@@ -419,6 +483,7 @@ const loadMemberList = async () => {
     const resp = await getTeamMemberList({
       username: searchForm.username.trim(),
       email: searchForm.email.trim(),
+      list_kind: listKindQuery.value,
     });
     memberList.value = resp?.list || [];
   } finally {
@@ -438,6 +503,10 @@ const resetSearch = () => {
 };
 
 const openCreateDrawer = () => {
+  if (!canCreateMember.value) {
+    ElMessage.warning('当前分段下暂无可分配角色');
+    return;
+  }
   isEditMode.value = false;
   currentMemberId.value = 0;
   resetMemberForm();
@@ -448,6 +517,7 @@ const openEditDrawer = (member: TeamMemberItem) => {
   isEditMode.value = true;
   currentMemberId.value = member.id;
   memberForm.email = member.email;
+  memberForm.company_name = '';
   memberForm.phone = member.phone;
   memberForm.role_id = member.role_id;
   memberForm.password = member.initial_password_plain || '';
@@ -480,6 +550,10 @@ const submitMember = async () => {
     } else {
       await createTeamMember({
         email: memberForm.email.trim(),
+        company_name:
+          isInternalOperator.value && memberForm.role_id === 6
+            ? memberForm.company_name.trim()
+            : undefined,
         ...buildSubmitPayload(),
       });
       ElMessage.success('成员创建成功');
@@ -507,6 +581,14 @@ onMounted(async () => {
   resetMemberForm();
   await loadMemberList();
 });
+
+watch(
+  () => route.path,
+  async () => {
+    resetMemberForm();
+    await loadMemberList();
+  }
+);
 </script>
 
 <style scoped lang="scss">

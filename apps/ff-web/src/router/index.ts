@@ -13,6 +13,7 @@ import {
   User,
   Tools,
   UserFilled,
+  OfficeBuilding,
   Management,
   Monitor,
   HomeFilled,
@@ -182,14 +183,24 @@ router = createRouter({
               redirect: '/adx-management/dsp/list',
               children: [
                 {
-                  meta: { title: 'DSP列表', icon: List, showInNav: true },
+                  meta: { 
+                    title: 'DSP列表',
+                    icon: List,
+                    showInNav: true,
+                    permissionActions: ['query', 'create', 'edit'], 
+                  },
                   path: '/adx-management/dsp/list',
                   name: 'DSPList',
                   component: () =>
                     import('../views/adx-management/dsp-media/list/index.vue'),
                 },
                 {
-                  meta: { title: '广告位管理', icon: Setting, showInNav: true },
+                  meta: { 
+                    title: '广告位管理', 
+                    icon: Setting, 
+                    showInNav: true,
+                    permissionActions: ['query', 'create', 'edit'], 
+                  },
                   path: '/adx-management/dsp/ad-management',
                   name: 'DSPAdManagement',
                   component: () =>
@@ -210,14 +221,24 @@ router = createRouter({
               redirect: '/adx-management/ssp/list',
               children: [
                 {
-                  meta: { title: 'SSP列表', icon: List, showInNav: true },
+                  meta: { 
+                    title: 'SSP列表', 
+                    icon: List, 
+                    showInNav: true,
+                    permissionActions: ['query', 'create', 'edit', 'delete'],
+                  },
                   path: '/adx-management/ssp/list',
                   name: 'SSPList',
                   component: () =>
                     import('../views/adx-management/ssp-media/list/index.vue'),
                 },
                 {
-                  meta: { title: '广告位管理', icon: Setting, showInNav: true },
+                  meta: { 
+                    title: '广告位管理', 
+                    icon: Setting, 
+                    showInNav: true,
+                    permissionActions: ['query', 'create', 'edit'],  
+                  },
                   path: '/adx-management/ssp/adslot-management',
                   name: 'SSPAdslotManagement',
                   component: () =>
@@ -335,8 +356,35 @@ router = createRouter({
               },
               path: '/system/team',
               name: 'TeamManagement',
-              component: () =>
-                import('../views/system/team-management/index.vue'),
+              redirect: '/system/team/internal',
+              children: [
+                {
+                  meta: {
+                    title: '内部员工',
+                    icon: User,
+                    showInNav: true,
+                    permissionActions: ['query', 'create', 'edit', 'delete'],
+                    teamListKind: 'internal',
+                  },
+                  path: '/system/team/internal',
+                  name: 'TeamManagementInternal',
+                  component: () =>
+                    import('../views/system/team-management/index.vue'),
+                },
+                {
+                  meta: {
+                    title: '外部合作方（SSP）',
+                    icon: OfficeBuilding,
+                    showInNav: true,
+                    permissionActions: ['query', 'create', 'edit', 'delete'],
+                    teamListKind: 'ssp',
+                  },
+                  path: '/system/team/external-ssp',
+                  name: 'TeamManagementExternalSsp',
+                  component: () =>
+                    import('../views/system/team-management/index.vue'),
+                },
+              ],
             },
             {
               meta: {
@@ -397,22 +445,6 @@ router.beforeEach(async (to, _from, next) => {
     return;
   }
 
-  // 已登录但缺少媒体上下文：仅当 current_media_id 未设置（null/undefined）时拦截；0 表示无 SSP 绑定的内部账号等合法场景
-  const mediaId = userInfo?.current_media_id;
-  if (
-    isLoggedIn &&
-    !isAuthPage &&
-    (mediaId === undefined || mediaId === null)
-  ) {
-    authManager.clearLoginState();
-    next({
-      name: 'Login',
-      query: { redirect: to.fullPath, reason: 'missing_media_context' },
-    });
-    return;
-  }
-
-  // RBAC：无 meta.loginGranted 且无权限码时不可访问（loginGranted 见路由表）
   if (isLoggedIn && !isAuthPage && to.path !== '/') {
     const permissions = userInfo?.permissions || [];
     const loginGranted = to.matched.some((r) => isLoginGrantedMeta(r.meta));

@@ -223,8 +223,6 @@ const onLogin = async () => {
     const loginResponse = {
       token: res?.token || res?.user_info?.cookie || '',
       refresh_token: res?.refresh_token || '',
-      current_media_id: res?.current_media_id,
-      media_scope: res?.media_scope || [],
       user_info: {
         id: res?.user_info?.id || '',
         username: res?.user_info?.username || res?.user_info?.email?.split('@')[0] || '',
@@ -235,8 +233,6 @@ const onLogin = async () => {
         role: res?.user_info?.role || 'external',
         permissions: res?.user_info?.permissions || [],
         cookie: res?.user_info?.cookie || '',
-        current_media_id: res?.current_media_id,
-        media_scope: res?.media_scope || [],
       },
     };
     const success = await auth.value.login(loginResponse, form.value.autoLogin);

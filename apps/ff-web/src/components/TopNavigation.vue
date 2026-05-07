@@ -28,30 +28,15 @@
       </div>
     </div>
     <div class="nav-right">
-      <el-select
-        v-if="mediaScopeOptions.length > 1"
-        v-model="selectedMediaId"
-        class="media-switcher"
-        size="small"
-        @change="handleMediaChange"
-      >
-        <el-option
-          v-for="item in mediaScopeOptions"
-          :key="item.media_id"
-          :label="item.media_name"
-          :value="item.media_id"
-        />
-      </el-select>
       <UserProfile />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useRouter, useRoute, type RouteRecordRaw } from 'vue-router';
 import { Menu } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
 import UserProfile from './UserProfile.vue';
 import { authManager } from '@/utils/auth';
 import {
@@ -69,13 +54,6 @@ const route = useRoute();
 const showSideMenuToggle = computed(
   () => route.path !== '/welcome' && route.name !== 'Welcome'
 );
-const selectedMediaId = ref<number | undefined>(
-  authManager.getUserInfo()?.current_media_id
-);
-
-const mediaScopeOptions = computed(() => {
-  return authManager.getUserInfo()?.media_scope || [];
-});
 const userPermissions = computed(() => authManager.getUserInfo()?.permissions || []);
 const asNavRoute = (route: RouteRecordRaw) => route;
 
@@ -116,30 +94,6 @@ const navigateToRoute = (routePath: string) => {
 const toggleSideNav = () => {
   emit('toggle-side-nav');
 };
-
-const handleMediaChange = (mediaId: number) => {
-  const ok = authManager.setCurrentMediaId?.(mediaId);
-  if (!ok) {
-    ElMessage.error('切换媒体失败，请重新登录');
-    return;
-  }
-  ElMessage.success('媒体上下文已切换');
-  router.replace({
-    path: route.fullPath,
-    query: {
-      ...route.query,
-      _media_switch_ts: String(Date.now()),
-    },
-  });
-};
-
-watch(
-  () => authManager.getUserInfo()?.current_media_id,
-  (mediaId) => {
-    selectedMediaId.value = mediaId;
-  },
-  { immediate: true }
-);
 </script>
 
 <style scoped lang="scss">
@@ -225,10 +179,6 @@ watch(
 .nav-right {
   @include flex-center;
   gap: $spacing-large;
-}
-
-.media-switcher {
-  width: 180px;
 }
 
 .user-info {

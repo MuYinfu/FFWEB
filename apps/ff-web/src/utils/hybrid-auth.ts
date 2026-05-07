@@ -250,20 +250,6 @@ class HybridAuthManager {
   }
 
   /**
-   * 切换当前媒体上下文
-   */
-  setCurrentMediaId(mediaId: number): boolean {
-    if (!mediaId || mediaId <= 0) {
-      return false;
-    }
-    const userInfo = this.getUserInfo();
-    if (!userInfo) {
-      return false;
-    }
-    return this.updateUserInfo({ current_media_id: mediaId });
-  }
-
-  /**
    * 清除登录状态
    */
   clearLoginState(): boolean {
@@ -413,6 +399,13 @@ export const simulateLogout = () => {
   return hybridAuthManager.clearLoginState();
 };
 
+/** 开发调试：打印并返回当前登录用户的 permissions */
+export const printUserPermissions = (): string[] | undefined => {
+  const list = hybridAuthManager.getUserInfo()?.permissions;
+  console.log('[authManager.getUserInfo()?.permissions]', list);
+  return list;
+};
+
 // 在开发环境下，将模拟登录函数挂载到全局对象上，方便在控制台调用
 if (import.meta.env.DEV) {
   // 扩展window对象类型以支持开发工具
@@ -423,6 +416,7 @@ if (import.meta.env.DEV) {
     getStorageDiagnostics: () => ReturnType<
       typeof hybridAuthManager.getStorageDiagnostics
     >;
+    printUserPermissions: typeof printUserPermissions;
   }
 
   const devWindow = window as unknown as DevWindow;
@@ -431,7 +425,8 @@ if (import.meta.env.DEV) {
   devWindow.hybridAuthManager = hybridAuthManager;
   devWindow.getStorageDiagnostics = () =>
     hybridAuthManager.getStorageDiagnostics();
+  devWindow.printUserPermissions = printUserPermissions;
   console.log(
-    '🔧 开发模式：可在控制台使用 simulateLogin()、simulateLogout() 和 getStorageDiagnostics() 进行调试'
+    '🔧 开发模式：可在控制台使用 simulateLogin()、simulateLogout()、getStorageDiagnostics()、printUserPermissions() 进行调试'
   );
 }
