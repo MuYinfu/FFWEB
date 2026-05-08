@@ -1,4 +1,23 @@
 // 创建Vue应用的通用配置和组件
+// 中国大陆手机号前三位白名单（与 ff-web/src/utils/phone-cn.ts、ad_admin/pkg/phoneutil 保持一致）
+var MAINLAND_MOBILE_PREFIX3 = {
+  130: 1, 131: 1, 132: 1, 133: 1, 134: 1, 135: 1, 136: 1, 137: 1, 138: 1, 139: 1,
+  145: 1, 147: 1, 149: 1,
+  150: 1, 151: 1, 152: 1, 153: 1, 155: 1, 156: 1, 157: 1, 158: 1, 159: 1,
+  166: 1,
+  172: 1, 173: 1, 175: 1, 176: 1, 177: 1, 178: 1,
+  180: 1, 181: 1, 182: 1, 183: 1, 184: 1, 185: 1, 186: 1, 187: 1, 188: 1, 189: 1,
+  190: 1, 191: 1, 192: 1, 193: 1,
+  195: 1, 196: 1, 197: 1, 198: 1, 199: 1,
+};
+function isValidMainlandMobileCN(phone) {
+  if (!phone || typeof phone !== 'string') return false;
+  var v = phone.trim();
+  if (v.length !== 11 || !/^\d{11}$/.test(v)) return false;
+  var pre = v.slice(0, 3);
+  return Object.prototype.hasOwnProperty.call(MAINLAND_MOBILE_PREFIX3, pre);
+}
+
 // Message 组件 - 参考 Element Plus 的 Message 组件设计
 // 提供成功、警告、失败等多种状态的消息提示
 class Message {
@@ -381,10 +400,9 @@ const createApp = (options) => {
           message.warning('请填写电话');
           return;
         }
-        // 验证手机号格式
-        const phoneRegex = /^1[3-9]\d{9}$/;
-        if (!phoneRegex.test(this.contactForm.phone)) {
-          message.warning('请填写正确的手机号格式');
+        // 验证手机号格式（号段白名单）
+        if (!isValidMainlandMobileCN(this.contactForm.phone)) {
+          message.warning('请确认手机号码是否正确');
           return;
         }
         if (!this.contactForm.email) {

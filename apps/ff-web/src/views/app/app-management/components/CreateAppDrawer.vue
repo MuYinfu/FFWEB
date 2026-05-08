@@ -36,7 +36,7 @@
         </el-form-item>
 
         <!-- 应用图标 -->
-        <el-form-item label="应用图标" prop="icon" required>
+        <el-form-item label="应用图标" prop="icon">
           <div class="icon-upload-container">
             <el-upload
               ref="uploadRef"
@@ -384,10 +384,9 @@ import {
   OSType,
   RegionTab,
   type CreateAppFormData,
-  type CreateAppRequest,
 } from '@/types/app';
 import { uploadSdkFile } from '@/api/sdk';
-import { createApp } from '@/api/app';
+import { createPortalApp } from '@/api/app';
 
 interface Props {
   modelValue: boolean;
@@ -438,7 +437,7 @@ const formData = reactive<CreateAppFormData>({
 const formRules = computed<FormRules>(() => {
   const rules: FormRules = {
     region: [{ required: true, message: '请选择国家地区', trigger: 'change' }],
-    icon: [{ required: true, message: '请上传应用图标', trigger: 'change' }],
+    // icon: [{ required: true, message: '请上传应用图标', trigger: 'change' }],
     appName: [
       { required: true, message: '请输入应用名称', trigger: 'blur' },
       { max: 50, message: '应用名称不能超过50个字符', trigger: 'blur' },
@@ -704,26 +703,21 @@ const handleSubmit = () => {
     if (val) {
       submitting.value = true;
 
-      // 构造API请求数据
-      const requestData: CreateAppRequest = {
-        app: {
-          app_name: formData.appName,
-          package_name: formData.packageName || '',
-          region: formData.region === RegionTab.CHINA ? '中国' : '海外',
-          os: formData.os === OSType.IOS ? 1 : 2,
-          app_type: formData.appType,
-          online_status: getOnlineStatus(),
-          image_url: formData.icon || '',
-          currency_symbol: formData.currency || '',
-          channnel_name: formData.channelName || '',
-        },
-      };
-
-      // 调用创建应用API
-      createApp(requestData)
+      createPortalApp({
+        app_name: formData.appName,
+        package_name: formData.packageName || '',
+        region: formData.region === RegionTab.CHINA ? '中国' : '海外',
+        os: formData.os === OSType.IOS ? 1 : 2,
+        app_type: String(formData.appType),
+        status: getOnlineStatus(),
+        icon: formData.icon || 'https://www.adloop.cn/ff-web/assets/logo-Cq3MCpbB.png',
+      })
         .then(() => {
           emit('success', { ...formData });
           handleClose();
+        })
+        .catch(() => {
+          ElMessage.error('创建应用失败');
         })
         .finally(() => {
           submitting.value = false;

@@ -45,10 +45,24 @@
           min-width="180"
           align="center"
         />
-        <el-table-column label="操作" min-width="120" align="center">
+        <el-table-column label="操作" min-width="120" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openEditDrawer(row)">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-button
+              link
+              type="primary"
+              :disabled="isSuperAdminMember(row)"
+              @click="openEditDrawer(row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              link
+              type="danger"
+              :disabled="isSuperAdminMember(row)"
+              @click="handleDelete(row)"
+            >
+              删除
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -93,7 +107,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="角色" prop="role_id">
+        <el-form-item v-if="showRoleField" label="角色" prop="role_id">
           <el-radio-group v-model="memberForm.role_id">
             <el-radio
               v-for="role in roleDisplayOptions"
@@ -123,11 +137,12 @@
                 />
               </el-select>
 
-              <el-checkbox-group v-model="item.osList">
+              <el-checkbox-group v-model="item.osList" class="auth-os-checkboxes">
                 <el-checkbox
-                  v-for="os in getRowOsOptions(item)"
+                  v-for="os in ALL_OS_LABELS"
                   :key="`${item.key}-${os}`"
                   :label="os"
+                  :disabled="isOsCheckboxDisabled(item, os)"
                 >
                   {{ os }}
                 </el-checkbox>
@@ -176,7 +191,7 @@ import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import { getRoleList } from '@/api/role-permission';
 import { checkEmailRegistration } from '@/api';
-import { getAppList } from '@/api/app';
+import { listPortalApps } from '@/api/app';
 import { authManager } from '@/utils/auth';
 import {
   createTeamMember,
@@ -184,9 +199,18 @@ import {
   getTeamMemberList,
   updateTeamMember,
 } from '@/api/team-management';
-import type { AppDetail } from '@/types/app';
+import type { PortalAppRecord } from '@/types/app';
 import type { RoleItem } from '@/types/role-permission';
-import type { TeamMemberItem, TeamSearchForm } from '@/types/team';
+import type {
+  AuthorizedAppGrant,
+  TeamMemberItem,
+  TeamSearchForm,
+  UpdateTeamMemberRequest,
+} from '@/types/team';
+import {
+  isValidMainlandMobile,
+  MAINLAND_MOBILE_INVALID_MESSAGE,
+} from '@/utils/phone-cn';
 
 interface ManagedAppOption {
   id: string;
@@ -217,8 +241,16 @@ const managedAppOptions = ref<ManagedAppOption[]>([]);
 const memberDrawerVisible = ref(false);
 const isEditMode = ref(false);
 const currentMemberId = ref<number>(0);
+const editOriginalRoleId = ref(0);
 const formRef = ref<FormInstance>();
+
+const EXTERNAL_COMPANY_ADMIN_ROLE_ID = 3;
+const INTERNAL_SUPER_ADMIN_ROLE_ID = 1;
 let authKeySeed = 1;
+
+function isSuperAdminMember(row: TeamMemberItem): boolean {
+  return Number(row.role_id) === INTERNAL_SUPER_ADMIN_ROLE_ID || Number(row.role_id) === EXTERNAL_COMPANY_ADMIN_ROLE_ID;
+}
 
 const searchForm = reactive<TeamSearchForm>({
   username: '',
@@ -238,8 +270,8 @@ const drawerTitle = computed(() => (isEditMode.value ? '编辑成员' : '新增�
 
 const baseRoleDisplayOptions = computed(() => {
   const op = currentOperatorRoleId.value;
-  if (op === 1 || op === 2) {
-    return roleOptions.value.filter((r) => r.role_id >= 3 && r.role_id <= 6);
+  if (op === 1) {
+    return roleOptions.value.filter((r) => r.role_id === 2);
   }
   if (op === 3) {
     return roleOptions.value.filter((r) => r.role_id === 4 || r.role_id === 5);
@@ -273,6 +305,12 @@ const roleDisplayOptions = computed(() => {
 });
 
 const canCreateMember = computed(() => roleDisplayOptions.value.length > 0);
+
+/** 编辑 role_id=3 的成员时不展示角色项且不提交 role_id */
+const showRoleField = computed(
+  () =>
+    !isEditMode.value || editOriginalRoleId.value !== EXTERNAL_COMPANY_ADMIN_ROLE_ID
+);
 
 const isAppOwnerRole = computed(() => {
   if (memberForm.role_id === 5) return true;
@@ -326,8 +364,8 @@ const validatePhone = (
     callback(new Error('请输入需要授权人的联系电话'));
     return;
   }
-  if (!/^1[3-9]\d{9}$/.test(phone)) {
-    callback(new Error('请确认手机号码是否正确'));
+  if (!isValidMainlandMobile(phone)) {
+    callback(new Error(MAINLAND_MOBILE_INVALID_MESSAGE));
     return;
   }
   callback();
@@ -354,6 +392,22 @@ const validateAuthorizations = (
   callback();
 };
 
+const validateRoleId = (
+  _rule: unknown,
+  value: number,
+  callback: (error?: Error) => void
+) => {
+  if (!showRoleField.value) {
+    callback();
+    return;
+  }
+  if (!value || value <= 0) {
+    callback(new Error('请选择角色'));
+    return;
+  }
+  callback();
+};
+
 const validateCompanyNameForSsp = (
   _rule: unknown,
   value: string,
@@ -374,7 +428,7 @@ const validateCompanyNameForSsp = (
 const formRules: FormRules = {
   email: [{ validator: validateEmailForCreate, trigger: 'blur' }],
   phone: [{ validator: validatePhone, trigger: 'blur' }],
-  role_id: [{ required: true, message: '请选择角色', trigger: 'change' }],
+  role_id: [{ validator: validateRoleId, trigger: 'change' }],
   company_name: [{ validator: validateCompanyNameForSsp, trigger: 'blur' }],
   authorizations: [{ validator: validateAuthorizations, trigger: 'change' }],
 };
@@ -395,6 +449,7 @@ const createAuthorizationItem = (): AuthorizationItem => ({
 });
 
 const resetMemberForm = () => {
+  editOriginalRoleId.value = 0;
   memberForm.email = '';
   memberForm.company_name = '';
   memberForm.phone = '';
@@ -407,14 +462,24 @@ const onPhoneInput = (value: string) => {
   memberForm.phone = value.replace(/\D/g, '').slice(0, 11);
 };
 
-const getRowOsOptions = (item: AuthorizationItem): string[] => {
+/** 固定展示全部 OS，与应用不匹配的项置灰禁用 */
+const ALL_OS_LABELS = ['iOS', 'Android'] as const;
+
+function getAllowedOsLabels(item: AuthorizationItem): string[] {
   const app = managedAppOptions.value.find((a) => a.id === item.appId);
-  return app?.osList || ['iOS', 'Android'];
-};
+  return app?.osList?.length ? [...app.osList] : [];
+}
+
+function isOsCheckboxDisabled(item: AuthorizationItem, os: string): boolean {
+  if (!item.appId?.trim()) return true;
+  const allowed = getAllowedOsLabels(item);
+  if (!allowed.length) return true;
+  return !allowed.includes(os);
+}
 
 const onAppChanged = (item: AuthorizationItem) => {
-  const osOptions = getRowOsOptions(item);
-  item.osList = item.osList.filter((os) => osOptions.includes(os));
+  const allowed = getAllowedOsLabels(item);
+  item.osList = item.osList.filter((os) => allowed.includes(os));
 };
 
 const addAuthorization = () => {
@@ -440,38 +505,19 @@ const resetInitPassword = () => {
   memberForm.password = randomInitPassword();
 };
 
-const parseManagedApps = (rows: AppDetail[]): ManagedAppOption[] => {
-  const appMap = new Map<string, ManagedAppOption>();
-  for (const row of rows) {
-    const rawId = row.id;
-    const appId = rawId == null ? '' : String(rawId);
-    if (!appId) continue;
-    const appName = String(row.app_name || `应用${appId}`);
-    const osVal = Number(row.os);
-    const osName = osVal === 1 ? 'iOS' : osVal === 2 ? 'Android' : '';
-    if (!appMap.has(appId)) {
-      appMap.set(appId, { id: appId, name: appName, osList: [] });
-    }
-    const app = appMap.get(appId)!;
-    if (osName && !app.osList.includes(osName)) {
-      app.osList.push(osName);
-    }
-  }
-  return [...appMap.values()];
-};
+/** portal_app 一行对应一个应用+OS，下拉按 app_id 选 */
+const parsePortalManagedApps = (rows: PortalAppRecord[]): ManagedAppOption[] =>
+  rows.map((row) => ({
+    id: String(row.app_id),
+    name: row.app_name?.trim() || `应用${row.app_id}`,
+    osList:
+      row.os === 1 ? ['iOS'] : row.os === 2 ? ['Android'] : ['iOS', 'Android'],
+  }));
 
 const loadManagedApps = async () => {
   try {
-    const resp = await getAppList({
-      region: ['中国', '海外'],
-      os: [1, 2],
-      app_search: [],
-      app_type: [],
-      page_size: 500,
-      page_num: 1,
-      no_page: true,
-    });
-    managedAppOptions.value = parseManagedApps(resp?.app_list || []);
+    const resp = await listPortalApps({ page: 1, page_size: 500 });
+    managedAppOptions.value = parsePortalManagedApps(resp?.list || []);
   } catch {
     managedAppOptions.value = [];
   }
@@ -516,26 +562,59 @@ const openCreateDrawer = () => {
 const openEditDrawer = (member: TeamMemberItem) => {
   isEditMode.value = true;
   currentMemberId.value = member.id;
+  editOriginalRoleId.value = member.role_id;
   memberForm.email = member.email;
   memberForm.company_name = '';
   memberForm.phone = member.phone;
   memberForm.role_id = member.role_id;
   memberForm.password = member.initial_password_plain || '';
-  memberForm.authorizations = [createAuthorizationItem()];
+
+  const raw = member.authorized_apps;
+  const rows: AuthorizationItem[] = [];
+  if (Array.isArray(raw) && raw.length > 0) {
+    const byApp = new Map<number, string[]>();
+    for (const entry of raw as AuthorizedAppGrant[]) {
+      const aid = Number(entry.app_id);
+      if (!Number.isFinite(aid)) continue;
+      const dt = String(entry.device_type || '').toLowerCase();
+      const label = dt === 'android' ? 'Android' : 'iOS';
+      if (!byApp.has(aid)) byApp.set(aid, []);
+      const list = byApp.get(aid)!;
+      if (!list.includes(label)) list.push(label);
+    }
+    for (const [appId, osList] of byApp.entries()) {
+      rows.push({
+        key: authKeySeed++,
+        appId: String(appId),
+        osList,
+      });
+    }
+  }
+  memberForm.authorizations = rows.length > 0 ? rows : [createAuthorizationItem()];
   memberDrawerVisible.value = true;
 };
 
-const buildSubmitPayload = () => {
+const authorizedAppsForSubmit = (): AuthorizedAppGrant[] => {
+  if (!isAppOwnerRole.value) return [];
   const authRows = memberForm.authorizations.filter((row) => row.appId && row.osList.length);
-  const authorizedApps = [...new Set(authRows.map((row) => Number(row.appId)).filter((n) => Number.isFinite(n)))];
-  const deviceTypes = [...new Set(authRows.flatMap((row) => row.osList.map((s) => s.toLowerCase())))];
-  return {
+  return authRows.flatMap((row) =>
+    row.osList.map((os) => ({
+      app_id: Number(row.appId),
+      device_type: os.toLowerCase() === 'android' ? 'android' : 'ios',
+    }))
+  );
+};
+
+const buildUpdatePayload = (): UpdateTeamMemberRequest => {
+  const payload: UpdateTeamMemberRequest = {
     phone: memberForm.phone.trim(),
-    role_id: memberForm.role_id,
     password: memberForm.password,
-    authorized_apps: authorizedApps,
-    device_types: deviceTypes,
+    authorized_apps: authorizedAppsForSubmit(),
   };
+  if (editOriginalRoleId.value !== EXTERNAL_COMPANY_ADMIN_ROLE_ID) {
+    payload.role_id = memberForm.role_id;
+  }
+  return payload;
 };
 
 const submitMember = async () => {
@@ -545,7 +624,7 @@ const submitMember = async () => {
   submitLoading.value = true;
   try {
     if (isEditMode.value) {
-      await updateTeamMember(currentMemberId.value, buildSubmitPayload());
+      await updateTeamMember(currentMemberId.value, buildUpdatePayload());
       ElMessage.success('成员更新成功');
     } else {
       await createTeamMember({
@@ -554,7 +633,10 @@ const submitMember = async () => {
           isInternalOperator.value && memberForm.role_id === 6
             ? memberForm.company_name.trim()
             : undefined,
-        ...buildSubmitPayload(),
+        phone: memberForm.phone.trim(),
+        role_id: memberForm.role_id,
+        password: memberForm.password,
+        authorized_apps: authorizedAppsForSubmit(),
       });
       ElMessage.success('成员创建成功');
     }
@@ -572,7 +654,7 @@ const handleDelete = async (member: TeamMemberItem) => {
     cancelButtonText: '取消',
   });
   await deleteTeamMember(member.id);
-  ElMessage.success('成员删除成功');
+  ElMessage.success('删除成功');
   await loadMemberList();
 };
 
@@ -612,7 +694,6 @@ watch(
     display: flex;
     flex-wrap: wrap;
     gap: $spacing-medium;
-    margin-bottom: $spacing-medium;
 
     .filter-form-item {
       width: 320px;
@@ -647,6 +728,15 @@ watch(
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.auth-os-checkboxes {
+  :deep(.el-checkbox.is-disabled) {
+    cursor: not-allowed;
+    .el-checkbox__label {
+      color: var(--el-text-color-placeholder);
+    }
+  }
 }
 
 .row-actions {

@@ -42,6 +42,7 @@ import { authManager } from '@/utils/auth';
 import {
   canAccessRouteTree,
   getFirstAccessibleChildPath,
+  normalizeRoleIdForNav,
 } from '@/utils/route-permission';
 
 // 定义事件
@@ -55,6 +56,9 @@ const showSideMenuToggle = computed(
   () => route.path !== '/welcome' && route.name !== 'Welcome'
 );
 const userPermissions = computed(() => authManager.getUserInfo()?.permissions || []);
+const userRoleId = computed(() =>
+  normalizeRoleIdForNav(authManager.getUserInfo()?.role_id)
+);
 const asNavRoute = (route: RouteRecordRaw) => route;
 
 // 获取一级路由
@@ -68,7 +72,11 @@ const primaryRoutes = computed(() => {
           child.meta?.showInNav &&
           child.children &&
           child.children?.length > 0 &&
-          canAccessRouteTree(asNavRoute(child), userPermissions.value)
+          canAccessRouteTree(
+            asNavRoute(child),
+            userPermissions.value,
+            userRoleId.value
+          )
       ) || []
   );
 });
@@ -85,7 +93,11 @@ const navigateToRoute = (routePath: string) => {
     return;
   }
   const targetPath =
-    getFirstAccessibleChildPath(asNavRoute(primaryRoute), userPermissions.value) ||
+    getFirstAccessibleChildPath(
+      asNavRoute(primaryRoute),
+      userPermissions.value,
+      userRoleId.value
+    ) ||
     routePath;
   router.push(targetPath);
   emit('primary-route-change', routePath);

@@ -1,8 +1,11 @@
-type RouteMetaLike = {
+export type RouteMetaLike = {
   showInNav?: boolean;
   /** 与 `vue-router` RouteMeta.loginGranted 一致，见路由表配置 */
   loginGranted?: boolean;
+  /** 可见的业务 role_id（与 ad_role.role_id 一致）；不设则不限角色，仍走 RBAC */
+  visibleRoleIds?: number[];
 };
+
 type NavRouteLike = {
   path: string;
   meta?: RouteMetaLike;
@@ -19,6 +22,43 @@ const ROOT_PATHS = new Set([
 
 export const normalizePathToPermissionCode = (path: string): string => {
   return path.replace(/^\/+/, '').replace(/\/+/g, '.');
+};
+
+/** 解析登录态中的 role_id */
+export const normalizeRoleIdForNav = (
+  roleId?: number | string
+): number | undefined => {
+  if (roleId === undefined || roleId === null) return undefined;
+  const n = typeof roleId === 'number' ? roleId : Number(roleId);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+/** meta.visibleRoleIds 未配置或为空时不限制；配置了则当前角色必须在列表中 */
+export const passesRoleVisibility = (
+  meta: RouteMetaLike | undefined,
+  roleId: number | undefined
+): boolean => {
+  const ids = meta?.visibleRoleIds;
+  if (!ids?.length) return true;
+  if (roleId === undefined) return false;
+  return ids.includes(roleId);
+};
+
+/**
+ * 团队管理子 Tab 默认落地路径（与路由 meta.visibleRoleIds 一致）
+ * - 内部员工：role 1、3
+ * - 外部合作方（SSP）：role 1、2
+ */
+export const defaultTeamManagementTabPath = (
+  roleId: number | undefined
+): string | null => {
+  if (roleId === undefined) return null;
+  const canInternal = [1, 3].includes(roleId);
+  const canSsp = [1, 2].includes(roleId);
+  if (canInternal && canSsp) return '/system/team/internal';
+  if (canInternal) return '/system/team/internal';
+  if (canSsp) return '/system/team/external-ssp';
+  return null;
 };
 
 /** 路由 meta 声明「已登录即有」时返回 true（配置在路由表 meta.loginGranted） */
@@ -40,7 +80,6 @@ export const hasPermissionForPath = (
   if (permissions.includes(code)) {
     return true;
   }
-  // 若只勾选了父级路由权限，则允许访问其子路由
   const parts = code.split('.');
   for (let i = parts.length - 1; i >= 1; i--) {
     const parentCode = parts.slice(0, i).join('.');
@@ -58,11 +97,16 @@ const isRouteVisibleInNav = (route: NavRouteLike): boolean => {
 
 export const getFirstAccessibleChildPath = (
   route: NavRouteLike,
-  permissions: string[]
+  permissions: string[],
+  roleId?: number | string
 ): string | null => {
+  const rid = normalizeRoleIdForNav(roleId);
   const children = route.children || [];
   for (const child of children) {
     if (!isRouteVisibleInNav(child)) {
+      continue;
+    }
+    if (!passesRoleVisibility(child.meta, rid)) {
       continue;
     }
     if (
@@ -71,7 +115,7 @@ export const getFirstAccessibleChildPath = (
     ) {
       return child.path;
     }
-    const deepPath = getFirstAccessibleChildPath(child, permissions);
+    const deepPath = getFirstAccessibleChildPath(child, permissions, rid);
     if (deepPath) {
       return deepPath;
     }
@@ -81,9 +125,14 @@ export const getFirstAccessibleChildPath = (
 
 export const canAccessRouteTree = (
   route: NavRouteLike,
-  permissions: string[]
+  permissions: string[],
+  roleId?: number | string
 ): boolean => {
   if (!isRouteVisibleInNav(route)) {
+    return false;
+  }
+  const rid = normalizeRoleIdForNav(roleId);
+  if (!passesRoleVisibility(route.meta, rid)) {
     return false;
   }
   if (
@@ -93,5 +142,7 @@ export const canAccessRouteTree = (
     return true;
   }
   const children = route.children || [];
-  return children.some((child) => canAccessRouteTree(child, permissions));
+  return children.some((child) =>
+    canAccessRouteTree(child, permissions, rid)
+  );
 };

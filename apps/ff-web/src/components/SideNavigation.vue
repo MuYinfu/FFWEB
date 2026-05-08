@@ -26,13 +26,19 @@ import { type RouteRecordNormalized, useRouter, useRoute } from 'vue-router';
 import { Fold, Expand } from '@element-plus/icons-vue';
 import NavMenuItem from './NavMenuItem.vue';
 import { authManager } from '@/utils/auth';
-import { canAccessRouteTree } from '@/utils/route-permission';
+import {
+  canAccessRouteTree,
+  normalizeRoleIdForNav,
+} from '@/utils/route-permission';
 
 const router = useRouter();
 const route = useRoute();
 const isCollapsed = ref(false);
 const isMobile = ref(false);
 const userPermissions = computed(() => authManager.getUserInfo()?.permissions || []);
+const userRoleId = computed(() =>
+  normalizeRoleIdForNav(authManager.getUserInfo()?.role_id)
+);
 
 // 检测屏幕尺寸
 const checkScreenSize = () => {
@@ -58,7 +64,8 @@ const allPrimaryRoutes = computed(() => {
   if (mainRoute && mainRoute.children) {
     return mainRoute.children.filter(
       (child) =>
-        child.meta?.showInNav && canAccessRouteTree(child, userPermissions.value)
+        child.meta?.showInNav &&
+        canAccessRouteTree(child, userPermissions.value, userRoleId.value)
     );
   }
   return [];
@@ -75,7 +82,7 @@ const navMenus = computed(() => {
       return currentPrimaryRoute.value.children.filter(
         (child) =>
           child.meta?.showInNav &&
-          canAccessRouteTree(child, userPermissions.value)
+          canAccessRouteTree(child, userPermissions.value, userRoleId.value)
       );
     }
     return [];

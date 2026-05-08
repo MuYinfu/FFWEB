@@ -48,7 +48,11 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '@/composables';
-import { hasPermissionForPath } from '@/utils/route-permission';
+import {
+  defaultTeamManagementTabPath,
+  hasPermissionForPath,
+  normalizeRoleIdForNav,
+} from '@/utils/route-permission';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   User,
@@ -96,9 +100,13 @@ const handleCommand = async (command: string) => {
       await router.push('/system/profile/account');
       break;
 
-    case 'team':
-      await router.push('/system/team/internal');
+    case 'team': {
+      const tab = defaultTeamManagementTabPath(
+        normalizeRoleIdForNav(userInfo.value?.role_id)
+      );
+      if (tab) await router.push(tab);
       break;
+    }
 
     case 'logout':
       await handleLogout();

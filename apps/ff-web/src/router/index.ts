@@ -24,15 +24,18 @@ import {
 } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
 import {
+  defaultTeamManagementTabPath,
   hasPermissionForPath,
   isLoginGrantedMeta,
+  normalizeRoleIdForNav,
+  passesRoleVisibility,
 } from '@/utils/route-permission';
 
-/** 首个在导航中可见且有权限的路由；无则返回 null（应进入 /welcome） */
 let router: Router;
 
 const findFirstPermittedPath = (): string | null => {
   const permissions = authManager.getUserInfo()?.permissions || [];
+  const rid = normalizeRoleIdForNav(authManager.getUserInfo()?.role_id);
   const root = router.getRoutes().find((item) => item.path === '/');
   if (!root?.children?.length) {
     return null;
@@ -41,6 +44,9 @@ const findFirstPermittedPath = (): string | null => {
   const walk = (routes: typeof root.children): string | null => {
     for (const route of routes) {
       if (!route.meta?.showInNav) {
+        continue;
+      }
+      if (!passesRoleVisibility(route.meta, rid)) {
         continue;
       }
       if (
@@ -62,10 +68,6 @@ const findFirstPermittedPath = (): string | null => {
   return walk(root.children);
 };
 
-/**
- * 在除「系统管理」以外的导航树中，是否存在任一 showInNav 路由可通过 RBAC 访问
- *（不含 meta.loginGranted）。用于判断用户是否仅有 system 侧能力：是则默认进欢迎页。
- */
 const hasNonSystemNavRBACAccess = (): boolean => {
   const permissions = authManager.getUserInfo()?.permissions || [];
   const root = router.getRoutes().find((item) => item.path === '/');
@@ -102,7 +104,6 @@ const resolveDefaultRootRedirect = (): string => {
   return findFirstPermittedPath() ?? '/welcome';
 };
 
-// 删除 lazyLoad 函数和 preloadRoutes 函数
 router = createRouter({
   history: createWebHistory(import.meta.env.VITE_APP_BASE_PATH || '/'),
   routes: [
@@ -365,11 +366,12 @@ router = createRouter({
                     showInNav: true,
                     permissionActions: ['query', 'create', 'edit', 'delete'],
                     teamListKind: 'internal',
+                    visibleRoleIds: [1, 3],
                   },
                   path: '/system/team/internal',
                   name: 'TeamManagementInternal',
                   component: () =>
-                    import('../views/system/team-management/index.vue'),
+                    import('../views/system/team-management/member.vue'),
                 },
                 {
                   meta: {
@@ -378,11 +380,12 @@ router = createRouter({
                     showInNav: true,
                     permissionActions: ['query', 'create', 'edit', 'delete'],
                     teamListKind: 'ssp',
+                    visibleRoleIds: [1, 2],
                   },
                   path: '/system/team/external-ssp',
                   name: 'TeamManagementExternalSsp',
                   component: () =>
-                    import('../views/system/team-management/index.vue'),
+                    import('../views/system/team-management/ssp-partner.vue'),
                 },
               ],
             },
@@ -439,7 +442,6 @@ router.beforeEach(async (to, _from, next) => {
     return;
   }
 
-  // 如果用户已登录且访问认证页面，重定向到首页（根路径会解析为首个有权限路由或欢迎页）
   if (isLoggedIn && isAuthPage) {
     next({ path: '/' });
     return;
@@ -449,6 +451,25 @@ router.beforeEach(async (to, _from, next) => {
     const permissions = userInfo?.permissions || [];
     const loginGranted = to.matched.some((r) => isLoginGrantedMeta(r.meta));
     if (!loginGranted && !hasPermissionForPath(to.path, permissions)) {
+      const fallbackPath = findFirstPermittedPath();
+      if (fallbackPath && fallbackPath !== to.path) {
+        next({ path: fallbackPath, replace: true });
+      } else {
+        next({ path: '/welcome', replace: true });
+      }
+      return;
+    }
+
+    const rid = normalizeRoleIdForNav(userInfo?.role_id);
+    const blockedByRole = to.matched.some(
+      (r) => !passesRoleVisibility(r.meta, rid)
+    );
+    if (blockedByRole) {
+      const teamFallback = defaultTeamManagementTabPath(rid);
+      if (teamFallback && teamFallback !== to.path) {
+        next({ path: teamFallback, replace: true });
+        return;
+      }
       const fallbackPath = findFirstPermittedPath();
       if (fallbackPath && fallbackPath !== to.path) {
         next({ path: fallbackPath, replace: true });

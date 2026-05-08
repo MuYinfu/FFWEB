@@ -153,6 +153,28 @@ export interface TakuConfig {
   banner_unit_id: string;
 }
 
+/** 门户应用表 portal_app（/ad/v1/apps） */
+export interface PortalAppRecord {
+  app_id: number;
+  company_id: number;
+  region: string;
+  os: number;
+  app_name: string;
+  app_type: string;
+  status: number;
+  package_name: string;
+  icon: string;
+  create_time: string;
+  update_time: string;
+}
+
+export interface PortalAppListData {
+  list: PortalAppRecord[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
 // 应用详细信息接口
 export interface AppDetail {
   id: number; // 自增id

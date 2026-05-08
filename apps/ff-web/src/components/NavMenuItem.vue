@@ -120,7 +120,11 @@ import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute, type RouteRecordNormalized } from 'vue-router';
 import { ArrowRight } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
-import { canAccessRouteTree, getFirstAccessibleChildPath } from '@/utils/route-permission';
+import {
+  canAccessRouteTree,
+  getFirstAccessibleChildPath,
+  normalizeRoleIdForNav,
+} from '@/utils/route-permission';
 
 interface Props {
   menu: RouteRecordNormalized;
@@ -133,6 +137,9 @@ const router = useRouter();
 const route = useRoute();
 const isExpanded = ref(false);
 const userPermissions = computed(() => authManager.getUserInfo()?.permissions || []);
+const userRoleId = computed(() =>
+  normalizeRoleIdForNav(authManager.getUserInfo()?.role_id)
+);
 
 // 检查是否有子菜单
 const hasChildren = computed(() => {
@@ -144,7 +151,8 @@ const children = computed(() => {
   if (!props.menu.children) return [];
   return props.menu.children.filter(
     (child) =>
-      child.meta?.showInNav && canAccessRouteTree(child, userPermissions.value)
+      child.meta?.showInNav &&
+      canAccessRouteTree(child, userPermissions.value, userRoleId.value)
   );
 });
 
@@ -172,7 +180,8 @@ const navigateTo = (path: string) => {
     // 如果有子菜单，导航到第一个子菜单
     const firstChildPath = getFirstAccessibleChildPath(
       props.menu,
-      userPermissions.value
+      userPermissions.value,
+      userRoleId.value
     );
     if (firstChildPath) {
       router.push(firstChildPath);

@@ -156,6 +156,10 @@ import {
   checkEmailRegistration,
 } from '@/api';
 import type { RegisterFormData } from '@/types/user';
+import {
+  isValidMainlandMobile,
+  MAINLAND_MOBILE_INVALID_MESSAGE,
+} from '@/utils/phone-cn';
 
 const router = useRouter();
 const formRef = ref();
@@ -298,6 +302,23 @@ const validateConfirmPassword = (
   }
 };
 
+const validateMainlandPhone = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
+  const phone = (value || '').trim();
+  if (!phone) {
+    callback();
+    return;
+  }
+  if (!isValidMainlandMobile(phone)) {
+    callback(new Error(MAINLAND_MOBILE_INVALID_MESSAGE));
+    return;
+  }
+  callback();
+};
+
 // 表单验证规则
 const rules = {
   company: [
@@ -309,11 +330,7 @@ const rules = {
   ],
   phone: [
     { required: true, message: '请输入手机号', trigger: 'blur' },
-    {
-      pattern: /^1[3-9]\d{9}$/,
-      message: '请确认手机号码是否正确',
-      trigger: 'blur',
-    },
+    { validator: validateMainlandPhone, trigger: 'blur' },
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },

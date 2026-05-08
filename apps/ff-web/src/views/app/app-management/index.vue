@@ -74,6 +74,7 @@
       <!-- 表格区域 -->
       <div class="table-section">
         <el-table
+          v-loading="loading"
           :data="appList"
           class="app-table"
           style="width: 100%"
@@ -139,6 +140,9 @@
               <div class="app-actions">
                 <!-- 保留前两个操作按钮 -->
                 <template v-if="isKf">
+                  <el-button link size="small" type="primary" @click="openEditApp(row)"
+                    >编辑</el-button
+                  >
                   <el-button link size="small" @click="deleteApp(row)"
                     >删除</el-button
                   >
@@ -148,14 +152,14 @@
                 </template>
                 <template v-else>
                   <el-button
-                    v-if="row.type === AppType.IOS"
+                    v-if="row.os === 1"
                     link
                     size="small"
                     @click="ipaUp(row)"
                     >ipa上传</el-button
                   >
                   <el-button
-                    v-else-if="row.type === AppType.ANDROID"
+                    v-else-if="row.os === 2"
                     link
                     size="small"
                     @click="ipaUp(row)"
@@ -199,6 +203,32 @@
         />
       </div>
     </div>
+
+    <el-dialog
+      v-model="editDialogVisible"
+      title="编辑应用"
+      width="480px"
+      destroy-on-close
+      @closed="resetEditForm"
+    >
+      <el-form label-width="88px">
+        <el-form-item label="应用名称">
+          <el-input v-model="editForm.app_name" maxlength="200" show-word-limit />
+        </el-form-item>
+        <el-form-item label="包名">
+          <el-input v-model="editForm.package_name" maxlength="256" />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-input-number v-model="editForm.status" :min="1" :max="3" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="editSaving" @click="submitEditApp"
+          >保存</el-button
+        >
+      </template>
+    </el-dialog>
 
     <!-- 新建应用抽屉 -->
     <CreateAppDrawer
@@ -247,7 +277,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { MoreFilled } from '@element-plus/icons-vue';
 import CreateAppDrawer from './components/CreateAppDrawer.vue';
@@ -256,9 +286,12 @@ import InputAppDrawer from './components/InputAppDrawer.vue';
 import VerifyAppDrawer from './components/VerifyAppDrawer.vue';
 import AdManagementDrawer from './components/AdManagementDrawer.vue';
 import ExternalAdManagementDrawer from './components/ExternalAdManagementDrawer.vue';
-import { 
-  // getAppList, 
-  downloadApp, createApp } from '@/api/app';
+import {
+  downloadApp,
+  listPortalApps,
+  deletePortalApp,
+  updatePortalApp,
+} from '@/api/app';
 import { handleDownloadResponse } from '@/utils/download';
 import { useUserStore } from '@ai/store/src/modules/user';
 
@@ -269,11 +302,20 @@ import type {
   AppIdFormData,
   VerifyAppFormData,
   AppDetail,
-  // AppListRequest,
+  PortalAppRecord,
 } from '@/types/app';
 
 const userStore = useUserStore();
 const isKf = true;
+const loading = ref(false);
+const editDialogVisible = ref(false);
+const editSaving = ref(false);
+const editForm = reactive({
+  id: 0,
+  app_name: '',
+  package_name: '',
+  status: 1,
+});
 const activeTab = ref<RegionTab>(RegionTab.CHINA);
 const currentPage = ref(1);
 const pageSize = ref(10);
@@ -299,58 +341,82 @@ const appList = ref<AppDetail[]>([]);
 // 选中的应用ID列表
 const selectedAppIds = ref<number[]>([]);
 
-// 获取应用列表的方法
-// const fetchAppList = async () => {
-//   try {
-//     loading.value = true;
+function portalRecordToAppDetail(row: PortalAppRecord): AppDetail {
+  return {
+    id: row.app_id,
+    app_name: row.app_name,
+    package_name: row.package_name || '',
+    region: row.region,
+    os: row.os,
+    app_type: row.app_type,
+    adjust: { app_id: '', identity_code: '' },
+    facebook: { app_id: '', token: '', install_ref_key: '' },
+    max: {
+      sdk_key: '',
+      incentive_unit_id: '',
+      interstitial_unit_id: '',
+      banner_unit_id: '',
+      native_unit_id: '',
+      admob_unit_id: '',
+    },
+    game_analytics: { game_key: '', secret_key: '' },
+    app_store_connect: { private_key: '', key_id: '', issuer_id: '' },
+    talking_data: { app_id: '' },
+    taku: {
+      app_id: '',
+      app_key: '',
+      native_unit_id: '',
+      incentive_unit_id: '',
+      interstitial_unit_id: '',
+      open_screen_unit_id: '',
+      banner_unit_id: '',
+    },
+    adns: {},
+    online_status: row.status,
+    image_url: row.icon || '',
+    package_url: '',
+    currency_symbol: '',
+    is_delete: 0,
+    channnel_name: '',
+    owner: [],
+    created_time: row.create_time,
+    updated_time: row.update_time,
+  };
+}
 
-//     // 构建请求参数
-//     const requestData: AppListRequest = {
-//       region: activeTab.value === RegionTab.CHINA ? ['中国'] : ['海外'],
-//       os: searchForm.os ? [searchForm.os === 'ios' ? 1 : 2] : [1, 2],
-//       app_search: searchForm.appName ? [searchForm.appName] : [],
-//       app_type: searchForm.appType ? [searchForm.appType] : [],
-//       page_size: pageSize.value,
-//       page_num: currentPage.value,
-//       no_page: false,
-//     };
+const fetchAppList = async () => {
+  loading.value = true;
+  try {
+    const region =
+      activeTab.value === RegionTab.CHINA ? '中国' : '海外';
+    const params: Parameters<typeof listPortalApps>[0] = {
+      page: currentPage.value,
+      page_size: pageSize.value,
+      region,
+    };
+    const name = searchForm.appName.trim();
+    if (name) params.app_name = name;
+    if (searchForm.appType) params.app_type = String(searchForm.appType);
+    if (searchForm.os === OSType.IOS) params.os = 1;
+    else if (searchForm.os === OSType.ANDROID) params.os = 2;
+    const pkg = searchForm.packageName.trim();
+    if (pkg) params.package_name = pkg;
 
-//     const response = await getAppList(requestData);
-//     appList.value = response.app_list;
-//     total.value = response.total_count;
-//   } catch (error) {
-//     console.error('获取应用列表失败:', error);
-//     ElMessage.error('获取应用列表失败');
-//   } finally {
-//     loading.value = false;
-//   }
-// };
-
-// // 转换OS类型显示
-// const getOSDisplay = (os: number) => {
-//   return os === 1 ? 'iOS' : 'Android';
-// };
-//
-// // 获取应用状态显示
-// const getStatusDisplay = (status: number) => {
-//   const statusMap: Record<number, string> = {
-//     1: 'Google Play已上架',
-//     2: 'Google Play待批准/未发布',
-//     3: '三方应用商店上架',
-//     4: 'App Store已上架',
-//     5: 'App Store待批准/未发布',
-//   };
-//   return statusMap[status] || '未知状态';
-// };
-//
-// // 获取应用状态类型
-// const getStatusType = (status: number) => {
-//   return [1, 3, 4].includes(status) ? 'success' : 'warning';
-// };
+    const data = await listPortalApps(params);
+    appList.value = data.list.map(portalRecordToAppDetail);
+    total.value = data.total;
+  } catch (error) {
+    console.error('获取应用列表失败:', error);
+    ElMessage.error('获取应用列表失败');
+  } finally {
+    loading.value = false;
+  }
+};
 
 const setActiveTab = (tab: RegionTab) => {
   activeTab.value = tab;
-  // fetchAppList(); // 切换tab时重新获取数据
+  currentPage.value = 1;
+  void fetchAppList();
 };
 
 const viewApp = (app: AppDetail) => {
@@ -369,6 +435,45 @@ const verifyApp = (app: AppDetail) => {
   verifyAppDrawerVisible.value = true;
 };
 
+const openEditApp = (app: AppDetail) => {
+  editForm.id = app.id;
+  editForm.app_name = app.app_name;
+  editForm.package_name = app.package_name || '';
+  editForm.status = app.online_status ?? 1;
+  editDialogVisible.value = true;
+};
+
+const resetEditForm = () => {
+  editForm.id = 0;
+  editForm.app_name = '';
+  editForm.package_name = '';
+  editForm.status = 1;
+};
+
+const submitEditApp = () => {
+  if (!editForm.id || !editForm.app_name.trim()) {
+    ElMessage.warning('请填写应用名称');
+    return;
+  }
+  editSaving.value = true;
+  updatePortalApp(editForm.id, {
+    app_name: editForm.app_name.trim(),
+    package_name: editForm.package_name.trim(),
+    status: editForm.status,
+  })
+    .then(() => {
+      ElMessage.success('已保存');
+      editDialogVisible.value = false;
+      void fetchAppList();
+    })
+    .catch(() => {
+      ElMessage.error('保存失败');
+    })
+    .finally(() => {
+      editSaving.value = false;
+    });
+};
+
 const deleteApp = (app: AppDetail) => {
   ElMessageBox.confirm(
     `确定删除应用: ${app.app_name} 吗？删除后，平台将不再记录该应用相关。历史数据将会保留，如需查看历史数据，请联系平台管理员。"`,
@@ -380,15 +485,14 @@ const deleteApp = (app: AppDetail) => {
       cancelButtonText: '取消',
     }
   ).then(() => {
-    createApp({
-      app: {
-        id: app.id,
-        is_delete: 1,
-      },
-    }).then(() => {
-      ElMessage.success(`删除应用: ${app.app_name}`);
-      // fetchAppList();
-    });
+    deletePortalApp(app.id)
+      .then(() => {
+        ElMessage.success(`已删除应用: ${app.app_name}`);
+        void fetchAppList();
+      })
+      .catch(() => {
+        ElMessage.error('删除失败');
+      });
   });
 };
 
@@ -406,10 +510,13 @@ const ipaUp = (app: AppDetail) => {
 
 const handleSizeChange = (size: number) => {
   pageSize.value = size;
+  currentPage.value = 1;
+  void fetchAppList();
 };
 
 const handleCurrentChange = (page: number) => {
   currentPage.value = page;
+  void fetchAppList();
 };
 
 // 打开新建应用抽屉
@@ -445,8 +552,7 @@ const downloadAppList = () => {
 
 // 处理创建应用成功
 const handleCreateAppSuccess = (appData: CreateAppFormData) => {
-  // 重新获取应用列表
-  // fetchAppList();
+  void fetchAppList();
   ElMessage.success(`应用 "${appData.appName}" 创建成功`);
 };
 
@@ -505,9 +611,21 @@ const handleExternalAdManagementConfirm = (data: Record<string, unknown>) => {
   // saveExternalAdConfig(selectedAppId.value, data);
 };
 
+let searchDebounce: ReturnType<typeof setTimeout> | null = null;
+watch(
+  () => ({ ...searchForm }),
+  () => {
+    if (searchDebounce) clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+      currentPage.value = 1;
+      void fetchAppList();
+    }, 400);
+  },
+  { deep: true }
+);
+
 onMounted(() => {
-  // 在组件挂载后获取应用列表数据
-  // fetchAppList();
+  void fetchAppList();
 });
 </script>
 

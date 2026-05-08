@@ -20,16 +20,16 @@
           />
         </el-form-item>
 
-        <el-form-item label="账号名称" prop="accountName">
+        <el-form-item :label="isExternalSspPartner ? '登录账号' : '账号名称'" prop="accountName">
           <el-input
             v-model="formData.accountName"
             placeholder="请填写账号名称"
             maxlength="10"
-            :disabled="!isEditing"
+            :disabled="!isEditing || isExternalSspPartner"
           />
         </el-form-item>
 
-        <el-form-item label="登录邮箱" prop="email">
+        <el-form-item v-if="!isExternalSspPartner" label="登录邮箱" prop="email">
           <el-input
             v-model="formData.email"
             placeholder="登录邮箱"
@@ -66,10 +66,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import { getPortalProfile, updatePortalProfile } from '@/api/profile';
 import { authManager } from '@/utils/auth';
+import {
+  isValidMainlandMobile,
+  MAINLAND_MOBILE_INVALID_MESSAGE,
+} from '@/utils/phone-cn';
 
 interface AccountFormData {
   companyName: string;
@@ -95,22 +99,40 @@ const snapshot = reactive<AccountFormData>({
   phone: '',
 });
 
-/** 与注册页一致：11 位、号段 1[3-9] */
-const PHONE_PATTERN = /^1[3-9]\d{9}$/;
-
-const formRules: FormRules<AccountFormData> = {
-  companyName: [{ required: true, message: '公司名称不能为空', trigger: 'blur' }],
-  accountName: [{ required: true, message: '请填写账号名称', trigger: 'blur' }],
-  email: [{ required: true, message: '登录邮箱不能为空', trigger: 'blur' }],
-  phone: [
-    { required: true, message: '请输入联系电话', trigger: 'blur' },
-    {
-      pattern: PHONE_PATTERN,
-      message: '请确认手机号码是否正确',
-      trigger: 'blur',
-    },
-  ],
+const validateMainlandPhone = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
+  const phone = (value || '').trim();
+  if (!phone) {
+    callback();
+    return;
+  }
+  if (!isValidMainlandMobile(phone)) {
+    callback(new Error(MAINLAND_MOBILE_INVALID_MESSAGE));
+    return;
+  }
+  callback();
 };
+
+/** 外部 SSP 合作方（role_id=6）使用占位邮箱，个人中心不展示、不校验邮箱 */
+const isExternalSspPartner = computed(() => authManager.getUserInfo()?.role_id === 6);
+
+const formRules = computed<FormRules<AccountFormData>>(() => {
+  const rules: FormRules<AccountFormData> = {
+    companyName: [{ required: true, message: '公司名称不能为空', trigger: 'blur' }],
+    accountName: [{ required: true, message: '请填写账号名称', trigger: 'blur' }],
+    phone: [
+      { required: true, message: '请输入联系电话', trigger: 'blur' },
+      { validator: validateMainlandPhone, trigger: 'blur' },
+    ],
+  };
+  if (!isExternalSspPartner.value) {
+    rules.email = [{ required: true, message: '登录邮箱不能为空', trigger: 'blur' }];
+  }
+  return rules;
+});
 
 const copyForm = (from: AccountFormData, to: AccountFormData) => {
   to.companyName = from.companyName;
