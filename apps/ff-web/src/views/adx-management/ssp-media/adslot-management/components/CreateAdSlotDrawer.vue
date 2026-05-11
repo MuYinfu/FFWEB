@@ -218,6 +218,7 @@ import { ref, reactive, watch, computed, nextTick } from 'vue';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import { createAdSlot, updateAdSlot, getAdSlotById, checkAdSlotNameExists, type CreateAdSlotRequest, type AdSlotListItem, type SspMaterialConfig } from '@/api/adslot';
 import { type SspListItem } from '@/api/ssp';
+import { DEDUCTION_RATIO_MAX, DEDUCTION_RATIO_MIN } from '@/config/deductionRatioBounds';
 import { AD_SLOT_TYPES } from '@/constants/adSlotTypes';
 import { INTERACTION_TYPES } from '@/constants/interactionTypes';
 import SspMaterialConfigForm from './SspMaterialConfigForm.vue';
@@ -494,7 +495,7 @@ const convertFlatToMaterialConfig = (data: any, adSlotType?: string): SspMateria
   return config;
 };
 
-// 自定义验证器：扣费比例（-20到100的整数，仅统一扣费时校验）
+// 自定义验证器：扣费比例（配置区间内整数，仅统一扣费时校验）
 const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
   if (formData.deduction_type !== 'unified') {
     callback();
@@ -505,8 +506,13 @@ const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
     return;
   }
   const numValue = Number(value);
-  if (isNaN(numValue) || numValue < -20 || numValue > 100 || !Number.isInteger(numValue)) {
-    callback(new Error('请输入-20到100之间的整数'));
+  if (
+    isNaN(numValue)
+    || numValue < DEDUCTION_RATIO_MIN
+    || numValue > DEDUCTION_RATIO_MAX
+    || !Number.isInteger(numValue)
+  ) {
+    callback(new Error(`请输入${DEDUCTION_RATIO_MIN}到${DEDUCTION_RATIO_MAX}之间的整数`));
   } else {
     callback();
   }
@@ -524,7 +530,7 @@ const handleDeductionTypeSelectionChange = (values: Array<'unified' | 'tiered'>)
   formData.deduction_type = nextType ?? 'delete';
 };
 
-// 处理扣费比例输入（只允许-20到100的整数）
+// 处理扣费比例输入（只允许配置区间内整数）
 const handleDeductionInput = (value: string) => {
   const cleanedValue = value.replace(/[^\d-]/g, '');
   const normalizedValue = `${cleanedValue.startsWith('-') ? '-' : ''}${cleanedValue.replace(/-/g, '')}`;
@@ -542,7 +548,7 @@ const handleDeductionInput = (value: string) => {
   const numericValue = Number(normalizedValue);
   if (Number.isNaN(numericValue)) return;
 
-  const boundedValue = Math.min(100, Math.max(-20, numericValue));
+  const boundedValue = Math.min(DEDUCTION_RATIO_MAX, Math.max(DEDUCTION_RATIO_MIN, numericValue));
   const nextValue = String(boundedValue);
   if (nextValue !== value) {
     formData.deduction_ratio = nextValue;
@@ -589,7 +595,7 @@ const formatTieredBid = (index: number, field: 'min' | 'max') => {
   else r.max_bid = formatted;
 };
 
-// 阶梯扣费比例输入：仅允许 -20 到 100 的整数
+// 阶梯扣费比例输入：仅允许配置区间内整数
 const handleTieredRatioInput = (value: string, index: number) => {
   const cleanedValue = value.replace(/[^\d-]/g, '');
   const normalizedValue = `${cleanedValue.startsWith('-') ? '-' : ''}${cleanedValue.replace(/-/g, '')}`;
@@ -606,7 +612,7 @@ const handleTieredRatioInput = (value: string, index: number) => {
   const numericValue = Number(normalizedValue);
   if (Number.isNaN(numericValue)) return;
 
-  const boundedValue = Math.min(100, Math.max(-20, numericValue));
+  const boundedValue = Math.min(DEDUCTION_RATIO_MAX, Math.max(DEDUCTION_RATIO_MIN, numericValue));
   formData.tiered_deduction_ranges[index].ratio = String(boundedValue);
 };
 
@@ -642,8 +648,13 @@ const tieredDeductionErrors = computed(() => {
         continue;
       }
       const ratioNum = Number(ratio);
-      if (Number.isNaN(ratioNum) || !Number.isInteger(ratioNum) || ratioNum < -20 || ratioNum > 100) {
-        errs[i] = '扣费比例须为-20到100之间的整数，单位为 %';
+      if (
+        Number.isNaN(ratioNum)
+        || !Number.isInteger(ratioNum)
+        || ratioNum < DEDUCTION_RATIO_MIN
+        || ratioNum > DEDUCTION_RATIO_MAX
+      ) {
+        errs[i] = `扣费比例须为${DEDUCTION_RATIO_MIN}到${DEDUCTION_RATIO_MAX}之间的整数，单位为 %`;
         continue;
       }
     }

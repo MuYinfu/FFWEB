@@ -61,7 +61,7 @@ export interface CreateSspRequest {
   qps_limit?: number; // QPS限额，非必填
   timeout_threshold?: number; // 超时阈值（ms），非必填
   billing_rule: number; // 计费规则：1-最高价计费，2-次高价计费
-  deduction_ratio: number; // 扣费比例（0-100），必填
+  deduction_ratio: number; // 扣费比例（%），区间见 @/config/deductionRatioBounds
   /** 扣费时间，YYYY-MM-DD HH:mm:ss，必填 */
   deduction_time: string;
   operator_account?: string;

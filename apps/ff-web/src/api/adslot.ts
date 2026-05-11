@@ -135,7 +135,7 @@ export interface CreateAdSlotRequest {
   video_duration_min?: number; // 视频时长最小值（1-60秒）
   video_duration_max?: number; // 视频时长最大值（1-60秒）
   qps_limit?: number; // QPS限额，非必填
-  deduction_ratio?: number; // 扣费比例（0-20），统一扣费时必填
+  deduction_ratio?: number; // 扣费比例（%），统一扣费时必填；区间见 @/config/deductionRatioBounds
   deduction_type?: 'unified' | 'tiered' | 'delete' | undefined; // 扣费类型：统一扣费 / 阶梯扣费 / 删除
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time: string | undefined; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss
@@ -170,7 +170,7 @@ export interface UpdateAdSlotRequest {
   custom_material_sizes?: string; // 自定义素材尺寸，格式：宽:高,宽:高
   video_duration_min?: number; // 视频时长最小值（1-60秒）
   video_duration_max?: number; // 视频时长最大值（1-60秒）
-  deduction_ratio?: number | null; // 扣费比例（0-20），统一扣费时传；非统一时传 null
+  deduction_ratio?: number | null; // 扣费比例（%），统一扣费时传；非统一时传 null
   deduction_type?: 'unified' | 'tiered' | 'delete' | null; // 扣费类型：统一扣费 / 阶梯扣费 / 删除；清空时传 null
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[] | null; // 阶梯扣费配置；非阶梯时传 null
   deduction_time?: string | null; // 扣费时间，格式：YYYY-MM-DD HH:mm:ss；清空时传 null
