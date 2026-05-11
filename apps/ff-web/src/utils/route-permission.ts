@@ -47,7 +47,7 @@ export const passesRoleVisibility = (
 /**
  * 团队管理子 Tab 默认落地路径（与路由 meta.visibleRoleIds 一致）
  * - 内部员工：role 1、3
- * - 外部合作方（SSP）：role 1、2
+ * - 外部公司账号 / SSP：role 1、2（默认仍优先 SSP 子路径以保持原行为）
  */
 export const defaultTeamManagementTabPath = (
   roleId: number | undefined

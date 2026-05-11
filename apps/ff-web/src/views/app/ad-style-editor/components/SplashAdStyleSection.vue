@@ -104,6 +104,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
+import { copyTextExecCommand } from '@/utils/copyTextExecCommand';
 
 // Props
 interface Props {
@@ -149,12 +150,10 @@ const generateTemplateId = (orientation: string) => {
 };
 
 // 复制模版ID
-const copyTemplateId = async (templateId: string) => {
-  try {
-    await navigator.clipboard.writeText(templateId);
+const copyTemplateId = (templateId: string) => {
+  if (copyTextExecCommand(templateId)) {
     ElMessage.success('模版ID已复制到剪贴板');
-  } catch (err) {
-    console.error('复制失败:', err);
+  } else {
     ElMessage.error('复制失败，请手动复制');
   }
 };

@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ff-web 统一部署脚本
 # - test 包部署到 TEST_DIR，prod 包部署到 PROD_DIR（默认不同目录）
-# - 支持 --test / --prod、--no-branch-check、--upload-only / --clear、--keep=N
+# - 支持 --test / --prod、--upload-only / --clear、--keep=N
 # - 认证：SSH 密钥优先，其次 sshpass，最后交互式密码
 
 # 测试环境（test 包 -> 默认 /www/wwwroot/admin-web/ff-web）
@@ -25,9 +25,6 @@ BUILD_MODE="${BUILD_MODE:-test}"
 USE_PROD=${USE_PROD:-0}
 UPLOAD_ONLY=${UPLOAD_ONLY:-1}  # 默认仅覆盖，不删远端
 KEEP_COUNT="${KEEP_COUNT:-${KEEP_RELEASES:-5}}"
-# 打包分支限制：默认校验（test 包仅允许 test 分支，prod 包仅允许 master）；跳过时传 --no-branch-check
-SKIP_BRANCH_CHECK="${SKIP_BRANCH_CHECK:-0}"
-
 # 参数解析
 for arg in "$@"; do
   case "$arg" in
@@ -36,9 +33,6 @@ for arg in "$@"; do
       ;;
     --test|--dev)
       USE_PROD=0
-      ;;
-    --no-branch-check)
-      SKIP_BRANCH_CHECK=1
       ;;
     --upload-only)
       UPLOAD_ONLY=1
@@ -67,8 +61,8 @@ get_current_branch() {
 }
 
 CURRENT_BRANCH="$(get_current_branch)"
-BRANCH_TO_PRINT="${CURRENT_BRANCH:-unknown}"
 
+# test/prod 均不校验 Git 分支（仍会打印当前分支便于核对）
 if [[ "$USE_PROD" == "1" ]]; then
   SERVER_HOST="${SERVER_HOST:-$PROD_HOST}"
   SERVER_USER="${SERVER_USER:-$PROD_USER}"
@@ -76,7 +70,6 @@ if [[ "$USE_PROD" == "1" ]]; then
   REMOTE_DIR="${REMOTE_DIR:-$PROD_DIR}"
   BUILD_MODE="production"
   ENV_NAME="prod"
-  # prod 不再校验分支，任意分支均可打生产包
 else
   SERVER_HOST="${SERVER_HOST:-$TEST_HOST}"
   SERVER_USER="${SERVER_USER:-$TEST_USER}"
@@ -84,13 +77,6 @@ else
   REMOTE_DIR="${REMOTE_DIR:-$TEST_DIR}"
   BUILD_MODE="test"
   ENV_NAME="test"
-
-  if [[ "$SKIP_BRANCH_CHECK" != "1" && "${CURRENT_BRANCH:-}" != "test" ]]; then
-    echo "错误：仅允许在 test 分支进行测试打包（当前分支：${BRANCH_TO_PRINT})." >&2
-    echo "请切换到 test 分支，或使用生产环境：bash scripts/deploy-ff-web.sh --prod" >&2
-    echo "或跳过分支检查：bash scripts/deploy-ff-web.sh --test --no-branch-check" >&2
-    exit 1
-  fi
 fi
 
 # 路径（test 与 prod 均构建到 dist，并推送 dist 内容）

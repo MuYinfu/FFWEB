@@ -375,6 +375,20 @@ router = createRouter({
                 },
                 {
                   meta: {
+                    title: '外部公司员工',
+                    icon: Management,
+                    showInNav: true,
+                    permissionActions: ['query', 'create', 'edit', 'delete'],
+                    teamListKind: 'external_company',
+                    visibleRoleIds: [1, 2],
+                  },
+                  path: '/system/team/external-company',
+                  name: 'TeamManagementExternalCompany',
+                  component: () =>
+                    import('../views/system/team-management/out-member.vue'),
+                },
+                {
+                  meta: {
                     title: '外部合作方（SSP）',
                     icon: OfficeBuilding,
                     showInNav: true,

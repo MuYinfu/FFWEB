@@ -37,6 +37,17 @@
         </el-table-column>
         <el-table-column prop="email" label="邮箱" min-width="220" align="center" />
         <el-table-column prop="phone" label="联系电话" min-width="150" align="center" />
+        <el-table-column
+          v-if="listKindQuery === 'external_company'"
+          prop="company_name"
+          label="公司"
+          min-width="160"
+          align="center"
+        >
+          <template #default="{ row }">
+            {{ row.company_name?.trim() || '-' }}
+          </template>
+        </el-table-column>
         <el-table-column prop="role_name" label="角色" min-width="140" align="center" />
         <el-table-column prop="create_time" label="创建时间" min-width="180" align="center" />
         <el-table-column
@@ -93,6 +104,19 @@
           <el-input
             v-model="memberForm.company_name"
             placeholder="与 SSP 合作方签约主体一致"
+            maxlength="100"
+            show-word-limit
+          />
+        </el-form-item>
+
+        <el-form-item
+          v-if="!isEditMode && isInternalOperator && isExternalCompanyTab"
+          label="外部公司全称"
+          prop="company_name"
+        >
+          <el-input
+            v-model="memberForm.company_name"
+            placeholder="与营业执照或签约主体一致"
             maxlength="100"
             show-word-limit
           />
@@ -211,6 +235,7 @@ import {
   isValidMainlandMobile,
   MAINLAND_MOBILE_INVALID_MESSAGE,
 } from '@/utils/phone-cn';
+import { copyTextExecCommand } from '@/utils/copyTextExecCommand';
 
 interface ManagedAppOption {
   id: string;
@@ -226,12 +251,17 @@ interface AuthorizationItem {
 
 const route = useRoute();
 
-const listKindQuery = computed((): 'internal' | 'ssp' | undefined => {
+const listKindQuery = computed((): 'internal' | 'ssp' | 'external_company' | undefined => {
   const segment = route.meta.teamListKind;
   if (segment === 'ssp') return 'ssp';
   if (segment === 'internal') return 'internal';
+  if (segment === 'external_company') return 'external_company';
   return undefined;
 });
+
+const isExternalCompanyTab = computed(
+  () => route.meta.teamListKind === 'external_company'
+);
 
 const tableLoading = ref(false);
 const submitLoading = ref(false);
@@ -270,6 +300,10 @@ const drawerTitle = computed(() => (isEditMode.value ? '编辑成员' : '新增�
 
 const baseRoleDisplayOptions = computed(() => {
   const op = currentOperatorRoleId.value;
+  const kind = route.meta.teamListKind;
+  if ((op === 1 || op === 2) && kind === 'external_company') {
+    return roleOptions.value.filter((r) => [3, 4, 5].includes(r.role_id));
+  }
   if (op === 1) {
     return roleOptions.value.filter((r) => r.role_id === 2);
   }
@@ -408,18 +442,31 @@ const validateRoleId = (
   callback();
 };
 
-const validateCompanyNameForSsp = (
+const validateCompanyName = (
   _rule: unknown,
   value: string,
   callback: (error?: Error) => void
 ) => {
-  if (!isInternalOperator.value || memberForm.role_id !== 6) {
+  if (!isInternalOperator.value) {
     callback();
     return;
   }
-  const v = (value || '').trim();
-  if (!v) {
-    callback(new Error('请填写 SSP 合作方公司全称'));
+  if (memberForm.role_id === 6) {
+    const v = (value || '').trim();
+    if (!v) {
+      callback(new Error('请填写 SSP 合作方公司全称'));
+      return;
+    }
+    callback();
+    return;
+  }
+  if (isExternalCompanyTab.value && !isEditMode.value) {
+    const v = (value || '').trim();
+    if (!v) {
+      callback(new Error('请填写外部公司全称'));
+      return;
+    }
+    callback();
     return;
   }
   callback();
@@ -429,7 +476,7 @@ const formRules: FormRules = {
   email: [{ validator: validateEmailForCreate, trigger: 'blur' }],
   phone: [{ validator: validatePhone, trigger: 'blur' }],
   role_id: [{ validator: validateRoleId, trigger: 'change' }],
-  company_name: [{ validator: validateCompanyNameForSsp, trigger: 'blur' }],
+  company_name: [{ validator: validateCompanyName, trigger: 'blur' }],
   authorizations: [{ validator: validateAuthorizations, trigger: 'change' }],
 };
 
@@ -492,11 +539,10 @@ const removeAuthorization = (idx: number) => {
   memberForm.authorizations.splice(idx, 1);
 };
 
-const copyInitPassword = async () => {
-  try {
-    await navigator.clipboard.writeText(memberForm.password);
-    ElMessage.success('初始化密码已复制');
-  } catch {
+const copyInitPassword = () => {
+  if (copyTextExecCommand(memberForm.password ?? '')) {
+    ElMessage.success('密码已复制到剪贴板');
+  } else {
     ElMessage.error('复制失败，请手动复制');
   }
 };
@@ -632,7 +678,11 @@ const submitMember = async () => {
         company_name:
           isInternalOperator.value && memberForm.role_id === 6
             ? memberForm.company_name.trim()
-            : undefined,
+            : isInternalOperator.value &&
+                isExternalCompanyTab.value &&
+                [3, 4, 5].includes(memberForm.role_id)
+              ? memberForm.company_name.trim()
+              : undefined,
         phone: memberForm.phone.trim(),
         role_id: memberForm.role_id,
         password: memberForm.password,

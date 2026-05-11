@@ -16,10 +16,7 @@
     }
   },
   "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "src/**/*.vue",
-    "src/**/*.d.ts",
+    "src/**/*",
     "../../packages/request/src/types.d.ts"
   ]
 }

@@ -97,6 +97,7 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
+import { copyTextExecCommand } from '@/utils/copyTextExecCommand';
 import { Close } from '@element-plus/icons-vue';
 import {
   RegionTab,
@@ -490,24 +491,15 @@ const visible = computed({
 });
 
 // 复制到剪贴板
-const copyToClipboard = async (text: string) => {
+const copyToClipboard = (text: string) => {
   if (!text || text === '-') {
     ElMessage.warning('无内容可复制');
     return;
   }
-
-  try {
-    await navigator.clipboard.writeText(text);
+  if (copyTextExecCommand(text)) {
     ElMessage.success('复制成功');
-  } catch (error) {
-    // 降级方案
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    document.body.appendChild(textArea);
-    textArea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textArea);
-    ElMessage.success('复制成功');
+  } else {
+    ElMessage.error('复制失败，请手动复制');
   }
 };
 

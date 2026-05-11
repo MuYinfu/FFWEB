@@ -172,6 +172,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
+import { copyTextExecCommand } from '@/utils/copyTextExecCommand';
 import { Plus, Minus } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 
@@ -349,12 +350,11 @@ const generateSlotId = (industry: string, os: string, type: string) => {
 };
 
 // 复制广告位ID
-const copySlotId = async (slotId: string) => {
-  try {
-    await navigator.clipboard.writeText(slotId);
+const copySlotId = (slotId: string) => {
+  if (copyTextExecCommand(slotId)) {
     ElMessage.success('广告位ID已复制到剪贴板');
-  } catch (error) {
-    ElMessage.error('复制失败');
+  } else {
+    ElMessage.error('复制失败，请手动复制');
   }
 };
 

@@ -11,6 +11,8 @@ export interface TeamMemberItem {
   phone: string;
   role_id: number;
   role_name: string;
+  /** list_kind=external_company 时由后端返回 */
+  company_name?: string;
   initial_password_plain?: string;
   authorized_apps?: AuthorizedAppGrant[];
   create_time: string;
@@ -46,6 +48,8 @@ export interface UpdateTeamMemberRequest {
 export interface TeamSearchForm {
   username: string;
   email: string;
-  /** 与后端 list_kind 一致：internal | ssp */
-  list_kind?: 'internal' | 'ssp';
+  /** 公司名称模糊筛选，对应查询参数 company_name */
+  company_name?: string;
+  /** 与后端 list_kind 一致：internal | ssp | external_company */
+  list_kind?: 'internal' | 'ssp' | 'external_company';
 }

@@ -159,6 +159,7 @@ import {
   type SspPartnerListItem,
 } from '@/api/ssp-partner';
 import { checkSspNameExists, checkCompanyNameExists } from '@/api/ssp';
+import { copyTextExecCommand } from '@/utils/copyTextExecCommand';
 
 const loading = ref(false);
 const submitting = ref(false);
@@ -432,12 +433,11 @@ const openEdit = (row: SspPartnerListItem) => {
   });
 };
 
-const copyPwd = async () => {
-  try {
-    await navigator.clipboard.writeText(formData.password);
-    ElMessage.success('已复制');
-  } catch {
-    ElMessage.error('复制失败');
+const copyPwd = () => {
+  if (copyTextExecCommand(formData.password ?? '')) {
+    ElMessage.success('密码已复制到剪贴板');
+  } else {
+    ElMessage.error('复制失败，请手动复制');
   }
 };
 

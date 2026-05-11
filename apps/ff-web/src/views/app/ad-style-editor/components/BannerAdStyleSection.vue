@@ -113,6 +113,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
+import { copyTextExecCommand } from '@/utils/copyTextExecCommand';
 
 const props = defineProps({
   appInfo: {
@@ -283,13 +284,11 @@ const updateSizePrice = (sizeId, price) => {
 };
 
 // 复制模版ID
-const copyTemplateId = async (templateId) => {
-  try {
-    await navigator.clipboard.writeText(templateId);
+const copyTemplateId = (templateId) => {
+  if (copyTextExecCommand(String(templateId ?? ''))) {
     ElMessage.success('模版ID已复制到剪贴板');
-  } catch (err) {
+  } else {
     ElMessage.error('复制失败，请手动复制');
-    console.error('复制失败:', err);
   }
 };
 
