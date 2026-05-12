@@ -107,6 +107,7 @@ import {
   checkCompanyNameExists,
   type SspListItem,
 } from '@/api/ssp';
+import { DEDUCTION_RATIO_MAX, DEDUCTION_RATIO_MIN } from '@/config/deductionRatioBounds';
 import { authManager } from '@/utils/auth';
 
 // Props
@@ -200,15 +201,20 @@ const validatePositiveInteger = (_rule: any, value: any, callback: any) => {
   }
 };
 
-// 自定义验证器：扣费比例（-20到100的整数）
+// 自定义验证器：扣费比例（配置区间内整数）
 const validateDeductionRatio = (_rule: any, value: any, callback: any) => {
   if (value === '' || value === undefined || value === null) {
     callback(new Error('请输入扣费比例'));
     return;
   }
   const numValue = Number(value);
-  if (isNaN(numValue) || numValue < -20 || numValue > 100 || !Number.isInteger(numValue)) {
-    callback(new Error('请输入-20到100之间的整数'));
+  if (
+    isNaN(numValue)
+    || numValue < DEDUCTION_RATIO_MIN
+    || numValue > DEDUCTION_RATIO_MAX
+    || !Number.isInteger(numValue)
+  ) {
+    callback(new Error(`请输入${DEDUCTION_RATIO_MIN}到${DEDUCTION_RATIO_MAX}之间的整数`));
   } else {
     callback();
   }
@@ -500,7 +506,7 @@ const handleTimeoutInput = (value: string) => {
   }
 };
 
-// 处理扣费比例输入（只允许-20到100的整数）
+// 处理扣费比例输入（只允许配置区间内整数）
 const handleDeductionInput = (value: string) => {
   // 仅保留数字和负号，且负号只能在首位
   const cleanedValue = value.replace(/[^\d-]/g, '');
@@ -520,7 +526,7 @@ const handleDeductionInput = (value: string) => {
   const numericValue = Number(normalizedValue);
   if (Number.isNaN(numericValue)) return;
 
-  const boundedValue = Math.min(100, Math.max(-20, numericValue));
+  const boundedValue = Math.min(DEDUCTION_RATIO_MAX, Math.max(DEDUCTION_RATIO_MIN, numericValue));
   const nextValue = String(boundedValue);
   if (nextValue !== value) {
     formData.deduction_ratio = nextValue;
