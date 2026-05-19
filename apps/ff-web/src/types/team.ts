@@ -46,8 +46,8 @@ export interface UpdateTeamMemberRequest {
 }
 
 export interface TeamSearchForm {
-  username: string;
-  email: string;
+  username?: string;
+  email?: string;
   /** 公司名称模糊筛选，对应查询参数 company_name */
   company_name?: string;
   /** 与后端 list_kind 一致：internal | ssp | external_company */

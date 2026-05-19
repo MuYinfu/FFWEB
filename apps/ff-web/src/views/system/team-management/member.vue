@@ -526,7 +526,11 @@ function isOsCheckboxDisabled(item: AuthorizationItem, os: string): boolean {
 
 const onAppChanged = (item: AuthorizationItem) => {
   const allowed = getAllowedOsLabels(item);
-  item.osList = item.osList.filter((os) => allowed.includes(os));
+  if (!item.appId?.trim() || !allowed.length) {
+    item.osList = [];
+    return;
+  }
+  item.osList = [...allowed];
 };
 
 const addAuthorization = () => {
@@ -573,8 +577,8 @@ const loadMemberList = async () => {
   tableLoading.value = true;
   try {
     const resp = await getTeamMemberList({
-      username: searchForm.username.trim(),
-      email: searchForm.email.trim(),
+      username: searchForm.username?.trim() || undefined,
+      email: searchForm.email?.trim() || undefined,
       list_kind: listKindQuery.value,
     });
     memberList.value = resp?.list || [];
