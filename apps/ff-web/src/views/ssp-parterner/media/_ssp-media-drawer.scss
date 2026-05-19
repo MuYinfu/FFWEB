@@ -1,0 +1,23 @@
+.portal-drawer-form {
+  padding: 20px;
+}
+
+:deep(.portal-drawer-form .el-form-item) {
+  margin-bottom: 28px;
+}
+
+:deep(.portal-drawer-form .el-form-item__error) {
+  line-height: 1.2;
+  min-height: auto !important;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-all;
+  font-size: 12px;
+  padding-top: 0;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}

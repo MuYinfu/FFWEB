@@ -34,7 +34,7 @@
         <el-form-item label="请求DSP" prop="request_dsp_type" class="request-dsp-item">
           <el-radio-group v-model="formData.request_dsp_type">
             <el-radio :label="1">定向请求</el-radio>
-            <el-radio :label="0">全部请求</el-radio>
+            <el-radio :label="0" :disabled="isTestSlot">全部请求</el-radio>
           </el-radio-group>
         </el-form-item>
 
@@ -213,12 +213,25 @@ import {
 } from '@/api/dsp-adslot';
 import { authManager } from '@/utils/auth';
 
+type AdConfigSubmitData = {
+  request_dsp_type: number;
+  request_start_time?: string;
+  request_end_time?: string;
+  dsp_target_configs?: DspTargetConfig[];
+  operator_account?: string;
+  operator_email?: string;
+};
+
 // Props
 interface Props {
   modelValue: boolean;
   adSlotData?: AdSlotListItem | null;
   dspList?: DspListItem[];
   dspAdslotList?: DspAdslotListItem[];
+  /** 外部门户等场景：自定义拉取详情 */
+  fetchDetail?: (id: number) => Promise<AdSlotListItem>;
+  /** 外部门户等场景：自定义保存广告配置 */
+  saveConfig?: (id: number, data: AdConfigSubmitData) => Promise<void>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -243,21 +256,61 @@ const submitting = ref(false);
 const originalRequestStartTime = ref<string | undefined>(undefined);
 const originalRequestEndTime = ref<string | undefined>(undefined);
 
+// 广告位属性：1-正式 2-测试(测试预算)
+const slotAttr = ref(1);
+const isTestSlot = computed(() => slotAttr.value === 2);
+
+/** 测试预算专用 DSP（cid=100） */
+const TEST_BUDGET_DSP_CID = '100';
+
+const normalizeCid = (cid: string | undefined) => (cid != null && cid !== '' ? String(cid) : '');
+
+/** 按 slot_attr 过滤 DSP cid：测试位仅 cid=100，正式位排除 cid=100 */
+const matchesSlotAttrCidFilter = (cid: string | undefined) => {
+  const normalized = normalizeCid(cid);
+  if (isTestSlot.value) {
+    return normalized === TEST_BUDGET_DSP_CID;
+  }
+  return normalized !== TEST_BUDGET_DSP_CID;
+};
+
+/** 测试广告位仅允许定向请求 */
+const enforceTestSlotRequestDspType = () => {
+  if (!isTestSlot.value) return;
+  if (formData.request_dsp_type === 0) {
+    formData.request_dsp_type = 1;
+  }
+  if (formData.request_dsp_type === 1 && formData.dsp_target_configs.length === 0) {
+    formData.dsp_target_configs.push({
+      cid: undefined,
+      ad_id: undefined,
+      traffic_ratio: 100,
+      package_names: '',
+      exclude_package_names: '',
+      cascader_value: undefined,
+    });
+  }
+};
+
 // 处理后的DSP列表和DSP广告位列表（过滤条件：ad_config_status为1且ad_slot_type与当前SSP广告位类型一致且os匹配）
 const filteredDspAdslotList = computed(() => {
   if (!props.adSlotData?.ad_slot_type) return [];
   
   return props.dspAdslotList.filter(
-    slot => slot.ad_config_status === 1 && 
-            slot.ad_slot_type === props.adSlotData?.ad_slot_type &&
-            slot.os === props.adSlotData?.os
+    slot =>
+      slot.ad_config_status === 1 &&
+      slot.ad_slot_type === props.adSlotData?.ad_slot_type &&
+      slot.os === props.adSlotData?.os &&
+      matchesSlotAttrCidFilter(slot.cid)
   );
 });
 
 // 处理后的DSP列表（只包含有符合条件的广告位的DSP）
 const filteredDspList = computed(() => {
   const dspCids = new Set(filteredDspAdslotList.value.map(slot => slot.cid));
-  return props.dspList.filter(dsp => dsp.cid && dspCids.has(dsp.cid));
+  return props.dspList.filter(
+    dsp => dsp.cid && dspCids.has(dsp.cid) && matchesSlotAttrCidFilter(dsp.cid)
+  );
 });
 
 /** 级联项状态圆点：1 为 #409eff，否则 #dcdfe6 */
@@ -516,7 +569,9 @@ const visible = computed({
 const loadAdSlotDetail = async () => {
   if (!props.adSlotData?.id) return;
   try {
-    const detail = await getAdSlotById(props.adSlotData.id);
+    const detail = props.fetchDetail
+      ? await props.fetchDetail(props.adSlotData.id)
+      : await getAdSlotById(props.adSlotData.id);
     
     // 保存原始时间值
     originalRequestStartTime.value = detail.request_start_time;
@@ -554,13 +609,22 @@ const loadAdSlotDetail = async () => {
       return extendedConfig;
     });
     
+    slotAttr.value = detail.slot_attr ?? props.adSlotData?.slot_attr ?? 1;
+
+    let requestDspType = detail.request_dsp_type !== undefined ? detail.request_dsp_type : 0;
+    if (isTestSlot.value && requestDspType === 0) {
+      requestDspType = 1;
+    }
+
     // 更新表单数据
     Object.assign(formData, {
-      request_dsp_type: detail.request_dsp_type !== undefined ? detail.request_dsp_type : 0,
+      request_dsp_type: requestDspType,
       dsp_target_configs: processedConfigs,
       request_start_time: detail.request_start_time,
       request_end_time: detail.request_end_time,
     });
+
+    enforceTestSlotRequestDspType();
 
     // 如果定向请求但没有配置，添加一个默认配置
     if (formData.request_dsp_type === 1 && formData.dsp_target_configs.length === 0) {
@@ -674,8 +738,12 @@ const handleSubmit = async () => {
       }
 
       if (!props.adSlotData) return;
-      
-      await updateAdSlot(props.adSlotData.id, submitData);
+
+      if (props.saveConfig) {
+        await props.saveConfig(props.adSlotData.id, submitData);
+      } else {
+        await updateAdSlot(props.adSlotData.id, submitData);
+      }
 
       ElMessage.success('更新广告配置成功');
       emit('success');
@@ -690,6 +758,10 @@ const handleSubmit = async () => {
 
 // 监听请求DSP类型变化
 watch(() => formData.request_dsp_type, (newValue) => {
+  if (isTestSlot.value && newValue === 0) {
+    formData.request_dsp_type = 1;
+    return;
+  }
   if (newValue === 1) {
     // 如果切换到定向请求且没有配置项，添加一个默认配置项
     if (formData.dsp_target_configs.length === 0) {
@@ -714,6 +786,7 @@ watch(() => formData.request_dsp_type, (newValue) => {
 // 监听抽屉打开和adSlotData变化，重置表单
 watch([visible, () => props.adSlotData], ([newVisible]) => {
   if (newVisible) {
+    slotAttr.value = props.adSlotData?.slot_attr ?? 1;
     nextTick(() => {
       resetForm();
     });

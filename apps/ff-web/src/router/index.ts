@@ -51,7 +51,7 @@ const findFirstPermittedPath = (): string | null => {
       }
       if (
         isLoginGrantedMeta(route.meta) ||
-        hasPermissionForPath(route.path, permissions)
+        hasPermissionForPath(route.path, permissions, route.meta)
       ) {
         return route.path;
       }
@@ -68,41 +68,8 @@ const findFirstPermittedPath = (): string | null => {
   return walk(root.children);
 };
 
-const hasNonSystemNavRBACAccess = (): boolean => {
-  const permissions = authManager.getUserInfo()?.permissions || [];
-  const root = router.getRoutes().find((item) => item.path === '/');
-  if (!root?.children?.length) {
-    return false;
-  }
-
-  const walk = (routes: typeof root.children): boolean => {
-    for (const route of routes) {
-      const p = route.path || '';
-      if (p === '/welcome' || p.startsWith('/system')) {
-        continue;
-      }
-      if (
-        route.meta?.showInNav &&
-        hasPermissionForPath(route.path, permissions)
-      ) {
-        return true;
-      }
-      if (route.children?.length && walk(route.children)) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  return walk(root.children);
-};
-
-const resolveDefaultRootRedirect = (): string => {
-  if (!hasNonSystemNavRBACAccess()) {
-    return '/welcome';
-  }
-  return findFirstPermittedPath() ?? '/welcome';
-};
+const resolveDefaultRootRedirect = (): string =>
+  findFirstPermittedPath() ?? '/welcome';
 
 router = createRouter({
   history: createWebHistory(import.meta.env.VITE_APP_BASE_PATH || '/'),
@@ -121,6 +88,100 @@ router = createRouter({
           },
           component: () => import('../views/welcome/index.vue'),
         },
+
+        {
+          meta: {
+            title: '首页',
+            icon: HomeFilled,
+            showInNav: true,
+            permissionCode: 'ssp-home',
+            permissionActions: ['query'],
+          },
+          path: '/ssp-home',
+          name: 'SspHome',
+          component: () =>
+            import('../views/ssp-parterner/home/index.vue'),
+        },
+        {
+          meta: {
+            title: '广告位',
+            icon: Grid,
+            showInNav: true,
+            permissionCode: 'ssp-media',
+          },
+          path: '/ssp-media',
+          name: 'SspMedia',
+          redirect: '/ssp-media/home',
+          children: [
+            {
+              meta: {
+                title: '媒体信息',
+                icon: List,
+                showInNav: true,
+                permissionCode: 'ssp-media-home',
+              },
+              path: '/ssp-media/home',
+              name: 'SspMediaHome',
+              redirect: '/ssp-media/info',
+              children: [
+                {
+                  meta: {
+                    title: '媒体列表',
+                    icon: List,
+                    showInNav: true,
+                    permissionCode: 'ssp-media-info',
+                    permissionActions: ['query','create','edit','delete'],
+                  },
+                  path: '/ssp-media/info',
+                  name: 'SspMediaInfo',
+                  component: () =>
+                    import('../views/ssp-parterner/media/info/index.vue'),
+                },
+                {
+                  meta: {
+                    title: '广告位管理',
+                    icon: Grid,
+                    showInNav: true,
+                    permissionCode: 'ssp-media-adslot',
+                    permissionActions: ['query','create','edit','delete'],
+                  },
+                  path: '/ssp-media/adslot',
+                  name: 'SspMediaAdslot',
+                  component: () =>
+                    import('../views/ssp-parterner/media/adslot/index.vue'),
+                },
+              ],
+            },
+          ],
+        },
+        {
+          meta: {
+            title: '报表',
+            icon: TrendCharts,
+            showInNav: true,
+            permissionCode: 'ssp-monitor',
+            permissionActions: ['query'],
+          },
+          path: '/ssp-monitor',
+          name: 'SspMonitor',
+          component: () =>
+            import('../views/ssp-parterner/monitor/index.vue'),
+        },
+        {
+          meta: {
+            title: '接入',
+            icon: Key,
+            showInNav: true,
+            permissionCode: 'ssp-integration',
+            permissionActions: ['query'],
+          },
+          path: '/ssp-integration',
+          name: 'SspIntegration',
+          component: () =>
+            import('../views/ssp-parterner/integration/layout.vue'),
+        },
+
+        // 内部路由
         {
           meta: {
             title: '应用',
@@ -298,6 +359,8 @@ router = createRouter({
             },
           ],
         },
+
+        // 公共路由
         {
           meta: {
             title: '系统管理',
@@ -419,7 +482,6 @@ router = createRouter({
         },
       ],
     },
-
     {
       path: '/login',
       name: 'Login',
@@ -464,7 +526,11 @@ router.beforeEach(async (to, _from, next) => {
   if (isLoggedIn && !isAuthPage && to.path !== '/') {
     const permissions = userInfo?.permissions || [];
     const loginGranted = to.matched.some((r) => isLoginGrantedMeta(r.meta));
-    if (!loginGranted && !hasPermissionForPath(to.path, permissions)) {
+    const leaf = to.matched[to.matched.length - 1];
+    if (
+      !loginGranted &&
+      !hasPermissionForPath(to.path, permissions, leaf?.meta)
+    ) {
       const fallbackPath = findFirstPermittedPath();
       if (fallbackPath && fallbackPath !== to.path) {
         next({ path: fallbackPath, replace: true });

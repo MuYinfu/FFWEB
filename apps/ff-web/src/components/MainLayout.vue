@@ -39,9 +39,12 @@ import SideNavigation from './SideNavigation.vue';
 
 const route = useRoute();
 
-/** 欢迎页：无左侧菜单，主区全宽 */
+/** 欢迎页、SSP 顶栏单页模块：无左侧菜单；/ssp-media 子页走侧栏 */
 const hideSideNav = computed(
-  () => route.path === '/welcome' || route.name === 'Welcome'
+  () =>
+    route.path === '/welcome' ||
+    route.name === 'Welcome' ||
+    (/^\/ssp-/.test(route.path) && !route.path.startsWith('/ssp-media'))
 );
 
 const sideNavRef = ref();

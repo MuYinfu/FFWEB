@@ -4,6 +4,10 @@ export type RouteMetaLike = {
   loginGranted?: boolean;
   /** 可见的业务 role_id（与 ad_role.role_id 一致）；不设则不限角色，仍走 RBAC */
   visibleRoleIds?: number[];
+  /** 与后端权限码一致时可显式声明（如 ssp-home），优先于路径推导 */
+  permissionCode?: string | string[];
+  /** 默认 true；为 false 时不进入侧栏子菜单 */
+  showInSideNav?: boolean;
 };
 
 type NavRouteLike = {
@@ -22,6 +26,11 @@ const ROOT_PATHS = new Set([
 
 export const normalizePathToPermissionCode = (path: string): string => {
   return path.replace(/^\/+/, '').replace(/\/+/g, '.');
+};
+
+/** 路径转连字符权限码，如 /ssp-partner/home → ssp-partner-home */
+export const pathToHyphenPermissionCode = (path: string): string => {
+  return path.replace(/^\/+/, '').replace(/\/+/g, '-');
 };
 
 /** 解析登录态中的 role_id */
@@ -66,9 +75,16 @@ export const isLoginGrantedMeta = (
   meta: RouteMetaLike | undefined
 ): boolean => meta?.loginGranted === true;
 
+function permissionCodesFromMeta(meta: RouteMetaLike | undefined): string[] {
+  const pc = meta?.permissionCode;
+  if (!pc) return [];
+  return Array.isArray(pc) ? pc : [pc];
+}
+
 export const hasPermissionForPath = (
   path: string,
-  permissions: string[]
+  permissions: string[],
+  meta?: RouteMetaLike
 ): boolean => {
   if (ROOT_PATHS.has(path)) {
     return true;
@@ -76,14 +92,27 @@ export const hasPermissionForPath = (
   if (!permissions || permissions.length === 0) {
     return false;
   }
+  for (const c of permissionCodesFromMeta(meta)) {
+    if (permissions.includes(c)) {
+      return true;
+    }
+  }
   const code = normalizePathToPermissionCode(path);
   if (permissions.includes(code)) {
+    return true;
+  }
+  const hyphenCode = pathToHyphenPermissionCode(path);
+  if (hyphenCode && permissions.includes(hyphenCode)) {
     return true;
   }
   const parts = code.split('.');
   for (let i = parts.length - 1; i >= 1; i--) {
     const parentCode = parts.slice(0, i).join('.');
     if (permissions.includes(parentCode)) {
+      return true;
+    }
+    const parentHyphen = parentCode.replace(/\./g, '-');
+    if (parentHyphen !== parentCode && permissions.includes(parentHyphen)) {
       return true;
     }
   }
@@ -93,6 +122,15 @@ export const hasPermissionForPath = (
 const isRouteVisibleInNav = (route: NavRouteLike): boolean => {
   const meta = route.meta as RouteMetaLike | undefined;
   return Boolean(meta?.showInNav);
+};
+
+/** 侧栏是否展示该路由 */
+export const isRouteVisibleInSideNav = (route: NavRouteLike): boolean => {
+  const meta = route.meta as RouteMetaLike | undefined;
+  if (meta?.showInSideNav === false) {
+    return false;
+  }
+  return true;
 };
 
 export const getFirstAccessibleChildPath = (
@@ -106,12 +144,15 @@ export const getFirstAccessibleChildPath = (
     if (!isRouteVisibleInNav(child)) {
       continue;
     }
+    if (!isRouteVisibleInSideNav(child)) {
+      continue;
+    }
     if (!passesRoleVisibility(child.meta, rid)) {
       continue;
     }
     if (
       isLoginGrantedMeta(child.meta) ||
-      hasPermissionForPath(child.path, permissions)
+      hasPermissionForPath(child.path, permissions, child.meta)
     ) {
       return child.path;
     }
@@ -137,7 +178,7 @@ export const canAccessRouteTree = (
   }
   if (
     isLoginGrantedMeta(route.meta) ||
-    hasPermissionForPath(route.path, permissions)
+    hasPermissionForPath(route.path, permissions, route.meta)
   ) {
     return true;
   }

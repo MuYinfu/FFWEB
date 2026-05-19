@@ -41,6 +41,7 @@ export interface AdSlotListItem {
   ssp_id?: number; // SSP ID
   imp_id: string; // 广告位ID
   os: string; // OS：android、iOS
+  slot_attr?: number; // 1-正式 2-测试(测试预算)
   status: number; // 状态：0-关闭，1-启用
   updated_time: string; // 修改时间
   material_types?: string[]; // 素材类型列表

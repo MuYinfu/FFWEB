@@ -17,15 +17,16 @@
       <!-- 一级路由导航 -->
       <div class="primary-nav">
         <div
-          v-for="route in primaryRoutes"
-          :key="route.name"
+          v-for="r in primaryRoutes"
+          :key="r.name"
           class="nav-item"
-          :class="{ active: isActiveRoute(route.path) }"
-          @click="navigateToRoute(route.path)"
+          :class="{ active: isActiveRoute(r.path) }"
+          @click="navigateToRoute(r.path)"
         >
-          <span class="nav-text">{{ route.meta?.title }}</span>
+          <span class="nav-text">{{ r.meta?.title }}</span>
         </div>
       </div>
+
     </div>
     <div class="nav-right">
       <UserProfile />
@@ -51,7 +52,7 @@ const emit = defineEmits(['toggle-side-nav', 'primary-route-change']);
 const router = useRouter();
 const route = useRoute();
 
-/** 欢迎页无侧栏，不展示展开/收起按钮 */
+/** 欢迎页不展示侧栏展开按钮 */
 const showSideMenuToggle = computed(
   () => route.path !== '/welcome' && route.name !== 'Welcome'
 );
@@ -61,7 +62,7 @@ const userRoleId = computed(() =>
 );
 const asNavRoute = (route: RouteRecordRaw) => route;
 
-// 获取一级路由
+// 获取一级路由（带子路由的模块）
 const primaryRoutes = computed(() => {
   return (
     router
@@ -70,8 +71,6 @@ const primaryRoutes = computed(() => {
       ?.children?.filter(
         (child) =>
           child.meta?.showInNav &&
-          child.children &&
-          child.children?.length > 0 &&
           canAccessRouteTree(
             asNavRoute(child),
             userPermissions.value,
@@ -127,6 +126,8 @@ const toggleSideNav = () => {
 
 .nav-left {
   @include flex-center;
+  flex: 1;
+  min-width: 0;
 
   .logo {
     width: 40px;
@@ -151,6 +152,7 @@ const toggleSideNav = () => {
   @include flex-center;
   gap: 0;
   margin-left: $spacing-xl;
+  flex-shrink: 0;
 
   @include mobile {
     display: none;

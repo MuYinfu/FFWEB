@@ -123,6 +123,7 @@ import { authManager } from '@/utils/auth';
 import {
   canAccessRouteTree,
   getFirstAccessibleChildPath,
+  isRouteVisibleInSideNav,
   normalizeRoleIdForNav,
 } from '@/utils/route-permission';
 
@@ -152,6 +153,7 @@ const children = computed(() => {
   return props.menu.children.filter(
     (child) =>
       child.meta?.showInNav &&
+      isRouteVisibleInSideNav(child) &&
       canAccessRouteTree(child, userPermissions.value, userRoleId.value)
   );
 });
