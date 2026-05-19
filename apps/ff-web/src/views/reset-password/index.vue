@@ -112,14 +112,26 @@
               </el-form-item>
 
               <el-form-item prop="confirmPassword">
-                <el-input
-                  v-model="resetForm.confirmPassword"
-                  type="password"
-                  placeholder="请再次输入新密码"
-                  size="large"
-                  show-password
-                  maxlength="20"
-                />
+                <el-tooltip placement="right" effect="light" trigger="hover">
+                  <template #content>
+                    <div class="password-tooltip-content">
+                      <p
+                        v-for="tip in passwordRulesTips"
+                        :key="`reset-confirm-password-tip-${tip}`"
+                      >
+                        - {{ tip }}
+                      </p>
+                    </div>
+                  </template>
+                  <el-input
+                    v-model="resetForm.confirmPassword"
+                    type="password"
+                    placeholder="请再次输入新密码"
+                    size="large"
+                    show-password
+                    maxlength="20"
+                  />
+                </el-tooltip>
               </el-form-item>
 
               <el-button

@@ -101,8 +101,8 @@ const loadMemberList = async () => {
   tableLoading.value = true;
   try {
     const resp = await getTeamMemberList({
-      username: searchForm.username.trim(),
-      email: searchForm.email.trim(),
+      username: searchForm.username?.trim() || undefined,
+      email: searchForm.email?.trim() || undefined,
       company_name: searchForm.company_name?.trim() || undefined,
       list_kind: listKindQuery.value,
     });
