@@ -166,7 +166,11 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { sendVerificationCode, resetPassword as resetPasswordApi } from '@/api';
+import {
+  checkEmailRegistration,
+  sendVerificationCode,
+  resetPassword as resetPasswordApi,
+} from '@/api';
 
 const router = useRouter();
 
@@ -199,11 +203,34 @@ const passwordRulesTips = [
   '字母、数字、标点符号，至少包含2种',
 ];
 
+const validateEmailRegistered = async (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
+  const email = (value || '').trim();
+  if (!email) {
+    callback();
+    return;
+  }
+  try {
+    const resp = await checkEmailRegistration(email);
+    if (!resp?.registered) {
+      callback(new Error('当前邮箱尚未注册'));
+      return;
+    }
+    callback();
+  } catch {
+    callback(new Error('邮箱校验失败，请稍后重试'));
+  }
+};
+
 // 邮箱验证规则
 const emailRules = {
   email: [
     { required: true, message: '请输入注册邮箱', trigger: 'blur' },
     { type: 'email', message: '请确认邮箱格式是否正确', trigger: 'blur' },
+    { validator: validateEmailRegistered, trigger: 'blur' },
   ],
 };
 
@@ -303,7 +330,7 @@ const sendResetCode = async () => {
   if (!emailFormRef.value) return;
 
   try {
-    await emailFormRef.value.validate();
+    await emailFormRef.value.validateField('email');
     sending.value = true;
 
     // 调用发送验证码的API
