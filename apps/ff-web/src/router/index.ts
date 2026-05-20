@@ -68,39 +68,8 @@ const findFirstPermittedPath = (): string | null => {
   return walk(root.children);
 };
 
-const hasNonSystemNavRBACAccess = (): boolean => {
-  const permissions = authManager.getUserInfo()?.permissions || [];
-  const root = router.getRoutes().find((item) => item.path === '/');
-  if (!root?.children?.length) {
-    return false;
-  }
-
-  const walk = (routes: typeof root.children): boolean => {
-    for (const route of routes) {
-      const p = route.path || '';
-      if (p === '/welcome' || p.startsWith('/system')) {
-        continue;
-      }
-      if (
-        route.meta?.showInNav &&
-        hasPermissionForPath(route.path, permissions)
-      ) {
-        return true;
-      }
-      if (route.children?.length && walk(route.children)) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  return walk(root.children);
-};
-
 const resolveDefaultRootRedirect = (): string => {
-  if (!hasNonSystemNavRBACAccess()) {
-    return '/welcome';
-  }
+  // 含仅系统权限账号：须走 findFirstPermittedPath，不可因「无应用/ADX 权限」落到欢迎页
   return findFirstPermittedPath() ?? '/welcome';
 };
 
