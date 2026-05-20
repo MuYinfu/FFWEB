@@ -10,6 +10,12 @@ export type RouteMetaLike = {
   showInSideNav?: boolean;
 };
 
+/** 内部超级管理员 role_id（与 ad_role.role_id 一致） */
+export const INTERNAL_SUPER_ADMIN_ROLE_ID = 1;
+
+/** 超管无需后端下发 RBAC 即可访问的菜单 path */
+const SUPER_ADMIN_GRANTED_PATHS = new Set<string>(['/system/role-permission']);
+
 type NavRouteLike = {
   path: string;
   meta?: RouteMetaLike;
@@ -80,6 +86,37 @@ function permissionCodesFromMeta(meta: RouteMetaLike | undefined): string[] {
   if (!pc) return [];
   return Array.isArray(pc) ? pc : [pc];
 }
+/** 内部超管访问「角色权限」等固定页：不依赖 permissions 数组 */
+export const isSuperAdminRolePermissionBypass = (
+  path: string,
+  roleId?: number | string
+): boolean => {
+  const rid = normalizeRoleIdForNav(roleId);
+  return rid === INTERNAL_SUPER_ADMIN_ROLE_ID && SUPER_ADMIN_GRANTED_PATHS.has(path);
+};
+
+/** 路由是否可访问（RBAC + 角色可见性 + 超管白名单） */
+export const canAccessPath = (
+  path: string,
+  permissions: string[],
+  roleId?: number | string,
+  meta?: RouteMetaLike
+): boolean => {
+  if (ROOT_PATHS.has(path)) {
+    return true;
+  }
+  const rid = normalizeRoleIdForNav(roleId);
+  if (meta && !passesRoleVisibility(meta, rid)) {
+    return false;
+  }
+  if (isLoginGrantedMeta(meta)) {
+    return true;
+  }
+  if (isSuperAdminRolePermissionBypass(path, rid)) {
+    return true;
+  }
+  return hasPermissionForPath(path, permissions);
+};
 
 export const hasPermissionForPath = (
   path: string,
@@ -152,7 +189,8 @@ export const getFirstAccessibleChildPath = (
     }
     if (
       isLoginGrantedMeta(child.meta) ||
-      hasPermissionForPath(child.path, permissions, child.meta)
+      isSuperAdminRolePermissionBypass(child.path, rid) ||
+      hasPermissionForPath(child.path, permissions)
     ) {
       return child.path;
     }
@@ -178,7 +216,8 @@ export const canAccessRouteTree = (
   }
   if (
     isLoginGrantedMeta(route.meta) ||
-    hasPermissionForPath(route.path, permissions, route.meta)
+    isSuperAdminRolePermissionBypass(route.path, rid) ||
+    hasPermissionForPath(route.path, permissions)
   ) {
     return true;
   }

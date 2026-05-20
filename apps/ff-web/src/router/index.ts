@@ -23,9 +23,10 @@ import {
   List,
 } from '@element-plus/icons-vue';
 import { authManager } from '@/utils/auth';
+import type { RouteMetaLike } from '@/utils/route-permission';
 import {
+  canAccessPath,
   defaultTeamManagementTabPath,
-  hasPermissionForPath,
   isLoginGrantedMeta,
   normalizeRoleIdForNav,
   passesRoleVisibility,
@@ -49,10 +50,7 @@ const findFirstPermittedPath = (): string | null => {
       if (!passesRoleVisibility(route.meta, rid)) {
         continue;
       }
-      if (
-        isLoginGrantedMeta(route.meta) ||
-        hasPermissionForPath(route.path, permissions, route.meta)
-      ) {
+      if (canAccessPath(route.path, permissions, rid, route.meta as RouteMetaLike)) {
         return route.path;
       }
       if (route.children?.length) {
@@ -68,8 +66,9 @@ const findFirstPermittedPath = (): string | null => {
   return walk(root.children);
 };
 
-const resolveDefaultRootRedirect = (): string =>
-  findFirstPermittedPath() ?? '/welcome';
+const resolveDefaultRootRedirect = (): string => {
+  return findFirstPermittedPath() ?? '/welcome';
+};
 
 router = createRouter({
   history: createWebHistory(import.meta.env.VITE_APP_BASE_PATH || '/'),
@@ -472,6 +471,7 @@ router = createRouter({
                 icon: Tools,
                 showInNav: true,
                 permissionActions: ['query', 'edit'],
+                visibleRoleIds: [1],
               },
               path: '/system/role-permission',
               name: 'RolePermission',
@@ -525,12 +525,12 @@ router.beforeEach(async (to, _from, next) => {
 
   if (isLoggedIn && !isAuthPage && to.path !== '/') {
     const permissions = userInfo?.permissions || [];
+    const rid = normalizeRoleIdForNav(userInfo?.role_id);
+    const destMeta = to.matched[to.matched.length - 1]?.meta as
+      | RouteMetaLike
+      | undefined;
     const loginGranted = to.matched.some((r) => isLoginGrantedMeta(r.meta));
-    const leaf = to.matched[to.matched.length - 1];
-    if (
-      !loginGranted &&
-      !hasPermissionForPath(to.path, permissions, leaf?.meta)
-    ) {
+    if (!loginGranted && !canAccessPath(to.path, permissions, rid, destMeta)) {
       const fallbackPath = findFirstPermittedPath();
       if (fallbackPath && fallbackPath !== to.path) {
         next({ path: fallbackPath, replace: true });
@@ -540,7 +540,6 @@ router.beforeEach(async (to, _from, next) => {
       return;
     }
 
-    const rid = normalizeRoleIdForNav(userInfo?.role_id);
     const blockedByRole = to.matched.some(
       (r) => !passesRoleVisibility(r.meta, rid)
     );
