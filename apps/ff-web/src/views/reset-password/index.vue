@@ -219,6 +219,10 @@ const validateEmailRegistered = async (
       callback(new Error('当前邮箱尚未注册'));
       return;
     }
+    if (resp.status !== undefined && resp.status !== 1) {
+      callback(new Error('账号已禁用'));
+      return;
+    }
     callback();
   } catch {
     callback(new Error('邮箱校验失败，请稍后重试'));

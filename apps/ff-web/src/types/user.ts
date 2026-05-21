@@ -66,6 +66,8 @@ export interface CompanyRegistrationCheckResponse {
 
 export interface EmailRegistrationCheckResponse {
   registered: boolean;
+  /** 仅 registered=true 时有值：1 启用，0 禁用 */
+  status?: number;
 }
 
 /**
