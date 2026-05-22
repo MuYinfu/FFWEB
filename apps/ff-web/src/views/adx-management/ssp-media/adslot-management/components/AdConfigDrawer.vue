@@ -265,13 +265,36 @@ const TEST_BUDGET_DSP_CID = '100';
 
 const normalizeCid = (cid: string | undefined) => (cid != null && cid !== '' ? String(cid) : '');
 
+const getConfigCid = (config: ExtendedDspTargetConfig) =>
+  normalizeCid(config.cascader_value?.[0] ?? config.cid);
+
+/** 是否已有配置选中测试预算 DSP（cid=100） */
+const hasTestBudgetDspSelected = () =>
+  formData.dsp_target_configs.some(config => getConfigCid(config) === TEST_BUDGET_DSP_CID);
+
+/** 是否已有配置选中非测试预算 DSP */
+const hasNonTestBudgetDspSelected = () =>
+  formData.dsp_target_configs.some(config => {
+    const cid = getConfigCid(config);
+    return cid !== '' && cid !== TEST_BUDGET_DSP_CID;
+  });
+
+/** 测试预算 DSP 与其它 DSP 互斥：选中一方则禁用另一方 */
+const isDspMutuallyExcluded = (dspCid: string) => {
+  const normalized = normalizeCid(dspCid);
+  const isTestBudgetDsp = normalized === TEST_BUDGET_DSP_CID;
+  if (hasTestBudgetDspSelected() && !isTestBudgetDsp) return true;
+  if (hasNonTestBudgetDspSelected() && isTestBudgetDsp) return true;
+  return false;
+};
+
 /** 按 slot_attr 过滤 DSP cid：测试位仅 cid=100，正式位排除 cid=100 */
 const matchesSlotAttrCidFilter = (cid: string | undefined) => {
   const normalized = normalizeCid(cid);
   if (isTestSlot.value) {
     return normalized === TEST_BUDGET_DSP_CID;
   }
-  return normalized !== TEST_BUDGET_DSP_CID;
+  return true;
 };
 
 /** 测试广告位仅允许定向请求 */
@@ -364,12 +387,16 @@ const getCascaderOptionsForIndex = (currentIndex: number) => {
     });
     
     // 如果该DSP下的所有广告位都被选中，则禁用该DSP
-    const isDspDisabled = allAdSlots.length > 0 && selectedAdSlotsInThisDsp.length === allAdSlots.length;
-    
+    const allSlotsTaken =
+      allAdSlots.length > 0 && selectedAdSlotsInThisDsp.length === allAdSlots.length;
+    const isDspDisabled =
+      allSlotsTaken || isDspMutuallyExcluded(String(option.value));
+
     // 处理子项（广告位）：如果某个广告位已被其他项选中，则禁用该广告位
     const children = allAdSlots.map(child => {
       const pairKey = `${option.value}-${child.value}`;
-      const isAdSlotDisabled = selectedAdSlotPairs.has(pairKey);
+      const isAdSlotDisabled =
+        selectedAdSlotPairs.has(pairKey) || isDspMutuallyExcluded(String(option.value));
       // 展示的子label 为label 和 value 的拼接
       return {
         ...child,
@@ -695,13 +722,10 @@ const handleSubmit = async () => {
       ElMessage.error('单次流量请求中，已选择的DSP广告位不支持二次选择');
       return;
     }
-    // // 检查流量占比总和
-    // const totalRatio = formData.dsp_target_configs.reduce((sum, config) => {
-    //   return sum + (config.traffic_ratio || 0);
-    // }, 0);
-    // if (totalRatio > 100) {
-    //   ElMessage.warning('流量占比总和不能超过100%');
-    // }
+    if (hasTestBudgetDspSelected() && hasNonTestBudgetDspSelected()) {
+      ElMessage.error('测试预算DSP与其它DSP不能同时配置');
+      return;
+    }
   }
 
   await formRef.value.validate(async (valid) => {
