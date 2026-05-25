@@ -41,14 +41,40 @@
         />
       </el-form-item>
 
-      <el-form-item label="媒体ID" prop="m_cid" :required="!isEditMode">
-        <el-input
-          v-model="formData.m_cid"
-          placeholder="请输入DSP给到的媒体ID"
-          :maxlength="10"
-          clearable
-        />
+      <el-form-item label="媒体ID" prop="split_os_m_cid">
+        <el-radio-group v-model="formData.split_os_m_cid">
+          <el-radio :label="0">不拆分OS</el-radio>
+          <el-radio :label="1">拆分OS</el-radio>
+        </el-radio-group>
       </el-form-item>
+      <template v-if="formData.split_os_m_cid === 0">
+        <el-form-item label=" " prop="m_cid" class="media-id-input-item">
+          <el-input
+            v-model="formData.m_cid"
+            placeholder="请输入DSP给到的媒体ID"
+            :maxlength="10"
+            clearable
+          />
+        </el-form-item>
+      </template>
+      <template v-else>
+        <el-form-item label="iOS" prop="m_cid_ios" class="media-id-split-item">
+          <el-input
+            v-model="formData.m_cid_ios"
+            placeholder="请输入DSP给到的iOS媒体ID"
+            :maxlength="10"
+            clearable
+          />
+        </el-form-item>
+        <el-form-item label="android" prop="m_cid_android" class="media-id-split-item">
+          <el-input
+            v-model="formData.m_cid_android"
+            placeholder="请输入DSP给到的android媒体ID"
+            :maxlength="10"
+            clearable
+          />
+        </el-form-item>
+      </template>
       <!-- 拆分媒体投放单选框 默认选中否-->
       <el-form-item label="拆分媒体投放" prop="need_split_media" required>
         <el-radio-group v-model="formData.need_split_media">
@@ -156,7 +182,10 @@ interface FormDataType {
   dsp_name: string;
   company_name: string;
   request_url: string;
+  split_os_m_cid: number;
   m_cid?: string | null;
+  m_cid_ios?: string | null;
+  m_cid_android?: string | null;
   need_split_media: number;
   auth_params?: string | null;
   timeout_threshold?: string | number | null;
@@ -167,7 +196,10 @@ const formData = reactive<FormDataType>({
   dsp_name: '',
   company_name: '',
   request_url: '',
+  split_os_m_cid: 0,
   m_cid: null,
+  m_cid_ios: null,
+  m_cid_android: null,
   need_split_media: 0, // 默认选中“否”
   auth_params: null,
   timeout_threshold: null,
@@ -201,18 +233,6 @@ const validateRequestURL = (_rule: any, value: any, callback: any) => {
   } else {
     callback();
   }
-};
-
-// 自定义验证器：媒体ID（新建时必填）
-const validateCid = (_rule: any, value: any, callback: any) => {
-  // 新建时必填，编辑时可选
-  if (!isEditMode.value) {
-    if (!value || (typeof value === 'string' && value.trim() === '')) {
-      callback(new Error('请输入媒体ID'));
-      return;
-    }
-  }
-  callback();
 };
 
 // 拆分媒体投放：必选，且只允许 0/1
@@ -344,8 +364,16 @@ const rules: FormRules = {
     { validator: validateRequestURL, trigger: 'blur' },
     { validator: validateRequestURLExists as any, trigger: 'blur' },
   ],
+  split_os_m_cid: [
+    { validator: validateNeedSplitMedia, trigger: 'change' },
+  ],
   m_cid: [
-    { validator: validateCid, trigger: 'blur' },
+    { max: 10, message: '最多10个字符', trigger: 'blur' },
+  ],
+  m_cid_ios: [
+    { max: 10, message: '最多10个字符', trigger: 'blur' },
+  ],
+  m_cid_android: [
     { max: 10, message: '最多10个字符', trigger: 'blur' },
   ],
   need_split_media: [
@@ -377,7 +405,10 @@ const resetForm = () => {
       dsp_name: props.editData.dsp_name || '',
       company_name: props.editData.company_name || '',
       request_url: props.editData.request_url || '',
+      split_os_m_cid: props.editData.split_os_m_cid ?? 0,
       m_cid: props.editData.m_cid ?? null,
+      m_cid_ios: props.editData.m_cid_ios ?? null,
+      m_cid_android: props.editData.m_cid_android ?? null,
       need_split_media: props.editData.need_split_media ?? 0,
       auth_params: props.editData.auth_params ?? null,
       timeout_threshold: props.editData.timeout_threshold ?? null,
@@ -399,7 +430,10 @@ const clearForm = () => {
     dsp_name: '',
     company_name: '',
     request_url: '',
+    split_os_m_cid: 0,
     m_cid: null,
+    m_cid_ios: null,
+    m_cid_android: null,
     need_split_media: 0,
     auth_params: null,
     timeout_threshold: null,
@@ -423,6 +457,31 @@ const handleTimeoutInput = (value: string) => {
   if (!value || value.trim() === '') {
     formData.timeout_threshold = null;
   }
+};
+
+// 空字符串转 null
+const emptyToNull = (value?: string | null) => {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+  return value;
+};
+
+// 构建媒体ID提交字段
+const buildMediaCidPayload = () => {
+  const payload: Record<string, string | null | number> = {
+    split_os_m_cid: formData.split_os_m_cid,
+  };
+  if (formData.split_os_m_cid === 0) {
+    payload.m_cid = emptyToNull(formData.m_cid);
+    payload.m_cid_ios = null;
+    payload.m_cid_android = null;
+  } else {
+    payload.m_cid = null;
+    payload.m_cid_ios = emptyToNull(formData.m_cid_ios);
+    payload.m_cid_android = emptyToNull(formData.m_cid_android);
+  }
+  return payload;
 };
 
 // 关闭抽屉
@@ -513,15 +572,10 @@ const handleSubmit = async () => {
           request_url: formData.request_url,
           billing_rule: formData.billing_rule,
           need_split_media: formData.need_split_media,
+          ...buildMediaCidPayload(),
         };
 
         // 可选字段：如果为空则显式传递 null
-        // m_cid
-        if (formData.m_cid !== undefined && formData.m_cid !== '' && formData.m_cid !== null) {
-          submitData.m_cid = formData.m_cid;
-        } else {
-          submitData.m_cid = null;
-        }
         // auth_params
         if (formData.auth_params !== undefined && formData.auth_params !== '' && formData.auth_params !== null) {
           submitData.auth_params = formData.auth_params;
@@ -587,6 +641,18 @@ watch([() => props.type, () => props.editData], () => {
 /* 修复多行错误信息显示问题 */
 :deep(.el-form-item) {
   margin-bottom: 28px; /* 默认间距，当有错误信息时会自动撑开 */
+}
+
+:deep(.media-id-input-item .el-form-item__label) {
+  visibility: hidden;
+}
+
+:deep(.media-id-input-item) {
+  margin-top: -12px;
+}
+
+:deep(.media-id-split-item) {
+  margin-top: -12px;
 }
 
 :deep(.el-form-item__error) {

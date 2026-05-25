@@ -41,7 +41,8 @@ export interface AdSlotListItem {
   ssp_id?: number; // SSP ID
   imp_id: string; // 广告位ID
   os: string; // OS：android、iOS
-  slot_attr?: number; // 1-正式 2-测试(测试预算)
+  slot_attr?: number | null; // 1-正式 2-测试；运营创建为空
+  create_source?: string; // 创建来源：运营、合作方
   status: number; // 状态：0-关闭，1-启用
   updated_time: string; // 修改时间
   material_types?: string[]; // 素材类型列表
@@ -107,8 +108,13 @@ export interface DspTargetConfig {
   cid?: string; // DSP CID（系统自动生成的媒体ID）
   ad_id?: string; // DSP广告位ID（运营输入的ad_id，不是数据库的id）
   traffic_ratio?: number; // 流量占比（1-100）
-  package_names?: string; // 媒体包名定向，英文逗号分隔
-  exclude_package_names?: string; // 媒体包名排除，英文逗号分隔
+  bundle?: {
+    allow?: string[];
+    deny?: string[];
+  };
+  install_apps?: {
+    allow?: string[];
+  };
 }
 
 // SSP素材配置类型（用于组件内部）

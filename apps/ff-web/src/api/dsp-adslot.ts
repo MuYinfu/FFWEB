@@ -121,6 +121,9 @@ export const QPS_TIME_SEGMENT_NO_SPLIT = 0;
 export const QPS_TIME_SEGMENT_SPLIT = 1;
 // 频控方式：时段控制
 export const FREQ_CONTROL_SEGMENT = 2;
+// 设备频控模式
+export const DEVICE_LIMIT_MODE_REQ = 'req';
+export const DEVICE_LIMIT_MODE_IMP = 'imp';
 
 // QPS分时段项（不含前端用的 id）
 export interface QpsSegmentItem {
@@ -152,6 +155,8 @@ export interface UpdateDspAdslotConfigRequest {
   request_volume_segments?: Array<{ start_hour: number; end_hour: number; pct_volume: number }> | null;
   exposure_limit?: number | null;
   qps_peak_limit?: number | null;
+  device_limit_mode?: string | null;
+  device_limit_value?: number | null;
 }
 
 // 更新DSP广告位配置响应
@@ -203,6 +208,8 @@ export interface DspAdslotDetail {
   request_volume_segments?: Array<{ start_hour: number; end_hour: number; pct_volume: number }>;
   exposure_limit?: number;
   qps_peak_limit?: number;
+  device_limit_mode?: string | null;
+  device_limit_value?: number | null;
   created_time: string;
   updated_time: string;
 }

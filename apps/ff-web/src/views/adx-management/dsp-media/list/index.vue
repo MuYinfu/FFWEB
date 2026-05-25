@@ -50,7 +50,11 @@
       >
         <el-table-column prop="dsp_name" label="DSP名称" min-width="120" align="center" />
         <el-table-column prop="company_name" label="公司名称" min-width="150" align="center" />
-        <el-table-column prop="m_cid" label="媒体ID" min-width="120" align="center" />
+        <el-table-column label="媒体ID" min-width="160" align="center">
+          <template #default="{ row }">
+            {{ formatMediaCid(row) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="cid" label="DSP_ID" min-width="150" align="center" />
         <el-table-column prop="dsp_key" label="DSP_KEY" min-width="150" align="center" />
         <el-table-column label="请求QPS" min-width="100" align="center">
@@ -120,6 +124,20 @@ import {
   type DspListItem,
   type GetDspListRequest,
 } from '@/api/dsp';
+
+const formatMediaCid = (row: DspListItem) => {
+  if (row.split_os_m_cid === 1) {
+    const parts: string[] = [];
+    if (row.m_cid_ios) {
+      parts.push(`iOS: ${row.m_cid_ios}`);
+    }
+    if (row.m_cid_android) {
+      parts.push(`Android: ${row.m_cid_android}`);
+    }
+    return parts.length > 0 ? parts.join(' / ') : '-';
+  }
+  return row.m_cid || '-';
+};
 
 // 加载状态
 const loading = ref(false);

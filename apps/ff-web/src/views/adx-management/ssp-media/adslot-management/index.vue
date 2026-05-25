@@ -178,6 +178,16 @@
             </template>
           </template>
         </el-table-column>
+        <el-table-column label="创建来源" min-width="100" align="center">
+          <template #default="{ row }">
+            {{ row.create_source || '运营' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="属性" min-width="80" align="center">
+          <template #default="{ row }">
+            {{ formatSlotAttr(row) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
@@ -568,6 +578,16 @@ function formatRequestDspItem(item: RequestDspItem): string {
 
 function getRequestDspDotColor(item: RequestDspItem): string {
   return item.dsp_ad_id_status === 1 ? '#409eff' : '#dcdfe6';
+}
+
+function formatSlotAttr(row: AdSlotListItem): string {
+  if(row.slot_attr === 1) {
+    return '正式';
+  } else if(row.slot_attr === 2) {
+    return '测试';
+  } else {
+    return '-';
+  }
 }
 
 // 新 tab 打开 DSP 广告位管理页，并带入广告位ID、DSP 筛选项并搜索

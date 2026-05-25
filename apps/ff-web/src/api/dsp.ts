@@ -11,7 +11,10 @@ export interface DspListItem {
   updated_time: string;
   request_url?: string;
   cid?: string; // 系统自动生成的媒体ID
-  m_cid?: string; // DSP给到的媒体ID
+  m_cid?: string; // DSP给到的媒体ID（不拆分OS）
+  split_os_m_cid?: number; // DSP媒体ID是否按OS拆分：0-不拆分OS 1-拆分OS
+  m_cid_ios?: string; // iOS媒体ID
+  m_cid_android?: string; // Android媒体ID
   need_split_media?: number; // 拆分媒体投放：0-否 1-是
   auth_params?: string;
   qps_limit?: number;
@@ -53,7 +56,10 @@ export interface CreateDspRequest {
   company_name: string;
   request_url: string;
   need_split_media: number; // 拆分媒体投放：0-否 1-是
-  m_cid?: string | null; // 媒体ID（非必填）
+  split_os_m_cid?: number; // DSP媒体ID是否按OS拆分：0-不拆分OS 1-拆分OS，默认0
+  m_cid?: string | null; // 媒体ID（不拆分OS，非必填）
+  m_cid_ios?: string | null; // iOS媒体ID（拆分OS，非必填）
+  m_cid_android?: string | null; // Android媒体ID（拆分OS，非必填）
   auth_params?: string | null; // 鉴权参数（非必填）
   qps_limit?: number | null; // QPS限额，非必填
   timeout_threshold?: number | null; // 超时阈值（ms），非必填
@@ -72,7 +78,10 @@ export interface UpdateDspRequest {
   company_name?: string;
   request_url?: string;
   need_split_media?: number;
+  split_os_m_cid?: number;
   m_cid?: string | null;
+  m_cid_ios?: string | null;
+  m_cid_android?: string | null;
   auth_params?: string | null;
   qps_limit?: number | null;
   timeout_threshold?: number | null;

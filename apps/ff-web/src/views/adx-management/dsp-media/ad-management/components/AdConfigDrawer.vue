@@ -163,6 +163,64 @@
             在请求时间范围内，请求DSP广告，超过请求时间，则不再请求
           </div>
         </el-form-item>
+        <!-- 设备频控 -->
+        <el-form-item label="设备频控" prop="device_limit_mode">
+          <el-radio-group
+            :key="deviceLimitRadioKey"
+            v-model="formData.device_limit_mode"
+          >
+            <el-radio
+              :value="DEVICE_LIMIT_MODE_REQ"
+              @click="toggleDeviceLimitMode(DEVICE_LIMIT_MODE_REQ, $event)"
+            >
+              请求频控
+            </el-radio>
+            <el-radio
+              :value="DEVICE_LIMIT_MODE_IMP"
+              @click="toggleDeviceLimitMode(DEVICE_LIMIT_MODE_IMP, $event)"
+            >
+              曝光频控
+            </el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item
+          v-if="formData.device_limit_mode === DEVICE_LIMIT_MODE_REQ"
+          label="请求频控"
+          prop="device_limit_value"
+        >
+          <div style="display: flex; align-items: center; width: 100%">
+            <el-input-number
+              v-model="formData.device_limit_value"
+              :min="1"
+              :max="1000000"
+              :precision="0"
+              :controls-position="'right'"
+              placeholder="请输入单设备请求频控次数"
+              style="flex: 1"
+            />
+            <span style="margin-left: 8px; white-space: nowrap">次/天</span>
+          </div>
+          <div class="form-tip">请求DSP广告时，针对设备维度进行广告请求频控</div>
+        </el-form-item>
+        <el-form-item
+          v-if="formData.device_limit_mode === DEVICE_LIMIT_MODE_IMP"
+          label="曝光频控"
+          prop="device_limit_value"
+        >
+          <div style="display: flex; align-items: center; width: 100%">
+            <el-input-number
+              v-model="formData.device_limit_value"
+              :min="1"
+              :max="1000000"
+              :precision="0"
+              :controls-position="'right'"
+              placeholder="请输入单设备曝光频控次数"
+              style="flex: 1"
+            />
+            <span style="margin-left: 8px; white-space: nowrap">次/天</span>
+          </div>
+          <div class="form-tip">请求DSP广告时，针对设备维度进行广告曝光频控。注意：曝光存在延迟</div>
+        </el-form-item>
 
         <!-- 限流方式 -->
         <el-form-item label="限流方式" prop="rate_limit_type" required>
@@ -335,6 +393,8 @@ import {
   QPS_TIME_SEGMENT_NO_SPLIT,
   QPS_TIME_SEGMENT_SPLIT,
   FREQ_CONTROL_SEGMENT,
+  DEVICE_LIMIT_MODE_REQ,
+  DEVICE_LIMIT_MODE_IMP,
   type QpsSegmentItem,
   type RequestVolumeSegmentItem,
 } from '@/api/dsp-adslot';
@@ -491,6 +551,8 @@ const formData = reactive<{
   request_volume_segments: RequestVolumeSegmentWithId[];
   exposure_limit?: number;
   qps_peak_limit?: number;
+  device_limit_mode?: string;
+  device_limit_value?: number;
 }>({
   floor_price_type: 'unified',
   floor_price: undefined,
@@ -506,7 +568,12 @@ const formData = reactive<{
   request_volume_segments: [createDefaultRequestVolumeSegment()],
   exposure_limit: undefined,
   qps_peak_limit: 500,
+  device_limit_mode: undefined,
+  device_limit_value: undefined,
 });
+
+/** 取消选中时强制重渲染 radio-group，否则 EP 内部状态与 v-model 不同步 */
+const deviceLimitRadioKey = ref(0);
 
 /** 分时段底价是否还能添加（未全覆盖 24h 时可添加） */
 const canAddFloorSegment = computed(() => formData.floor_price_type !== 'segmented' || !isFloorSegmentsFullCoverage());
@@ -796,6 +863,25 @@ const rules: FormRules = {
       trigger: 'blur',
     },
   ],
+  device_limit_value: [
+    {
+      validator: (_rule: unknown, _value: unknown, callback: (e?: Error) => void) => {
+        const mode = formData.device_limit_mode;
+        if (mode !== DEVICE_LIMIT_MODE_REQ && mode !== DEVICE_LIMIT_MODE_IMP) {
+          callback();
+          return;
+        }
+        const v = formData.device_limit_value;
+        if (v === undefined || v === null || !Number.isInteger(v) || v < 1 || v > 1000000) {
+          const label = mode === DEVICE_LIMIT_MODE_REQ ? '请求' : '曝光';
+          callback(new Error(`请输入单设备${label}频控次数（1-1000000）`));
+          return;
+        }
+        callback();
+      },
+      trigger: 'blur',
+    },
+  ],
 };
 
 const disabledStartDate = (time: Date) => {
@@ -845,6 +931,24 @@ const handleQpsLimitInput = (value: string) => {
     ElMessage.warning('QPS限额最多支持6个字符');
   }
 };
+
+/**
+ * 设备频控：二选一，再次点击已选项可取消。
+ * 仅改 v-model 无效：el-radio 在 click 后会把值写回；空字符串 '' 也无法表示未选中。
+ */
+function toggleDeviceLimitMode(mode: string, e: MouseEvent) {
+  if (formData.device_limit_mode === mode) {
+    e.preventDefault();
+    e.stopPropagation();
+    formData.device_limit_mode = undefined;
+    formData.device_limit_value = undefined;
+    deviceLimitRadioKey.value += 1;
+  } else {
+    formData.device_limit_mode = mode;
+    formData.device_limit_value = undefined;
+  }
+  nextTick(() => formRef.value?.clearValidate('device_limit_value'));
+}
 
 function onRateLimitTypeChange(rateLimitType: number) {
   if (rateLimitType === RATE_LIMIT_TYPE_QPS) {
@@ -937,6 +1041,8 @@ const loadAdSlotDetail = async () => {
         : [createDefaultRequestVolumeSegment()],
       exposure_limit: detail.exposure_limit ?? undefined,
       qps_peak_limit: detail.qps_peak_limit ?? 500,
+      device_limit_mode: detail.device_limit_mode || undefined,
+      device_limit_value: detail.device_limit_value ?? undefined,
     });
   } catch (error: unknown) {
     const msg = error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : '加载广告位详情失败';
@@ -969,7 +1075,10 @@ const clearForm = () => {
     request_volume_segments: [createDefaultRequestVolumeSegment()],
     exposure_limit: undefined,
     qps_peak_limit: 500,
+    device_limit_mode: undefined,
+    device_limit_value: undefined,
   });
+  deviceLimitRadioKey.value += 1;
   segmentErrors.value = {};
   qpsSegmentErrors.value = {};
   requestVolumeSegmentErrors.value = {};
@@ -1059,6 +1168,14 @@ const handleSubmit = async () => {
         submitData.request_volume_segments = null;
         submitData.exposure_limit = formData.exposure_limit ?? 0;
         submitData.qps_peak_limit = formData.qps_peak_limit ?? 500;
+      }
+
+      if (formData.device_limit_mode === DEVICE_LIMIT_MODE_REQ || formData.device_limit_mode === DEVICE_LIMIT_MODE_IMP) {
+        submitData.device_limit_mode = formData.device_limit_mode;
+        submitData.device_limit_value = formData.device_limit_value ?? 0;
+      } else {
+        submitData.device_limit_mode = null;
+        submitData.device_limit_value = null;
       }
 
       await updateDspAdslotConfig(Number(props.adslotId), submitData as Parameters<typeof updateDspAdslotConfig>[1]);

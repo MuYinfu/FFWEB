@@ -97,16 +97,15 @@
                   </el-form-item>
                 </div>
 
-                <!-- 第二排：定向、排除 -->
+                <!-- 第二排：流量定向 -->
                 <div class="dsp-config-row">
                   <el-form-item
-                    label="定向"
+                    label="流量定向"
                     class="dsp-config-field"
                   >
                     <el-input
-                      v-model="config.package_names"
-                      placeholder="定向媒体包名"
-                      disabled
+                      v-model="config.bundle_allow_input"
+                      placeholder="允许媒体包名，多个用英文逗号分隔"
                     />
                   </el-form-item>
 
@@ -115,9 +114,22 @@
                     class="dsp-config-field"
                   >
                     <el-input
-                      v-model="config.exclude_package_names"
-                      placeholder="排除媒体包名"
-                      disabled
+                      v-model="config.bundle_deny_input"
+                      placeholder="排除媒体包名，多个用英文逗号分隔"
+                    />
+                  </el-form-item>
+                </div>
+
+                <!-- 第三排：应用定向 -->
+                <div class="dsp-config-row">
+                  <el-form-item
+                    label="应用定向"
+                    class="dsp-config-field"
+                    style="width: 50%"
+                  >
+                    <el-input
+                      v-model="config.install_apps_allow_input"
+                      placeholder="已安装应用包名，多个用英文逗号分隔"
                     />
                   </el-form-item>
                 </div>
@@ -304,14 +316,7 @@ const enforceTestSlotRequestDspType = () => {
     formData.request_dsp_type = 1;
   }
   if (formData.request_dsp_type === 1 && formData.dsp_target_configs.length === 0) {
-    formData.dsp_target_configs.push({
-      cid: undefined,
-      ad_id: undefined,
-      traffic_ratio: 100,
-      package_names: '',
-      exclude_package_names: '',
-      cascader_value: undefined,
-    });
+    formData.dsp_target_configs.push(createEmptyDspTargetConfig());
   }
 };
 
@@ -430,10 +435,72 @@ const pickerOptions = {
   steps: [1, 30, 0]
 }
 
-// 扩展 DspTargetConfig 类型，添加级联选择器的值
+// 扩展 DspTargetConfig 类型，添加级联选择器的值与表单输入（英文逗号分隔）
 interface ExtendedDspTargetConfig extends DspTargetConfig {
   cascader_value?: [string, string]; // [cid, ad_id]
+  bundle_allow_input?: string;
+  bundle_deny_input?: string;
+  install_apps_allow_input?: string;
 }
+
+const joinCommaList = (items?: string[]) => (items?.length ? items.join(',') : '');
+
+const splitCommaList = (value?: string): string[] => {
+  if (!value?.trim()) return [];
+  return value.split(',').map(s => s.trim()).filter(Boolean);
+};
+
+const createEmptyDspTargetConfig = (): ExtendedDspTargetConfig => ({
+  cid: undefined,
+  ad_id: undefined,
+  traffic_ratio: 100,
+  bundle: { allow: [], deny: [] },
+  install_apps: { allow: [] },
+  bundle_allow_input: '',
+  bundle_deny_input: '',
+  install_apps_allow_input: '',
+  cascader_value: undefined,
+});
+
+const toExtendedDspTargetConfig = (config: DspTargetConfig): ExtendedDspTargetConfig => {
+  const legacy = config as DspTargetConfig & {
+    package_names?: string;
+    exclude_package_names?: string;
+  };
+  const bundleAllow =
+    config.bundle?.allow?.length
+      ? config.bundle.allow
+      : splitCommaList(legacy.package_names);
+  const bundleDeny =
+    config.bundle?.deny?.length
+      ? config.bundle.deny
+      : splitCommaList(legacy.exclude_package_names);
+  const installAppsAllow = config.install_apps?.allow?.length
+    ? config.install_apps.allow
+    : [];
+
+  return {
+    ...config,
+    bundle: { allow: bundleAllow, deny: bundleDeny },
+    install_apps: { allow: installAppsAllow },
+    bundle_allow_input: joinCommaList(bundleAllow),
+    bundle_deny_input: joinCommaList(bundleDeny),
+    install_apps_allow_input: joinCommaList(installAppsAllow),
+  };
+};
+
+const toDspTargetConfigPayload = (config: ExtendedDspTargetConfig): DspTargetConfig => ({
+  cid: config.cid,
+  ad_id: config.ad_id,
+  traffic_ratio: config.traffic_ratio,
+  bundle: {
+    allow: splitCommaList(config.bundle_allow_input),
+    deny: splitCommaList(config.bundle_deny_input),
+  },
+  install_apps: {
+    allow: splitCommaList(config.install_apps_allow_input),
+  },
+});
 
 // 获取已选择的DSP广告位组合（用于去重，基于 cid + ad_id）
 const getSelectedDspAdSlotPairs = () => {
@@ -564,14 +631,7 @@ const addDspConfig = () => {
     ElMessage.warning('最多支持配置5个定向DSP广告位');
     return;
   }
-  formData.dsp_target_configs.push({
-    cid: undefined,
-    ad_id: undefined,
-    traffic_ratio: 100,
-    package_names: '',
-    exclude_package_names: '',
-    cascader_value: undefined,
-  });
+  formData.dsp_target_configs.push(createEmptyDspTargetConfig());
 };
 
 // 删除DSP配置
@@ -607,32 +667,21 @@ const loadAdSlotDetail = async () => {
     // 处理 dsp_target_configs，为每个配置项构建级联选择器的值
     // 需要根据 cid 和 ad_id 在 dspAdslotList 中查找对应的级联选择器值
     const processedConfigs: ExtendedDspTargetConfig[] = (detail.dsp_target_configs || []).map(config => {
-      // 确保保留原始的 cid 和 ad_id
       const cid = config.cid || '';
       const adId = config.ad_id || '';
-      
-      // 根据 cid 和 ad_id 查找对应的广告位，构建级联选择器的值
+
       let cascaderValue: [string, string] | undefined = undefined;
       if (cid && adId) {
-        // 在 dspAdslotList 中查找匹配的广告位
-        const matchedSlot = props.dspAdslotList.find(
-          slot => slot.cid === cid && slot.ad_id === adId
-        );
-        if (matchedSlot) {
-          cascaderValue = [cid, adId];
-        } else {
-          // 即使没有匹配到，也设置级联选择器的值，以便回显
-          cascaderValue = [cid, adId];
-        }
+        cascaderValue = [cid, adId];
       }
-      
-      const extendedConfig: ExtendedDspTargetConfig = {
+
+      const extendedConfig = toExtendedDspTargetConfig({
         ...config,
-        cid: cid,
+        cid,
         ad_id: adId,
         traffic_ratio: config.traffic_ratio ?? 100,
-        cascader_value: cascaderValue,
-      };
+      });
+      extendedConfig.cascader_value = cascaderValue;
       return extendedConfig;
     });
     
@@ -655,14 +704,7 @@ const loadAdSlotDetail = async () => {
 
     // 如果定向请求但没有配置，添加一个默认配置
     if (formData.request_dsp_type === 1 && formData.dsp_target_configs.length === 0) {
-      formData.dsp_target_configs.push({
-        cid: undefined,
-        ad_id: undefined,
-        traffic_ratio: 100,
-        package_names: '',
-        exclude_package_names: '',
-        cascader_value: undefined,
-      });
+      formData.dsp_target_configs.push(createEmptyDspTargetConfig());
     }
   } catch (error: any) {
     console.error('加载广告位详情失败:', error);
@@ -750,13 +792,7 @@ const handleSubmit = async () => {
       };
 
       if (formData.request_dsp_type === 1) {
-        submitData.dsp_target_configs = formData.dsp_target_configs.map(config => ({
-          cid: config.cid,
-          ad_id: config.ad_id,
-          traffic_ratio: config.traffic_ratio,
-          package_names: config.package_names || '',
-          exclude_package_names: config.exclude_package_names || '',
-        }));
+        submitData.dsp_target_configs = formData.dsp_target_configs.map(toDspTargetConfigPayload);
       } else {
         submitData.dsp_target_configs = [];
       }
@@ -789,14 +825,7 @@ watch(() => formData.request_dsp_type, (newValue) => {
   if (newValue === 1) {
     // 如果切换到定向请求且没有配置项，添加一个默认配置项
     if (formData.dsp_target_configs.length === 0) {
-      formData.dsp_target_configs.push({
-        cid: undefined,
-        ad_id: undefined,
-        traffic_ratio: 100,
-        package_names: '',
-        exclude_package_names: '',
-        cascader_value: undefined,
-      });
+      formData.dsp_target_configs.push(createEmptyDspTargetConfig());
     }
   } else {
     // 如果切换到全部请求，清空配置项
