@@ -3,9 +3,46 @@ import {
   type AxiosResponse,
   type ResponseData,
 } from '@ai/request';
+
+type RetryableRequestConfig = AxiosResponse['config'] & {
+  [AUTH_RETRY_FLAG]?: boolean;
+};
 import { authManager } from './auth';
 import router from '@/router';
 import { ElMessage } from 'element-plus';
+
+const AUTH_RETRY_FLAG = '__authRetry';
+
+const AUTH_ERROR_MESSAGE_PATTERNS = [
+  'auth_header_invalid',
+  'token无效',
+  'token 无效',
+  '未登录',
+  '已过期',
+] as const;
+
+const matchesAuthErrorMessage = (message?: string): boolean => {
+  const msg = (message || '').toLowerCase();
+  if (msg.includes('refresh_token')) return false;
+  return AUTH_ERROR_MESSAGE_PATTERNS.some((p) => msg.includes(p));
+};
+
+/** 后端鉴权失败：HTTP 200 + code:-1，或 @ai/request 抛出的 Error(message) */
+const isAuthTokenFailure = (code?: number, message?: string): boolean => {
+  if (!matchesAuthErrorMessage(message)) return false;
+  return code === undefined || code === -1;
+};
+
+const shouldAttemptAuthRefresh = (url?: string): boolean => {
+  const path = url || '';
+  if (path.includes('/login') || path.includes('/refresh-token')) return false;
+  return true;
+};
+
+const redirectToLogin = () => {
+  authManager.clearLoginState();
+  router.push('/login');
+};
 
 let refreshingPromise: Promise<boolean> | null = null;
 const tryRefreshAccessToken = async (): Promise<boolean> => {
@@ -45,28 +82,96 @@ const tryRefreshAccessToken = async (): Promise<boolean> => {
   return refreshingPromise;
 };
 
-const attachRefreshRetryInterceptor = (instance: any) => {
-  instance.interceptors.response.use(
-    (response: unknown) => response,
-    async (error: unknown) => {
-      const axiosError = error as {
-        response?: { status?: number };
-        config?: Record<string, unknown>;
-      };
-      const status = axiosError.response?.status;
-      const originalConfig = axiosError.config || {};
-      const retried = Boolean((originalConfig as { __retry401?: boolean }).__retry401);
+type HttpClient = ReturnType<typeof createRequest>;
 
-      if (status === 401 && !retried) {
-        (originalConfig as { __retry401?: boolean }).__retry401 = true;
-        const ok = await tryRefreshAccessToken();
-        if (ok) {
-          return instance.request(originalConfig);
+/** 在 access 失效时 refresh 并重试；须替换 @ai/request 内置响应拦截器，保证最先执行 */
+const setupAuthAwareResponseInterceptor = (client: HttpClient) => {
+  const { instance, customOptions } = client;
+
+  instance.interceptors.response.clear();
+
+  // 拦截器可能返回解包后的 data（与 @ai/request 一致），与 axios 默认类型不完全匹配
+  const responseUse = instance.interceptors.response.use.bind(
+    instance.interceptors.response
+  ) as (onFulfilled: (response: AxiosResponse) => unknown, onRejected?: (error: unknown) => unknown) => number;
+
+  responseUse(
+    async (response: AxiosResponse) => {
+      const config = response.config as RetryableRequestConfig;
+      const data = response?.data;
+
+      if (
+        data &&
+        typeof data === 'object' &&
+        'code' in data &&
+        shouldAttemptAuthRefresh(config.url)
+      ) {
+        const { code, message } = data as { code?: number; message?: string };
+        if (isAuthTokenFailure(code, message) && !config[AUTH_RETRY_FLAG]) {
+          config[AUTH_RETRY_FLAG] = true;
+          const ok = await tryRefreshAccessToken();
+          if (ok) {
+            return instance.request(config);
+          }
+          redirectToLogin();
+          return Promise.reject(new Error('登录已过期，请重新登录'));
         }
-        authManager.clearLoginState();
-        router.push('/login');
       }
 
+      if (customOptions.onRequestEnd) {
+        customOptions.onRequestEnd(config);
+      }
+
+      if (customOptions.onResponseSuccess) {
+        const result = customOptions.onResponseSuccess(
+          response as AxiosResponse<ResponseData<unknown>>
+        );
+        if (result !== undefined) {
+          return result;
+        }
+      }
+
+      const res = response.data as ResponseData<unknown>;
+      if (res.code !== 200 && res.code !== 0) {
+        return Promise.reject(new Error(res.message || 'Error'));
+      }
+      return res.data;
+    },
+    async (error: unknown) => {
+      const axiosError = error as {
+        response?: { status?: number; data?: { code?: number; message?: string } };
+        config?: RetryableRequestConfig;
+        message?: string;
+      };
+
+      const body = axiosError.response?.data;
+      const message = body?.message || axiosError.message || '';
+      const code = body?.code ?? (matchesAuthErrorMessage(message) ? -1 : undefined);
+      const status = axiosError.response?.status;
+
+      const cfg = (axiosError.config || {}) as RetryableRequestConfig;
+
+      const shouldRefresh =
+        shouldAttemptAuthRefresh(cfg.url) &&
+        !cfg[AUTH_RETRY_FLAG] &&
+        (status === 401 || isAuthTokenFailure(code, message));
+
+      if (shouldRefresh) {
+        cfg[AUTH_RETRY_FLAG] = true;
+        const ok = await tryRefreshAccessToken();
+        if (ok) {
+          return instance.request(cfg);
+        }
+        redirectToLogin();
+        return Promise.reject(new Error('登录已过期，请重新登录'));
+      }
+
+      if (customOptions.onRequestEnd && axiosError.config) {
+        customOptions.onRequestEnd(axiosError.config);
+      }
+      if (customOptions.onResponseError) {
+        return customOptions.onResponseError(error);
+      }
       return Promise.reject(error);
     }
   );
@@ -113,8 +218,11 @@ const sharedOptions = {
       typeof response.data === 'object' &&
       'message' in response.data
     ) {
-      const message = (response.data as ResponseData<T>).message;
-      ElMessage.error(message);
+      const { code, message } = response.data as ResponseData<T>;
+      // 鉴权失败由响应拦截器 refresh，此处不弹错误
+      if (!isAuthTokenFailure(code, message)) {
+        ElMessage.error(message);
+      }
     }
     return undefined;
   },
@@ -142,8 +250,8 @@ const httpAd = createRequest({
   baseURL: getAdApiBaseURL(),
 });
 
-attachRefreshRetryInterceptor(http.instance as any);
-attachRefreshRetryInterceptor(httpAd.instance as any);
+setupAuthAwareResponseInterceptor(http);
+setupAuthAwareResponseInterceptor(httpAd);
 
 export default http;
 export { httpAd };
