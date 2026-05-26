@@ -1,4 +1,5 @@
 import { httpAd } from '@/utils/http';
+import type { SspOperateLogItem } from './ssp';
 
 // 广告位类型枚举
 export enum AdSlotType {
@@ -56,6 +57,14 @@ export interface AdSlotListItem {
   deduction_type?: 'unified' | 'tiered' | 'delete'; // 扣费类型：统一扣费 / 阶梯扣费 / 删除
   deduction_tiered_ranges?: { min_bid: number; max_bid: number; ratio: number }[]; // 阶梯扣费配置
   deduction_time?: string; // 扣费时间
+  /** 当前生效扣费比例（统一扣费时） */
+  current_deduction_ratio?: number;
+  /** 当前生效扣费类型：unified-统一扣费 tiered-阶梯扣费 */
+  current_deduction_type?: 'unified' | 'tiered';
+  /** 当前生效阶梯扣费配置 */
+  current_tiered_deduction?: { min_bid: number; max_bid: number; ratio: number }[];
+  /** 当前生效扣费时间 */
+  current_deduction_time?: string;
   interaction_types?: number[]; // 交互类型列表（1-9）
   // 广告配置相关字段
   request_dsp_type?: number; // 请求DSP类型：0-全部请求，1-定向请求
@@ -255,6 +264,25 @@ export function updateAdSlotStatus(
  */
 export function getAdSlotById(id: number): Promise<AdSlotListItem> {
   return httpAd.get<AdSlotListItem>(`/ad/v1/ssp/adslot/${id}`);
+}
+
+/** SSP广告位操作日志项 */
+export type SspAdslotOperateLogItem = SspOperateLogItem;
+
+/** 获取SSP广告位操作日志响应 */
+export interface GetSspAdslotOperateLogsResponse {
+  ad_slot_name: string;
+  imp_id: string;
+  list: SspAdslotOperateLogItem[];
+}
+
+/** 获取SSP广告位操作日志 */
+export function getSspAdslotOperateLogs(
+  id: number
+): Promise<GetSspAdslotOperateLogsResponse> {
+  return httpAd.get<GetSspAdslotOperateLogsResponse>(
+    `/ad/v1/ssp/adslot/${id}/operate-logs`
+  );
 }
 
 // DSP列表项类型

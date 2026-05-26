@@ -188,6 +188,27 @@
             {{ formatSlotAttr(row) }}
           </template>
         </el-table-column>
+        <el-table-column label="当前扣费比例" min-width="130" align="center">
+          <template #default="{ row }">
+            <template v-if="getCurrentDeductionDisplay(row, getSspCurrentDeductionRatio(row)).isTiered">
+              <el-tooltip placement="top" effect="light">
+                <template #content>
+                  <div
+                    v-for="(line, index) in getCurrentDeductionDisplay(row, getSspCurrentDeductionRatio(row)).tieredRanges.map(formatTieredRangeLine)"
+                    :key="index"
+                    class="tiered-tooltip-line"
+                  >
+                    {{ line }}
+                  </div>
+                </template>
+                <span class="tiered-deduction-text">阶梯扣费</span>
+              </el-tooltip>
+            </template>
+            <span v-else>
+              {{ getCurrentDeductionDisplay(row, getSspCurrentDeductionRatio(row)).text }}
+            </span>
+          </template>
+        </el-table-column>
         <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
@@ -200,13 +221,16 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right" align="center">
+        <el-table-column label="操作" width="240" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="handleManage(row)">
               管理
             </el-button>
             <el-button link type="primary" size="small" @click="handleAdConfig(row)">
               广告配置
+            </el-button>
+            <el-button link type="primary" size="small" @click="handleLog(row)">
+              日志
             </el-button>
           </template>
         </el-table-column>
@@ -275,6 +299,10 @@ import {
 } from '@/api/dsp-adslot';
 import { getSspList, type SspListItem } from '@/api/ssp';
 import { AD_SLOT_TYPES, getAdSlotTypeName } from '@/constants/adSlotTypes';
+import {
+  getCurrentDeductionDisplay,
+  formatTieredRangeLine,
+} from './useCurrentDeductionRatio';
 
 const route = useRoute();
 const router = useRouter();
@@ -323,6 +351,8 @@ const sspList = ref<SspListItem[]>([]);
 // SSP 显示用：ssp_id/ssp_name -> mid
 const sspIdMidMap = ref<Map<number, number>>(new Map());
 const sspNameMidMap = ref<Map<string, number>>(new Map());
+// SSP 当前生效扣费比例：ssp_id -> current_deduction_ratio
+const sspIdCurrentDeductionMap = ref<Map<number, number>>(new Map());
 
 // 获取广告位列表
 const fetchAdSlotList = async () => {
@@ -411,6 +441,18 @@ const handleAdConfig = (row: AdSlotListItem) => {
   currentAdSlot.value = row;
   adConfigDrawerVisible.value = true;
 };
+
+// 查看广告位日志
+const handleLog = (row: AdSlotListItem) => {
+  router.push(`/adx-management/ssp/adslot-management/${row.id}/log`);
+};
+
+function getSspCurrentDeductionRatio(row: AdSlotListItem): number | undefined {
+  if (row.ssp_id == null) {
+    return undefined;
+  }
+  return sspIdCurrentDeductionMap.value.get(row.ssp_id);
+}
 
 // 广告配置成功回调
 const handleAdConfigSuccess = () => {
@@ -545,7 +587,11 @@ const loadSspList = async () => {
     // 预构建映射表，避免在表格每一行里反复 find
     const idToMid = new Map<number, number>();
     const nameToMid = new Map<string, number>();
+    const idToCurrentDeduction = new Map<number, number>();
     (sspList.value || []).forEach((item) => {
+      if (item.current_deduction_ratio != null) {
+        idToCurrentDeduction.set(item.id, item.current_deduction_ratio);
+      }
       if (item.mid != null) {
         idToMid.set(item.id, item.mid);
         nameToMid.set(item.ssp_name, item.mid);
@@ -553,11 +599,13 @@ const loadSspList = async () => {
     });
     sspIdMidMap.value = idToMid;
     sspNameMidMap.value = nameToMid;
+    sspIdCurrentDeductionMap.value = idToCurrentDeduction;
   } catch (error: any) {
     console.error('加载SSP列表失败:', error);
     ElMessage.error(error?.message || '加载SSP列表失败');
     sspIdMidMap.value = new Map();
     sspNameMidMap.value = new Map();
+    sspIdCurrentDeductionMap.value = new Map();
   }
 };
 
@@ -736,6 +784,14 @@ onMounted(() => {
       color: var(--el-color-primary-light-3);
     }
   }
+}
+.tiered-deduction-text {
+  color: var(--el-color-primary);
+  cursor: pointer;
+}
+.tiered-tooltip-line {
+  line-height: 1.6;
+  white-space: nowrap;
 }
 </style>
 

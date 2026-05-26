@@ -191,3 +191,34 @@ export function checkSspQpsLimit(
   });
 }
 
+/** SSP操作日志扩展信息 */
+export interface SspOperateLogExtInfo {
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+  change_fields: string[];
+}
+
+/** SSP操作日志项 */
+export interface SspOperateLogItem {
+  id: number;
+  operate_time: string;
+  operator_account: string;
+  operator_email: string;
+  operate_type: number;
+  ext_info?: SspOperateLogExtInfo;
+}
+
+/** 获取SSP操作日志响应 */
+export interface GetSspOperateLogsResponse {
+  ssp_name: string;
+  ssp_id: number;
+  list: SspOperateLogItem[];
+}
+
+/** 获取SSP操作日志 */
+export function getSspOperateLogs(
+  id: number
+): Promise<GetSspOperateLogsResponse> {
+  return httpAd.get<GetSspOperateLogsResponse>(`/ad/v1/ssp/${id}/operate-logs`);
+}
+

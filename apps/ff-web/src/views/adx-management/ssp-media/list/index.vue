@@ -74,10 +74,13 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right" align="center">
+        <el-table-column label="操作" width="140" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="handleManage(row)">
               管理
+            </el-button>
+            <el-button link type="primary" size="small" @click="handleLog(row)">
+              日志
             </el-button>
           </template>
         </el-table-column>
@@ -109,7 +112,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, nextTick } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { authManager } from '@/utils/auth';
 import CreateSspDrawer from './components/CreateSspDrawer.vue';
 import {
   getSspList,
@@ -120,6 +125,7 @@ import {
 
 // 加载状态
 const loading = ref(false);
+const router = useRouter();
 
 // 搜索表单
 const searchForm = reactive<{
@@ -224,6 +230,11 @@ const handleManage = (row: SspListItem) => {
   });
 };
 
+// 查看SSP日志
+const handleLog = (row: SspListItem) => {
+  router.push(`/adx-management/ssp/list/${row.id}/log`);
+};
+
 // 获取状态变更确认消息（0-已下线 1-已上线）
 const getStatusChangeMessage = (oldStatus: number, newStatus: number): string => {
   const oldStatusName = oldStatus === 1 ? '已上线' : '已下线';
@@ -237,6 +248,18 @@ const getStatusChangeMessage = (oldStatus: number, newStatus: number): string =>
     return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，切换后该SSP媒体将不再进行广告请求，其下启用中的广告位将自动关闭，确认切换？`;
   }
   return `接入状态从 ${oldStatusNameBold} 变更为 ${newStatusNameBold}，确认切换？`;
+};
+
+// 获取操作人信息（写入操作日志）
+const getOperatorPayload = () => {
+  const userInfo = authManager.getUserInfo();
+  const operatorAccount =
+    userInfo?.username || userInfo?.account_name || userInfo?.email || '';
+  const operatorEmail = userInfo?.email || '';
+  return {
+    operator_account: operatorAccount,
+    operator_email: operatorEmail,
+  };
 };
 
 // 状态变更（0-已下线 1-已上线）
@@ -261,6 +284,7 @@ const handleStatusChange = async (row: SspListItem, newStatus: number) => {
 
     await updateSsp(row.id, {
       access_status: newStatus,
+      ...getOperatorPayload(),
     });
 
     ElMessage.success('状态更新成功');

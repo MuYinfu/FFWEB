@@ -294,6 +294,17 @@ router = createRouter({
                     import('../views/adx-management/ssp-media/list/index.vue'),
                 },
                 {
+                  meta: {
+                    title: 'SSP日志',
+                    icon: List,
+                    showInNav: false,
+                  },
+                  path: '/adx-management/ssp/list/:id/log',
+                  name: 'SSPLog',
+                  component: () =>
+                    import('../views/adx-management/ssp-media/log/index.vue'),
+                },
+                {
                   meta: { 
                     title: '广告位管理', 
                     icon: Setting, 
@@ -305,6 +316,19 @@ router = createRouter({
                   component: () =>
                     import(
                       '../views/adx-management/ssp-media/adslot-management/index.vue'
+                    ),
+                },
+                {
+                  meta: {
+                    title: '广告位日志',
+                    icon: Setting,
+                    showInNav: false,
+                  },
+                  path: '/adx-management/ssp/adslot-management/:id/log',
+                  name: 'SSPAdslotLog',
+                  component: () =>
+                    import(
+                      '../views/adx-management/ssp-media/adslot-management/log/index.vue'
                     ),
                 },
               ],
