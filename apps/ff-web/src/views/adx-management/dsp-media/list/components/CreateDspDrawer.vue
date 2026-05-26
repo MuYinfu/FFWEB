@@ -142,6 +142,7 @@ import {
   checkRequestURLExists,
   type DspListItem,
 } from '@/api/dsp';
+import { getOperatorPayload } from '@/utils/operatorPayload';
 
 // Props
 interface Props {
@@ -573,6 +574,7 @@ const handleSubmit = async () => {
           billing_rule: formData.billing_rule,
           need_split_media: formData.need_split_media,
           ...buildMediaCidPayload(),
+          ...getOperatorPayload(),
         };
 
         // 可选字段：如果为空则显式传递 null

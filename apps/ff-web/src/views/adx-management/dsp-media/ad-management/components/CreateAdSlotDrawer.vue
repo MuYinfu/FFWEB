@@ -147,6 +147,7 @@ import {
   checkAdSlotIdExists,
   type MaterialConfig,
 } from '@/api/dsp-adslot';
+import { getOperatorPayload } from '@/utils/operatorPayload';
 import MaterialConfigForm from './MaterialConfigForm.vue';
 import { AD_SLOT_TYPES } from '@/constants/adSlotTypes';
 import { INTERACTION_TYPES } from '@/constants/interactionTypes';
@@ -849,6 +850,8 @@ const handleSubmit = async () => {
     // 全量提交 material_config 的所有字段（包括空数组和空字符串）
     const flatConfig = convertMaterialConfigToFlat(formData.material_config);
 
+    const operatorPayload = getOperatorPayload();
+
     if (isEditMode.value && props.editData?.id) {
       await updateDspAdslot(props.editData.id, {
         ad_slot_name: formData.ad_slot_name,
@@ -861,6 +864,7 @@ const handleSubmit = async () => {
         video_duration_min: flatConfig.video_duration_min,
         video_duration_max: flatConfig.video_duration_max,
         interaction_types: formData.interaction_types,
+        ...operatorPayload,
       });
       ElMessage.success('更新成功');
     } else {
@@ -878,6 +882,7 @@ const handleSubmit = async () => {
         video_duration_min: flatConfig.video_duration_min,
         video_duration_max: flatConfig.video_duration_max,
         interaction_types: formData.interaction_types,
+        ...operatorPayload,
       });
       ElMessage.success('创建成功');
     }

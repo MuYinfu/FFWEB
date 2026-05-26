@@ -287,6 +287,14 @@ const validateSspName = async (_rule: any, value: any, callback: any) => {
     callback();
     return;
   }
+  if (
+    isEditMode.value
+    && initialEditSnapshot.value
+    && value === initialEditSnapshot.value.ssp_name
+  ) {
+    callback();
+    return;
+  }
   try {
     const excludeId = props.type === 'edit' && props.editData ? props.editData.id : undefined;
     
@@ -349,8 +357,15 @@ const handleSspNameBlur = async () => {
 
 // 校验公司名称是否已存在
 const validateCompanyName = async (_rule: any, value: any, callback: any) => {
-  console.log('validateCompanyName', value);
   if (!value) {
+    callback();
+    return;
+  }
+  if (
+    isEditMode.value
+    && initialEditSnapshot.value
+    && value === initialEditSnapshot.value.company_name
+  ) {
     callback();
     return;
   }
@@ -539,41 +554,84 @@ const handleClose = () => {
   visible.value = false;
 };
 
+/** 编辑模式下收集有变更的字段，仅校验这些字段 */
+function getEditChangedFields(): string[] {
+  const snapshot = initialEditSnapshot.value;
+  if (!snapshot) {
+    return [];
+  }
+
+  const fields: string[] = [];
+  if (formData.ssp_name !== snapshot.ssp_name) {
+    fields.push('ssp_name');
+  }
+  if (formData.company_name !== snapshot.company_name) {
+    fields.push('company_name');
+  }
+  if (formData.billing_rule !== snapshot.billing_rule) {
+    fields.push('billing_rule');
+  }
+  if (normalizeTimeout(formData.timeout_threshold) !== snapshot.timeout_threshold) {
+    fields.push('timeout_threshold');
+  }
+  if (isDeductionChangedInEdit.value) {
+    fields.push('deduction_ratio', 'deduction_time');
+  }
+  return fields;
+}
+
+async function validateChangedFields(fields: string[]): Promise<boolean> {
+  if (!formRef.value || !fields.length) {
+    return true;
+  }
+  try {
+    for (const field of fields) {
+      await formRef.value.validateField(field);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // 提交表单
 const handleSubmit = async () => {
   if (!formRef.value) return;
-  
+
+  if (isEditMode.value) {
+    const changedFields = getEditChangedFields();
+    if (!changedFields.length) {
+      ElMessage.info('未检测到变更，无需提交');
+      return;
+    }
+    const valid = await validateChangedFields(changedFields);
+    if (!valid) {
+      return;
+    }
+    await submitForm();
+    return;
+  }
+
   await formRef.value.validate(async (valid) => {
     if (!valid) {
       return;
     }
 
     try {
-      if (formRef.value) {
-        try {
-          await formRef.value.validateField('ssp_name');
-        } catch (error) {
-          // 验证失败，错误信息已由验证器显示
-          return;
-        }
-      }
+      await formRef.value!.validateField('ssp_name');
+      await formRef.value!.validateField('company_name');
+      await formRef.value!.validateField('deduction_ratio');
+      await formRef.value!.validateField('deduction_time');
+    } catch {
+      return;
+    }
 
-      if (formRef.value) {
-        try {
-          await formRef.value.validateField('company_name');
-        } catch (error) {
-          return;
-        }
-      }
+    await submitForm();
+  });
+};
 
-      if (formRef.value && (!isEditMode.value || isDeductionChangedInEdit.value)) {
-        try {
-          await formRef.value.validateField('deduction_ratio');
-          await formRef.value.validateField('deduction_time');
-        } catch {
-          return;
-        }
-      }
+async function submitForm() {
+  if (!formRef.value) return;
 
       submitting.value = true;
       const userInfo = authManager.getUserInfo();
@@ -637,12 +695,7 @@ const handleSubmit = async () => {
       } finally {
         submitting.value = false;
       }
-    } catch (error: any) {
-      // 重复性校验失败，错误信息已显示在表单中
-      console.error('重复性校验失败:', error);
-    }
-  });
-};
+}
 
 // 监听抽屉打开，重置表单
 watch(visible, (newVisible, oldVisible) => {

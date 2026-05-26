@@ -1,4 +1,5 @@
 import { httpAd } from '@/utils/http';
+import type { SspOperateLogItem } from './ssp';
 
 // 请求SSP 单条：SSP名称、SSP广告位名称、SSP广告位ID（imp_id）
 export interface RequestSspItem {
@@ -84,6 +85,8 @@ export interface CreateDspAdslotRequest {
   video_duration_min?: number | null;
   video_duration_max?: number | null;
   interaction_types: number[]; // 交互类型（1-9）
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 创建DSP广告位响应
@@ -105,6 +108,8 @@ export interface UpdateDspAdslotRequest {
   video_duration_min?: number | null;
   video_duration_max?: number | null;
   interaction_types?: number[];
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 更新DSP广告位响应
@@ -157,6 +162,8 @@ export interface UpdateDspAdslotConfigRequest {
   qps_peak_limit?: number | null;
   device_limit_mode?: string | null;
   device_limit_value?: number | null;
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 更新DSP广告位配置响应
@@ -168,6 +175,8 @@ export interface UpdateDspAdslotConfigResponse {
 export interface UpdateDspAdslotStatusRequest {
   id: number;
   status: number; // 0-关闭，1-启用
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 更新DSP广告位状态响应
@@ -212,6 +221,25 @@ export interface DspAdslotDetail {
   device_limit_value?: number | null;
   created_time: string;
   updated_time: string;
+}
+
+export type DspAdslotOperateLogItem = SspOperateLogItem;
+
+export interface GetDspAdslotOperateLogsResponse {
+  ad_slot_name: string;
+  ad_id: string;
+  list: DspAdslotOperateLogItem[];
+}
+
+/**
+ * 获取 DSP 广告位操作日志
+ */
+export function getDspAdslotOperateLogs(
+  id: number
+): Promise<GetDspAdslotOperateLogsResponse> {
+  return httpAd.get<GetDspAdslotOperateLogsResponse>(
+    `/ad/v1/dsp/adslot/${id}/operate-logs`
+  );
 }
 
 /**
@@ -270,11 +298,13 @@ export function updateDspAdslotConfig(
  */
 export function updateDspAdslotStatus(
   id: number,
-  status: number
+  status: number,
+  operator?: { operator_account?: string; operator_email?: string }
 ): Promise<UpdateDspAdslotStatusResponse> {
   return httpAd.put<UpdateDspAdslotStatusResponse>('/ad/v1/dsp/adslot/update-status', {
     id,
     status,
+    ...operator,
   });
 }
 

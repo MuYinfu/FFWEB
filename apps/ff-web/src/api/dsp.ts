@@ -64,6 +64,8 @@ export interface CreateDspRequest {
   qps_limit?: number | null; // QPS限额，非必填
   timeout_threshold?: number | null; // 超时阈值（ms），非必填
   billing_rule: number; // 计费规则：1-最高价计费，2-次高价计费
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 创建DSP响应
@@ -87,6 +89,8 @@ export interface UpdateDspRequest {
   timeout_threshold?: number | null;
   billing_rule?: number;
   access_status?: number;
+  operator_account?: string;
+  operator_email?: string;
 }
 
 // 更新DSP响应
@@ -147,11 +151,13 @@ export function updateDsp(
  */
 export function updateDspAccessStatus(
   id: number,
-  access_status: number
+  access_status: number,
+  operator?: { operator_account?: string; operator_email?: string }
 ): Promise<UpdateDspResponse> {
   return httpAd.put<UpdateDspResponse>('/ad/v1/dsp/update-access-status', {
     id,
     access_status,
+    ...operator,
   });
 }
 
@@ -229,5 +235,36 @@ export function checkDspQpsLimit(
   return httpAd.get<CheckDspQpsLimitResponse>('/ad/v1/dsp/check-qps', {
     params: { dsp_id: data.dsp_id, qps_limit: data.qps_limit },
   });
+}
+
+/** DSP操作日志扩展信息 */
+export interface DspOperateLogExtInfo {
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+  change_fields: string[];
+}
+
+/** DSP操作日志项 */
+export interface DspOperateLogItem {
+  id: number;
+  operate_time: string;
+  operator_account: string;
+  operator_email: string;
+  operate_type: number;
+  ext_info?: DspOperateLogExtInfo;
+}
+
+/** 获取DSP操作日志响应 */
+export interface GetDspOperateLogsResponse {
+  dsp_name: string;
+  dsp_id: string;
+  list: DspOperateLogItem[];
+}
+
+/** 获取DSP操作日志 */
+export function getDspOperateLogs(
+  id: number
+): Promise<GetDspOperateLogsResponse> {
+  return httpAd.get<GetDspOperateLogsResponse>(`/ad/v1/dsp/${id}/operate-logs`);
 }
 

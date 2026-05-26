@@ -187,13 +187,16 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right" align="center">
+        <el-table-column label="操作" width="240" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="handleManage(row)">
               管理
             </el-button>
             <el-button link type="primary" size="small" @click="handleAdConfig(row)">
               广告配置
+            </el-button>
+            <el-button link type="primary" size="small" @click="handleLog(row)">
+              日志
             </el-button>
           </template>
         </el-table-column>
@@ -244,6 +247,7 @@ import {
   type RequestSspItem,
 } from '@/api/dsp-adslot';
 import { AD_SLOT_TYPES, getAdSlotTypeName } from '@/constants/adSlotTypes';
+import { getOperatorPayload } from '@/utils/operatorPayload';
 
 const route = useRoute();
 const router = useRouter();
@@ -400,7 +404,7 @@ const handleStatusChange = async (row: DspAdslotListItem, newStatus: number) => 
       dangerouslyUseHTMLString: true,
     });
 
-    await updateDspAdslotStatus(row.id, newStatus);
+    await updateDspAdslotStatus(row.id, newStatus, getOperatorPayload());
     ElMessage.success('状态更新成功');
     row.status = newStatus;
   } catch (error: any) {
@@ -430,6 +434,11 @@ const handleAdConfigSuccess = () => {
 const handleManage = (row: DspAdslotListItem) => {
   editData.value = row;
   createDrawerVisible.value = true;
+};
+
+// 日志
+const handleLog = (row: DspAdslotListItem) => {
+  router.push(`/adx-management/dsp/ad-management/${row.id}/log`);
 };
 
 // 分页大小变更

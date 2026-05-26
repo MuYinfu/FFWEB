@@ -1320,7 +1320,7 @@ const handleSubmit = async () => {
         }
 
         if (Object.keys(updatePayload).length <= 2) {
-          ElMessage.warning('未检测到修改内容');
+          ElMessage.info('未检测到修改内容');
           submitting.value = false;
           return;
         }

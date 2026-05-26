@@ -1,8 +1,8 @@
 <template>
   <div class="adx-page">
     <div class="breadcrumb-section">
-      <router-link to="/adx-management/ssp/list" class="breadcrumb-link">
-        SSP列表
+      <router-link :to="backTo" class="breadcrumb-link">
+        {{ backLabel }}
       </router-link>
       <span class="breadcrumb-sep">&gt;</span>
       <span class="breadcrumb-current">{{ breadcrumbTitle }}</span>
@@ -20,19 +20,19 @@
         <el-table-column prop="operate_time" label="操作时间" min-width="180" align="center" />
         <el-table-column label="操作人" min-width="140" align="center">
           <template #default="{ row }">
-            {{ formatOperator(row) }}
+            {{ formatters.formatOperator(row) }}
           </template>
         </el-table-column>
         <el-table-column label="操作动作" min-width="100" align="center">
           <template #default="{ row }">
-            {{ formatOperateAction(row.operate_type) }}
+            {{ formatters.formatOperateAction(row.operate_type) }}
           </template>
         </el-table-column>
         <el-table-column label="操作结果" min-width="360" align="left">
           <template #default="{ row }">
             <div class="operate-result">
               <div
-                v-for="(line, index) in formatOperateResult(row)"
+                v-for="(line, index) in formatters.formatOperateResult(row)"
                 :key="index"
                 class="operate-result-line"
               >
@@ -47,58 +47,48 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import {
-  getSspOperateLogs,
-  type SspOperateLogItem,
-} from '@/api/ssp';
-import {
-  formatOperateAction,
-  formatOperateResult,
-  formatOperator,
-} from './useSspOperateLogFormatters';
+import type { SspOperateLogItem } from '@/api/ssp';
+import type { OperateLogFetchResult, OperateLogFormatters } from './types';
+
+const props = defineProps<{
+  backTo: string;
+  backLabel: string;
+  invalidIdMessage: string;
+  fetchErrorMessage: string;
+  fetchLogs: (id: number) => Promise<OperateLogFetchResult>;
+  formatters: OperateLogFormatters;
+}>();
 
 const route = useRoute();
 const loading = ref(false);
-const sspName = ref('');
-const sspId = ref<number | null>(null);
+const breadcrumbTitle = ref('-');
 const logList = ref<SspOperateLogItem[]>([]);
 
-const breadcrumbTitle = computed(() => {
-  if (!sspName.value) {
-    return '-';
-  }
-  if (sspId.value != null) {
-    return `${sspName.value}(${sspId.value})`;
-  }
-  return sspName.value;
-});
-
-const fetchLogs = async () => {
+const loadLogs = async () => {
   const id = Number(route.params.id);
   if (!id || Number.isNaN(id)) {
-    ElMessage.error('无效的SSP ID');
+    ElMessage.error(props.invalidIdMessage);
     return;
   }
 
   try {
     loading.value = true;
-    const response = await getSspOperateLogs(id);
-    sspName.value = response.ssp_name;
-    sspId.value = response.ssp_id;
+    const response = await props.fetchLogs(id);
+    breadcrumbTitle.value = response.breadcrumbTitle || '-';
     logList.value = response.list;
   } catch (error: any) {
-    console.error('获取SSP日志失败:', error);
-    ElMessage.error(error?.message || '获取SSP日志失败');
+    console.error(`${props.fetchErrorMessage}:`, error);
+    ElMessage.error(error?.message || props.fetchErrorMessage);
   } finally {
     loading.value = false;
   }
 };
 
 onMounted(() => {
-  fetchLogs();
+  loadLogs();
 });
 </script>
 

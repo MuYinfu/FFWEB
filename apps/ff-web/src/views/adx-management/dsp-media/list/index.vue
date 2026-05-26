@@ -81,10 +81,13 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right" align="center">
+        <el-table-column label="操作" width="140" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="handleManage(row)">
               管理
+            </el-button>
+            <el-button link type="primary" size="small" @click="handleLog(row)">
+              日志
             </el-button>
           </template>
         </el-table-column>
@@ -116,6 +119,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, nextTick } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import CreateDspDrawer from './components/CreateDspDrawer.vue';
 import {
@@ -124,6 +128,7 @@ import {
   type DspListItem,
   type GetDspListRequest,
 } from '@/api/dsp';
+import { getOperatorPayload } from '@/utils/operatorPayload';
 
 const formatMediaCid = (row: DspListItem) => {
   if (row.split_os_m_cid === 1) {
@@ -141,6 +146,7 @@ const formatMediaCid = (row: DspListItem) => {
 
 // 加载状态
 const loading = ref(false);
+const router = useRouter();
 
 // 搜索表单
 const searchForm = reactive<{
@@ -242,6 +248,11 @@ const handleManage = (row: DspListItem) => {
   });
 };
 
+// 查看DSP日志
+const handleLog = (row: DspListItem) => {
+  router.push(`/adx-management/dsp/list/${row.id}/log`);
+};
+
 // 获取状态变更确认消息（0-已下线 1-已上线）
 const getStatusChangeMessage = (oldStatus: number, newStatus: number): string => {
   const oldStatusName = oldStatus === 1 ? '已上线' : '已下线';
@@ -277,7 +288,7 @@ const handleStatusChange = async (row: DspListItem, newStatus: number) => {
       dangerouslyUseHTMLString: true,
     });
 
-    await updateDspAccessStatus(row.id, newStatus);
+    await updateDspAccessStatus(row.id, newStatus, getOperatorPayload());
 
     ElMessage.success('状态更新成功');
     row.access_status = newStatus;

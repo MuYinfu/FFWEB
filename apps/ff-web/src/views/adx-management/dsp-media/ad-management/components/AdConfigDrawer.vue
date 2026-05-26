@@ -398,6 +398,7 @@ import {
   type QpsSegmentItem,
   type RequestVolumeSegmentItem,
 } from '@/api/dsp-adslot';
+import { getOperatorPayload } from '@/utils/operatorPayload';
 
 // 分时段底价单项
 interface FloorPriceSegment {
@@ -1178,7 +1179,10 @@ const handleSubmit = async () => {
         submitData.device_limit_value = null;
       }
 
-      await updateDspAdslotConfig(Number(props.adslotId), submitData as Parameters<typeof updateDspAdslotConfig>[1]);
+      await updateDspAdslotConfig(Number(props.adslotId), {
+        ...(submitData as Parameters<typeof updateDspAdslotConfig>[1]),
+        ...getOperatorPayload(),
+      });
 
       ElMessage.success('更新广告配置成功');
       emit('success');

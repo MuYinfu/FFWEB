@@ -106,6 +106,7 @@
                     <el-input
                       v-model="config.bundle_allow_input"
                       placeholder="允许媒体包名，多个用英文逗号分隔"
+                      :disabled="isBundleDenyInputActive(config)"
                     />
                   </el-form-item>
 
@@ -116,6 +117,7 @@
                     <el-input
                       v-model="config.bundle_deny_input"
                       placeholder="排除媒体包名，多个用英文逗号分隔"
+                      :disabled="isBundleAllowInputActive(config)"
                     />
                   </el-form-item>
                 </div>
@@ -449,6 +451,13 @@ const splitCommaList = (value?: string): string[] => {
   if (!value?.trim()) return [];
   return value.split(',').map(s => s.trim()).filter(Boolean);
 };
+
+/** 流量定向与排除互斥：仅允许填写其中一项 */
+const isBundleAllowInputActive = (config: ExtendedDspTargetConfig) =>
+  Boolean(config.bundle_allow_input?.trim());
+
+const isBundleDenyInputActive = (config: ExtendedDspTargetConfig) =>
+  Boolean(config.bundle_deny_input?.trim());
 
 const createEmptyDspTargetConfig = (): ExtendedDspTargetConfig => ({
   cid: undefined,
