@@ -105,7 +105,7 @@
                   >
                     <el-input
                       v-model="config.bundle_allow_input"
-                      placeholder="允许媒体包名，多个用英文逗号分隔"
+                      placeholder="允许媒体包名"
                       :disabled="isBundleDenyInputActive(config)"
                     />
                   </el-form-item>
@@ -116,7 +116,7 @@
                   >
                     <el-input
                       v-model="config.bundle_deny_input"
-                      placeholder="排除媒体包名，多个用英文逗号分隔"
+                      placeholder="排除媒体包名"
                       :disabled="isBundleAllowInputActive(config)"
                     />
                   </el-form-item>
@@ -131,7 +131,7 @@
                   >
                     <el-input
                       v-model="config.install_apps_allow_input"
-                      placeholder="已安装应用包名，多个用英文逗号分隔"
+                      placeholder="已安装应用包名"
                     />
                   </el-form-item>
                 </div>

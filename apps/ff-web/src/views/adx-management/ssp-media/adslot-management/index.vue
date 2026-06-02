@@ -178,16 +178,6 @@
             </template>
           </template>
         </el-table-column>
-        <el-table-column label="创建来源" min-width="100" align="center">
-          <template #default="{ row }">
-            {{ row.create_source || '运营' }}
-          </template>
-        </el-table-column>
-        <el-table-column label="属性" min-width="80" align="center">
-          <template #default="{ row }">
-            {{ formatSlotAttr(row) }}
-          </template>
-        </el-table-column>
         <el-table-column label="当前扣费比例" min-width="130" align="center">
           <template #default="{ row }">
             <template v-if="getCurrentDeductionDisplay(row, getSspCurrentDeductionRatio(row)).isTiered">
@@ -207,6 +197,16 @@
             <span v-else>
               {{ getCurrentDeductionDisplay(row, getSspCurrentDeductionRatio(row)).text }}
             </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="创建来源" min-width="100" align="center">
+          <template #default="{ row }">
+            {{ row.create_source || '运营' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="属性" min-width="80" align="center">
+          <template #default="{ row }">
+            {{ formatSlotAttr(row) }}
           </template>
         </el-table-column>
         <el-table-column prop="updated_time" label="修改时间" min-width="180" align="center" />
