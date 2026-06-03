@@ -48,14 +48,14 @@ export function createSspPartner(
 }
 
 export type UpdateSspPartnerBody = {
-  username: string;
+  username?: string;
   password?: string;
-  ssp_name: string;
-  company_name: string;
-  timeout_threshold?: number;
+  ssp_name?: string;
+  company_name?: string;
+  timeout_threshold?: number | null;
   billing_rule?: number;
   deduction_ratio?: number;
-  deduction_time: string;
+  deduction_time?: string;
 };
 
 export function updateSspPartner(

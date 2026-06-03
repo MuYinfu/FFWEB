@@ -157,6 +157,7 @@ import {
   createSspPartner,
   updateSspPartner,
   type SspPartnerListItem,
+  type UpdateSspPartnerBody,
 } from '@/api/ssp-partner';
 import { checkSspNameExists, checkCompanyNameExists } from '@/api/ssp';
 import { copyTextExecCommand } from '@/utils/copyTextExecCommand';
@@ -170,11 +171,17 @@ const drawerVisible = ref(false);
 const drawerMode = ref<'create' | 'edit'>('create');
 const editingUserId = ref(0);
 const editSspId = ref(0);
-interface DeductionEditSnapshot {
+interface EditSnapshot {
+  login_account: string;
+  password: string;
+  ssp_name: string;
+  company_name: string;
+  timeout_threshold: number | null;
+  billing_rule: number;
   deduction_ratio: number | null;
   deduction_time: string;
 }
-const initialDeductionSnapshot = ref<DeductionEditSnapshot | null>(null);
+const initialEditSnapshot = ref<EditSnapshot | null>(null);
 const formRef = ref<FormInstance>();
 
 const formData = reactive({
@@ -203,6 +210,12 @@ const billingLabel = (v: number | null | undefined) => {
   return '-';
 };
 
+const normalizeTimeout = (value: string | number | undefined): number | null => {
+  if (value === '' || value === undefined || value === null) return null;
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+};
+
 const normalizeDeductionRatio = (value: string | number | undefined): number | null => {
   if (value === '' || value === undefined || value === null || value === '-') return null;
   const num = Number(value);
@@ -210,8 +223,8 @@ const normalizeDeductionRatio = (value: string | number | undefined): number | n
 };
 
 const isDeductionChangedInEdit = computed(() => {
-  if (drawerMode.value !== 'edit' || !initialDeductionSnapshot.value) return true;
-  const snap = initialDeductionSnapshot.value;
+  if (drawerMode.value !== 'edit' || !initialEditSnapshot.value) return true;
+  const snap = initialEditSnapshot.value;
   return (
     normalizeDeductionRatio(formData.deduction_ratio) !== snap.deduction_ratio ||
     (formData.deduction_time || '') !== snap.deduction_time
@@ -229,6 +242,10 @@ const validatePositiveInt = (_r: unknown, v: unknown, cb: (e?: Error) => void) =
 };
 
 const validateDeductionRatio = (_r: unknown, v: unknown, cb: (e?: Error) => void) => {
+  if (drawerMode.value === 'edit' && !isDeductionChangedInEdit.value) {
+    cb();
+    return;
+  }
   if (v === '' || v === undefined || v === null || v === '-') {
     cb(new Error('请输入扣费比例'));
     return;
@@ -403,7 +420,7 @@ const openAddDrawer = () => {
   drawerMode.value = 'create';
   editingUserId.value = 0;
   editSspId.value = 0;
-  initialDeductionSnapshot.value = null;
+  initialEditSnapshot.value = null;
   resetForm();
   drawerVisible.value = true;
   void nextTick(() => {
@@ -423,7 +440,13 @@ const openEdit = (row: SspPartnerListItem) => {
   formData.billing_rule = row.billing_rule ?? 1;
   formData.deduction_ratio = row.deduction_ratio ?? '';
   formData.deduction_time = row.deduction_time || '';
-  initialDeductionSnapshot.value = {
+  initialEditSnapshot.value = {
+    login_account: row.username,
+    password: row.initial_password_plain || '',
+    ssp_name: row.ssp_name || '',
+    company_name: row.company_name,
+    timeout_threshold: normalizeTimeout(row.timeout_threshold ?? ''),
+    billing_rule: row.billing_rule ?? 1,
     deduction_ratio: normalizeDeductionRatio(row.deduction_ratio ?? ''),
     deduction_time: row.deduction_time || '',
   };
@@ -445,8 +468,109 @@ const regenPwd = () => {
   formData.password = randomPwd();
 };
 
+function getEditChangedFields(): string[] {
+  const snapshot = initialEditSnapshot.value;
+  if (!snapshot) return [];
+
+  const fields: string[] = [];
+  if (formData.login_account.trim() !== snapshot.login_account) {
+    fields.push('login_account');
+  }
+  if (formData.ssp_name.trim() !== snapshot.ssp_name.trim()) {
+    fields.push('ssp_name');
+  }
+  if (formData.company_name.trim() !== snapshot.company_name.trim()) {
+    fields.push('company_name');
+  }
+  if (formData.billing_rule !== snapshot.billing_rule) {
+    fields.push('billing_rule');
+  }
+  if (normalizeTimeout(formData.timeout_threshold) !== snapshot.timeout_threshold) {
+    fields.push('timeout_threshold');
+  }
+  if (isDeductionChangedInEdit.value) {
+    fields.push('deduction_ratio', 'deduction_time');
+  }
+  return fields;
+}
+
+async function validateChangedFields(fields: string[]): Promise<boolean> {
+  if (!formRef.value || !fields.length) return true;
+  try {
+    for (const field of fields) {
+      await formRef.value.validateField(field);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function buildEditSubmitData(): UpdateSspPartnerBody {
+  const snapshot = initialEditSnapshot.value;
+  if (!snapshot) return {};
+
+  const submitData: UpdateSspPartnerBody = {};
+  const login = formData.login_account.trim();
+  if (login !== snapshot.login_account) {
+    submitData.username = login;
+  }
+  if (formData.password !== snapshot.password) {
+    submitData.password = formData.password;
+  }
+  if (formData.ssp_name.trim() !== snapshot.ssp_name.trim()) {
+    submitData.ssp_name = formData.ssp_name.trim();
+  }
+  if (formData.company_name.trim() !== snapshot.company_name.trim()) {
+    submitData.company_name = formData.company_name.trim();
+  }
+  if (formData.billing_rule !== snapshot.billing_rule) {
+    submitData.billing_rule = formData.billing_rule;
+  }
+  const currentTimeout = normalizeTimeout(formData.timeout_threshold);
+  if (currentTimeout !== snapshot.timeout_threshold) {
+    submitData.timeout_threshold = currentTimeout;
+  }
+  if (isDeductionChangedInEdit.value) {
+    submitData.deduction_ratio = Number(formData.deduction_ratio);
+    submitData.deduction_time = formData.deduction_time;
+  }
+  return submitData;
+}
+
 const submitForm = async () => {
   if (!formRef.value) return;
+
+  if (drawerMode.value === 'edit') {
+    const changedFields = getEditChangedFields();
+    const snapshot = initialEditSnapshot.value;
+    const passwordChanged = snapshot && formData.password !== snapshot.password;
+    if (!changedFields.length && !passwordChanged) {
+      ElMessage.info('未检测到变更，无需提交');
+      return;
+    }
+    const valid = await validateChangedFields(changedFields);
+    if (!valid) return;
+
+    const submitData = buildEditSubmitData();
+    if (!Object.keys(submitData).length) {
+      ElMessage.info('未检测到变更，无需提交');
+      return;
+    }
+
+    submitting.value = true;
+    try {
+      await updateSspPartner(editingUserId.value, submitData);
+      ElMessage.success('保存成功');
+      drawerVisible.value = false;
+      await loadList();
+    } catch {
+    } finally {
+      submitting.value = false;
+    }
+    return;
+  }
+
   await formRef.value.validate();
   const timeout =
     formData.timeout_threshold === '' || formData.timeout_threshold === undefined
@@ -458,32 +582,18 @@ const submitForm = async () => {
       : Number(formData.deduction_ratio);
   submitting.value = true;
   try {
-    if (drawerMode.value === 'create') {
-      const login = formData.login_account.trim();
-      await createSspPartner({
-        username: login,
-        password: formData.password,
-        ssp_name: formData.ssp_name.trim(),
-        company_name: formData.company_name.trim(),
-        timeout_threshold: timeout,
-        billing_rule: formData.billing_rule,
-        deduction_ratio: ratio,
-        deduction_time: formData.deduction_time,
-      });
-      ElMessage.success('创建成功');
-    } else {
-      await updateSspPartner(editingUserId.value, {
-        username: formData.login_account.trim(),
-        password: formData.password,
-        ssp_name: formData.ssp_name.trim(),
-        company_name: formData.company_name.trim(),
-        timeout_threshold: timeout,
-        billing_rule: formData.billing_rule,
-        deduction_ratio: ratio,
-        deduction_time: formData.deduction_time,
-      });
-      ElMessage.success('保存成功');
-    }
+    const login = formData.login_account.trim();
+    await createSspPartner({
+      username: login,
+      password: formData.password,
+      ssp_name: formData.ssp_name.trim(),
+      company_name: formData.company_name.trim(),
+      timeout_threshold: timeout,
+      billing_rule: formData.billing_rule,
+      deduction_ratio: ratio,
+      deduction_time: formData.deduction_time,
+    });
+    ElMessage.success('创建成功');
     drawerVisible.value = false;
     await loadList();
   } catch {
