@@ -48,6 +48,7 @@
               { 'dsp-target-config-item-last': index === formData.dsp_target_configs.length - 1 }
             ]"
           >
+            <div class="dsp-target-config-item-index">{{ index+1 }}</div>
             <div class="dsp-config-content">
               <!-- 左侧：表单字段 -->
               <div class="dsp-config-fields">
@@ -140,7 +141,7 @@
               <!-- 右侧：操作按钮 -->
               <div class="dsp-config-actions">
                 <el-button
-                  v-if="formData.dsp_target_configs.length < 5"
+                  v-if="formData.dsp_target_configs.length < 100"
                   type="primary"
                   :icon="Plus"
                   circle
@@ -636,8 +637,8 @@ const validateDspConfigs = () => {
 
 // 添加DSP配置
 const addDspConfig = () => {
-  if (formData.dsp_target_configs.length >= 5) {
-    ElMessage.warning('最多支持配置5个定向DSP广告位');
+  if (formData.dsp_target_configs.length >= 100) {
+    ElMessage.warning('最多支持配置100个定向DSP广告位');
     return;
   }
   formData.dsp_target_configs.push(createEmptyDspTargetConfig());
@@ -762,8 +763,8 @@ const handleSubmit = async () => {
       ElMessage.error('至少需要配置1个定向DSP广告位');
       return;
     }
-    if (formData.dsp_target_configs.length > 5) {
-      ElMessage.error('最多支持配置5个定向DSP广告位');
+    if (formData.dsp_target_configs.length > 100) {
+      ElMessage.error('最多支持配置100个定向DSP广告位');
       return;
     }
     // 检查重复选择（基于 cid + ad_id 组合）
@@ -893,16 +894,29 @@ watch(() => formData.dsp_target_configs, () => {
 }
 
 .dsp-target-config-item {
-  padding: 16px 16px 16px 0;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
   margin-bottom: 8px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  background-color: #fafafa;
-  margin-left: 120px;
-  
+  margin-left: 80px;
+  .dsp-target-config-item-index {
+    width: 26px;
+    height: 26px;
+    background-color: #f5f7fa;
+    color: #606266;
+    font-weight: 500;
+    border-radius: 24px;
+    text-align: center;
+    line-height: 26px;
+    margin-right: 16px;
+  }
   .dsp-config-content {
     display: flex;
     align-items: flex-start;
+    padding: 16px 16px 16px 0;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    background-color: #fafafa;
     gap: 16px;
   }
 

@@ -128,7 +128,13 @@
     <template #footer>
       <div class="drawer-footer">
         <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确认</el-button>
+        <el-button
+          type="primary"
+          :loading="submitting"
+          @click="handleSubmit"
+        >
+          确认
+        </el-button>
       </div>
     </template>
   </el-drawer>
@@ -175,6 +181,7 @@ const isEditMode = computed(() => props.type === 'edit');
 const formRef = ref<FormInstance>();
 const materialConfigFormRef = ref<InstanceType<typeof MaterialConfigForm>>();
 const dspList = ref<DspListItem[]>([]);
+const submitting = ref(false);
 
 const formData = reactive<{
   cid: string | null;
@@ -847,50 +854,58 @@ const handleSubmit = async () => {
       }
     }
 
-    // 全量提交 material_config 的所有字段（包括空数组和空字符串）
-    const flatConfig = convertMaterialConfigToFlat(formData.material_config);
+    submitting.value = true;
 
-    const operatorPayload = getOperatorPayload();
+    try {
+      // 全量提交 material_config 的所有字段（包括空数组和空字符串）
+      const flatConfig = convertMaterialConfigToFlat(formData.material_config);
 
-    if (isEditMode.value && props.editData?.id) {
-      await updateDspAdslot(props.editData.id, {
-        ad_slot_name: formData.ad_slot_name,
-        ad_id: formData.ad_id,
-        app_id: formData.app_id,
-        material_types: flatConfig.material_types,
-        image_types: flatConfig.image_types,
-        video_types: flatConfig.video_types,
-        material_sizes: flatConfig.material_sizes,
-        video_duration_min: flatConfig.video_duration_min,
-        video_duration_max: flatConfig.video_duration_max,
-        interaction_types: formData.interaction_types,
-        ...operatorPayload,
-      });
-      ElMessage.success('更新成功');
-    } else {
-      await createDspAdslot({
-        cid: formData.cid!,
-        ad_slot_type: formData.ad_slot_type,
-        ad_slot_name: formData.ad_slot_name,
-        ad_id: formData.ad_id,
-        app_id: formData.app_id,
-        os: formData.os,
-        material_types: flatConfig.material_types,
-        image_types: flatConfig.image_types,
-        video_types: flatConfig.video_types,
-        material_sizes: flatConfig.material_sizes,
-        video_duration_min: flatConfig.video_duration_min,
-        video_duration_max: flatConfig.video_duration_max,
-        interaction_types: formData.interaction_types,
-        ...operatorPayload,
-      });
-      ElMessage.success('创建成功');
+      const operatorPayload = getOperatorPayload();
+
+      if (isEditMode.value && props.editData?.id) {
+        await updateDspAdslot(props.editData.id, {
+          ad_slot_name: formData.ad_slot_name,
+          ad_id: formData.ad_id,
+          app_id: formData.app_id,
+          material_types: flatConfig.material_types,
+          image_types: flatConfig.image_types,
+          video_types: flatConfig.video_types,
+          material_sizes: flatConfig.material_sizes,
+          video_duration_min: flatConfig.video_duration_min,
+          video_duration_max: flatConfig.video_duration_max,
+          interaction_types: formData.interaction_types,
+          ...operatorPayload,
+        });
+        ElMessage.success('更新成功');
+      } else {
+        await createDspAdslot({
+          cid: formData.cid!,
+          ad_slot_type: formData.ad_slot_type,
+          ad_slot_name: formData.ad_slot_name,
+          ad_id: formData.ad_id,
+          app_id: formData.app_id,
+          os: formData.os,
+          material_types: flatConfig.material_types,
+          image_types: flatConfig.image_types,
+          video_types: flatConfig.video_types,
+          material_sizes: flatConfig.material_sizes,
+          video_duration_min: flatConfig.video_duration_min,
+          video_duration_max: flatConfig.video_duration_max,
+          interaction_types: formData.interaction_types,
+          ...operatorPayload,
+        });
+        ElMessage.success('创建成功');
+      }
+
+      emit('success');
+      handleClose();
+    } catch (error: any) {
+      console.error('提交失败:', error);
+    } finally {
+      submitting.value = false;
     }
-    
-    emit('success');
-    handleClose();
   } catch (error: any) {
-    console.error('提交失败:', error);
+    console.error('表单校验失败:', error);
   }
 };
 
